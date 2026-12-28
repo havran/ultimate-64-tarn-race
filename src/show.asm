@@ -87,6 +87,7 @@ sky_1:
     pha
     lda #$35
     sta $01
+sky_1_is:
     lda #SKY
     sta $d021
     lda #107
@@ -101,6 +102,7 @@ sky_2:
     pha
     lda #$35
     sta $01
+sky_2_is:
     lda #AQUA
     sta $d021
     lda #C64_RASTER - 2

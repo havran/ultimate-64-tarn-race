@@ -28,7 +28,7 @@ first:
 fine = * + 1
     lda #$1f
     sta $d016
-    lda #BLUE
+is_top lda #BLUE        ; result.asm changes what is called is_...
     sta $d021
     ldx #0              ; the same as in sky_end
 -   dex
@@ -43,13 +43,14 @@ last:                   ; behind the last line of the picture
     rts
 
 panorama:               ; 7 rows of the sky from column sky_x on, from the REU; they are not on the screen now
-    lda sky_fine
+is_fine lda sky_fine
     sta fine
     lda #<TEXT
     sta REU+2
     lda #>TEXT
     sta REU+3
     ldx #0
+is_at
 -   lda sky_x
     sta REU+4
     stx REU+5
@@ -58,9 +59,9 @@ panorama:               ; 7 rows of the sky from column sky_x on, from the REU; 
     lda #FETCH
     sta REU+1
     inx
-    cpx #7
+is_rows cpx #7
     bne -
-    jsr to_text
+is_text jsr to_text
     lda sky_fine        ; the left edge: three sprites
     and #7
     sta $d00a
@@ -144,11 +145,8 @@ hud:
     dex
     bpl -
     ldx #0              ; the message
-    ldx #2
-    lda state
-    cmp #3
-    beq +
     ldx #1
+    lda state
     cmp #1
     beq +
     ldx #3

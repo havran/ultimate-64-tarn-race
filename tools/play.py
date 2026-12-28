@@ -28,6 +28,30 @@ def start(u, players=1, wait=5000):
     u.cmd("joy 2 fire 100")
 
 
+SIGNS = "0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ" + "_" * 11 + "#.:/=-!+" + "_" * 200
+
+
+def text(u, first, rows):
+    """Rows of characters from the screen"""
+    codes = u.read(0x400 + 40 * first, 40 * rows)
+    return ["".join(SIGNS[c] for c in codes[40 * i:40 * i + 40]) for i in range(rows)]
+
+
+def table(u, longest=60):
+    """Waits until all are at the finish -> the table with the three rows below it, the times in seconds"""
+    for _ in range(longest * 2):
+        if u.read(LABEL["home_n"])[0] == CRAFTS:
+            break
+        u.cmd("wait 500")
+    u.cmd("wait 200")
+    rows = text(u, 0, 11)
+    return rows, [seconds(r[17:24]) for r in rows[:8]]
+
+
+def seconds(t):
+    return int(t[0]) * 60 + float(t[2:7]) if t[0] in "0123456789" else 9999
+
+
 def letters(u):
     """How many bytes of the characters are not as they should be; the three sprites between them change"""
     good = open(emu.ROOT + "/build/chars.bin", "rb").read()

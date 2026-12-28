@@ -19,7 +19,7 @@ CHAR_BYTES = 1000
 STRIP_AT = [$0940, $09c0, $0a00]  ; three sprites, between the characters that we use: the left edge of the panorama
 STRIP_LINES = [3, 24, 35]       ; from this line of the sky on
 REU = $df00             ; bank 0: the panorama, messages (page 8), rows of text (9), modes ($0a, $0c: OVER; $0e, $0f: scale),
-                        ; cold ($10), load ($12), record ($14), enter ($16), title ($18), the tiles ($28), use, rescue, line ($38, $3a, $3c). Bank 1: left edges.
+                        ; cold ($10), load ($12), record ($14), enter ($16), title ($18), the tiles ($28), use, rescue, line, arrive, result, words ($38, $3a ... $42). Bank 1: left edges.
                         ; Bank 2: the tracks, 32 pages each, load.asm. Bank 3: their small maps, 16 pages each
 OVER_SIZE = 480
 COLD_SIZE = 280         ; record.asm, load.asm, cold.asm: the 7 rows of the sky
@@ -75,6 +75,7 @@ SCENE = TILES - SCENE_SIZE
     .cdef "==", 52
     .cdef "--", 53
     .cdef "!!", 54
+    .cdef "++", 55
 
 page_of .function c     ; the page of a column
     .endf (c < 144 ? $40 + c : $e0 + c - 144)
@@ -161,8 +162,9 @@ held    .byte ?         ; steps since fire is pressed
 press   .byte ?         ; pressed just now
 fired   .byte ?
 use_old .byte ?
-cleared_end
 own_end                 ; from "speed" to here: what a player has. The second one: "other"
+race_t  .fill 3         ; the time of the race, it goes on when we are at the finish
+cleared_end
 best    .fill 3         ; the record of the track, record.asm
 sound   .byte ?         ; 0 nothing, 1 beep, 2 high beep, 3 boost, 4 hit
 sound_t .byte ?
@@ -225,6 +227,8 @@ _next .word 0
     * = CHARS + CHAR_BYTES
     .include "sound.asm"
     .include "items.asm"
+    .include "arrivals.asm"
+    .include "stage.asm"
     .include "size.asm"
 sky_end:                ; of two interrupts in show.asm
     sta $ffff
@@ -306,7 +310,6 @@ cnt_steps .byte 0
     .include "colours.asm"
     .include "small.asm"
     .include "divide.asm"
-    .include "stage.asm"
 no_bad: .for i = 0, i < 8, i += 1
         .byte $18 | (C64_RASTER + i + 4) & 7
     .endfor
@@ -343,8 +346,12 @@ rush    .fill CRAFTS    ; boost
 above   .fill CRAFTS    ; above the ground
 using   .fill 2         ; the players: wants to use the item
 life    .fill FLYING     ; the shots are CRAFTS and CRAFTS + 1 in "offset", nxt, r_yaw
+done    .fill CRAFTS    ; the place at the finish, 0: not there yet
+home_n  .byte ?         ; how many are there
+win_t   .fill 3         ; when the first one came
+fresh   .byte ?         ; there was a new record for a lap
 tables_end
-    .cerror tables_end - tables > 128
+    .cerror tables_end - tables > 255
 obj_t   .fill OBJECTS   ; items.asm
 vars_end
     .cerror * > SCENE, "program too long", * - SCENE
@@ -372,7 +379,7 @@ times_h16 = type_page + 768 + 224
 times_16 = type_add + 224
     * = type_add + 256 + 224
 pairs   .byte nxt - tables, round - tables, key_l - tables, key_h - tables, r_yaw_l - tables, r_yaw_h - tables, r_speed_l - tables, r_speed_h - tables     ; two.asm: "swap"
-        .byte item - tables, wait - tables, spun - tables, shield - tables, rush - tables, above - tables, using - tables
+        .byte item - tables, wait - tables, spun - tables, shield - tables, rush - tables, above - tables, using - tables, done - tables
 pairs_end
     .cerror * > type_add + 512
 first_at = type_add + 768 + 224         ; size.asm
@@ -452,6 +459,23 @@ line_from
     .logical TEXT
     .include "line.asm"
     .cerror * > TEXT + COLD_SIZE, "too long", * - TEXT - COLD_SIZE
+    .here
+arrive_from
+    .logical TEXT
+    .include "arrive.asm"
+    .cerror * > TEXT + 512, "too long", * - TEXT - 512
+arrive_size = * - TEXT
+    .here
+result_from
+    .logical TEXT
+    .include "result.asm"
+    .cerror * > TEXT + COLD_SIZE, "too long", * - TEXT - COLD_SIZE
+    .here
+words_from
+    .logical TEXT
+    .include "words.asm"
+    .cerror * > TEXT + 512, "too long", * - TEXT - 512
+words_size = * - TEXT
     .here
 enter_from
     .logical TEXT

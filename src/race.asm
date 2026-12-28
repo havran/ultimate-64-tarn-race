@@ -46,8 +46,11 @@ step:
     ldx #<player
     ldy #>player
     jsr both
+    ldx #race_t - total
+    jsr clock_one
     jsr rivals
     jsr items
+    jsr arrivals
     lda state           ; all at the finish?
     cmp #3
     bne _r
@@ -56,17 +59,34 @@ step:
     lda other + state - speed
     cmp #3
     bne _r
-+   lda timer
++   lda begin
+    cmp #2
+    beq _table
+    lda #30             ; the table
+    sta timer
+    lda #0
+    ldy #2
+    jmp set_mode
+_table:
+    lda timer
     bne _r
     lda press
     bne _again
     lda joy
     and #2
     bne to_title
-_r  rts
+    lda joy
+    and #8
+    beq _r
+    ldx track           ; the next track
+    inx
+    txa
+    and #TRACKS - 1
+    sta track
 _again:
-    lda split
+    lda menu
     jmp start_race
+_r  rts
 _count:
     dec timer
     lda timer
@@ -134,18 +154,33 @@ read_joy:               ; port 2, for the second player port 1
     rts
 pot_rest .byte 0, 0
 
+pilot:                  ; behind the finish it steers itself
+    lda #0
+    sta using
+    sta item
+    sta who
+    lda timer
+    beq +
+    dec timer
++   jsr advance
+    ldx #0
+    jsr rival
+    lda r_speed_h
+    sta speed+1
+    lda r_yaw_l
+    sta yaw
+    lda r_yaw_h
+    sta yaw+1
+    lda #3
+    ldx #look
+    ldy #yaw
+    jmp toward
 player:                 ; a step of one of us
     lda state
     cmp #2
-    beq +
-    lda #0
-    sta using
-    lda timer
-    beq ++
-    dec timer
-    bpl ++              ; always
-+   jsr clock
-+   lda r_speed_l       ; others can change it
+    bne pilot
+    jsr clock
+    lda r_speed_l       ; others can change it
     sta speed
     lda r_speed_h
     sta speed+1
@@ -192,9 +227,9 @@ beside  .fill 2
 
 clock:                  ; both times
     ldx #0
-    jsr _one
+    jsr clock_one
     ldx #3
-_one:
+clock_one:
     lda total,x
     clc
     adc #2
@@ -314,10 +349,7 @@ _ground:
     jsr _up
     lda #30
     jsr boost_on
-+   lda state
-    cmp #2
-    bne _no_hop
-    lda press           ; fire alone: a hop. With the stick to a side, also a moment later: at once a drift, on the ground
++   lda press           ; fire alone: a hop. With the stick to a side, also a moment later: at once a drift, on the ground
     beq +
     lda #HOP_WAIT
     sta hop_in
@@ -368,9 +400,6 @@ _air:
     beq +
     jmp _move
 +
-    lda state
-    cmp #2
-    bne _stop
     lda boost
     beq +
     dec boost
@@ -397,9 +426,6 @@ _want:
     bcs _faster
     ldy #5              ; wa is negative and has 17 bits: the carry was its sign
     ldx joy
-    lda state
-    cmp #3
-    beq +
     lda boost
     bne +
     txa
@@ -540,9 +566,6 @@ steering:               ; turn moves towards what the stick wants
     lda #0
     sta wb
     sta wb+1
-    lda state
-    cmp #2
-    bne _set
     lda speed+1
     cmp #8
     bcc _set
@@ -639,9 +662,6 @@ _r  rts
     rts
 
 laps:
-    lda state
-    cmp #2
-    bne _r
     lda lapmsg
     beq +
     dec lapmsg
@@ -656,15 +676,9 @@ laps:
     beq +
     lda half
     beq _r
-+   lda pos_y+2         ; over the line, to the north
-    cmp fin_y
-    bcs _r
-    cmp fin_y2
-    bcc _r
-    lda pos_x+2
-    cmp fin_x2
++   ldy #0
+    jsr at_line
     bcs _r
     lda #$3c            ; line.asm
     jmp event
 _r  rts
-LAP_COUNT = 3

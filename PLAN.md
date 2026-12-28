@@ -23,7 +23,10 @@
 - Osem vznášadiel: sedem súperov, každý inej farby, s inou rýchlosťou, miestom v poli a predmetom; štartujeme poslední. Súperi držia okolo nás: slabší jazdec má stále spoločnosť, dobrý môže vyhrať, v poslednom kole sa dá utiecť.
 - Podľa nezávislého konzultanta: po zásahu sa rýchlejšie rozbehneme a 2 sekundy máme štít, strelu a mínu sa dá preskočiť, boxy sa rýchlo vracajú, prvý nedostane strelu, krátke drifty za sebou už nie sú najrýchlejšie, kolo sa počíta aj po skratke.
 - Okolie trate: šípky pred ostrými zákrutami, vlajky pri cieli a na každej trati tri vlastné veci (kryštály, snehuliaci a bóje; lampy, majáky a zábrany; skaly, komíny a rúry; kryhy, plutvy a stĺpiky). Sú pevné: náraz spomalí a odstrčí, dajú sa preskočiť.
+- Výsledky: hneď po cieli je na mieste oblohy tabuľka ôsmich vznášadiel (farba, meno, čas, o koľko neskôr), súperi do nej postupne dobiehajú. Pod ňou preteky idú ďalej a naše vznášadlo sa riadi samo. Dole: o koľko sme boli pred niekým alebo za niekým, rekord kola.
+  Fire = znova, vpravo = ďalšia trať, dole = menu. Pri dvoch hráčoch je tam, kto vyhral a o koľko.
+- Súperi majú mená podľa farieb: Cinder (červený), Brine (modrozelený), Thistle (fialový), Sulphur (žltý), Basalt (tmavý), Coral (ružový), Glacier (ľadový).
 
-## Ďalej (poradie dal používateľ 28. 12. 2026)
-1. Výsledky po pretekoch.
-2. Neskôr: pohár cez štyri trate, ukladanie rekordov, hudba.
+## Ďalej
+1. Vyskúšať na skutočnom Ultimate (bol vypnutý): zbalený súbor, úvodná obrazovka, zmena trate a farieb, osem vznášadiel, okolie, výsledky.
+2. Pohár cez štyri trate s bodmi, ukladanie rekordov, hudba. V súbore je na to asi 550 bajtov, v pamäti asi 80 (zriedkavé veci idú do REU): hudba by chcela disk alebo cartridge.

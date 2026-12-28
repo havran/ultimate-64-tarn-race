@@ -75,8 +75,11 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
     print("state %d, total %d:%02d.%02d, beside the road %.0f %%, top speed %d, drifts %d, worst picture %.1f ms, late lines %d, pictures a second %d"
           % (n("state"), t >> 16, t >> 8 & 255, t & 255, 100 * off / max(1, count), top >> 8, slides, worst / 1000, n("slips"), n("rate")))
     print("on average place %.1f, %.1f rivals within 200 texels, alone %.0f %% of the time" % (sum(places) / len(places), sum(near) / len(near), 100 * near.count(0) / len(near)))
+    rows, times = play.table(u)
+    print("\n".join(rows))
+    fine = times == sorted(times) and times[-1] < 9999
     if folder:
         u.cmd("png " + os.path.abspath(os.path.join(folder, "end.png")))
     harm = play.letters(u)
     print("wrong bytes in the characters: %d" % harm)
-sys.exit(n("state") != 3 or harm > 0)
+sys.exit(n("state") != 3 or harm > 0 or not fine)

@@ -198,11 +198,5 @@ offs = * + 1
     dex
     beq +
     lda #BLANK
-    cpx #2
-    bne +
-    ldx other + state - speed
-    cpx #3
-    bne +
-    lda #56
 +   sta message
     rts

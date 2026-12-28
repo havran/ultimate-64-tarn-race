@@ -80,7 +80,7 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
     print("places %s, states %s, late lines %d, pictures a second %d" % ([p.own_of("place") for p in both], states, late, rate))
     for p in both:
         u.cmd("joy-release %d" % p.port)
-    u.cmd("wait 5000")
+    print("\n".join(play.table(u)[0]))
     if folder:
         u.cmd("png " + os.path.abspath(os.path.join(folder, "end.png")))
     u.cmd("joy 2 down 100")

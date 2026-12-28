@@ -507,8 +507,9 @@ def main():
     letters = font.data()
     assert len(letters) <= 48 * 8
     signs = [[0xff] * 8, [0, 0, 0, 0, 0, 0x30, 0x30, 0], [0, 0x30, 0x30, 0, 0x30, 0x30, 0, 0], [2, 4, 8, 16, 32, 64, 128, 0],
-             [0, 0x7e, 0x7e, 0x7e, 0x7e, 0x7e, 0x7e, 0], [0, 0, 0, 0x7c, 0, 0, 0, 0], [0x10, 0x10, 0x10, 0x10, 0x10, 0, 0x10, 0]]
-    font_all = (letters + [0] * 384)[:384] + sum(signs, [])                    # 48 ... : full, ".", ":", "/", bar, "-", "!"
+             [0, 0x7e, 0x7e, 0x7e, 0x7e, 0x7e, 0x7e, 0], [0, 0, 0, 0x7c, 0, 0, 0, 0], [0x10, 0x10, 0x10, 0x10, 0x10, 0, 0x10, 0],
+             [0, 0x10, 0x10, 0x7c, 0x10, 0x10, 0, 0]]
+    font_all = (letters + [0] * 384)[:384] + sum(signs, [])                    # 48 ... : full, ".", ":", "/", bar, "-", "!", "+"
     write("chars.bin", (font_all + [0] * 576)[:576] + [b for c in chars for b in c])
     write("sky.bin", [72 + c for c in cells])
     pics = [craft_picture(a) for a in ANGLES]

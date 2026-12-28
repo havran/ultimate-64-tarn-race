@@ -46,6 +46,7 @@
     ldx #39             ; the first rows have planets, but not with two players
 -   lda #10
     sta TEXT + 280,x
+    sta TEXT + 400,x
     lda #8 + YELLOW
     ldy split
     beq +
@@ -67,6 +68,12 @@
     ldx #50 + STRIP_LINES[2]
     stx $d00f
     jsr OVER
+    lda begin
+    cmp #2
+    bne +
+    lda #$40            ; the table after a race: all else stays; result.asm
+    jmp cold_part
++
 ; ---- everything to the start
     ldx #0
     txa
@@ -74,10 +81,10 @@
     inx
     cpx #cleared_end - pos_x
     bne -
-    ldx #tables_end - tables - 1
--   sta tables,x
+    ldx #tables_end - tables
+-   sta tables - 1,x
     dex
-    bpl -
+    bne -
     ldx #OBJECTS - 1
 -   lda #GONE
     cpx #BOXES

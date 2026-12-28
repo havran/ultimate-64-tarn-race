@@ -163,12 +163,9 @@ _go lda r_speed_l,x
     jmp go
 _limit  .byte 3, 3, 3, 1                    ; of our laps
 _limit_2 .byte 256 - 5, 256 - 5, 256 - 5, 256 - 2
-; of rival 1 to 7: speed on the straights, its place in the field, does it push
-_speeds = * - 1
-    .byte 174, 170, 170, 166, 164, 160, 158
-_slot   = * - 1
-    .byte 0, 0, 256 - 1, 256 - 1, 256 - 2, 256 - 3, 256 - 4
-_wild   = * - 1
-    .byte 0, 0, 0, 1, 0, 0, 0
+; of us behind the finish, and of rival 1 to 7: speed on the straights, its place in the field, does it push
+_speeds .byte 150, 174, 170, 170, 166, 164, 160, 158
+_slot   .byte 0, 0, 0, 256 - 1, 256 - 1, 256 - 2, 256 - 3, 256 - 4
+_wild   .byte 0, 0, 0, 0, 1, 0, 0, 0
 _aside_y .byte 0, 4, 6, 4, 0, 256 - 4, 256 - 6, 256 - 4, 0, 4       ; the lanes: a circle around the point of the way, 4 texels
 _aside_x = _aside_y + 2

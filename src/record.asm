@@ -1,5 +1,16 @@
 ; Comes from the REU to TEXT, see set_mode, before load.asm. The best lap on each track: with the track in the REU, "best" for the one that we have
 
+    lda #SKY            ; what result.asm has changed
+    sta sky_1_is + 1
+    lda #AQUA
+    sta sky_2_is + 1
+    ldx #200            ; the rows of the mountains
+    lda #8 + VIOLET
+-   sta $d800 + 119,x
+    dex
+    bne -
+    lda #split
+    sta colours_two + 1
     lda loaded          ; after the title: its program stood where the tiles belong
     bne +
     sta REU+2

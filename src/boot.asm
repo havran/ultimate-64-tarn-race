@@ -427,6 +427,15 @@ _parts:                 ; from, page, how many
     .word line_from, $3c00
     .byte 0
     .word COLD_SIZE
+    .word arrive_from, $3e00
+    .byte 0
+    .word arrive_size
+    .word result_from, $4000
+    .byte 0
+    .word COLD_SIZE
+    .word words_from, $4200
+    .byte 0
+    .word words_size
     .word title_from, $1800
     .byte 0
     .word TITLE_SIZE
@@ -453,7 +462,7 @@ _part:                  ; a = how many
 _from_l .byte <(sky_data + 160 * range(7))
 _from_h .byte >(sky_data + 160 * range(7))
 _no_reu .text "   SWITCH ON THE REU IN THE MENU        "
-_test .fill 160
+_test = $e000           ; 160 bytes: free until unpack.asm
 _texts                  ; hud.asm
     .text "        FIRE - START        "
     .text "HOLD FIRE AND STEER - DRIFT "
@@ -595,6 +604,5 @@ _rows_l .byte <(sky_data + 160 * range(7))
 _rows_h .byte >(sky_data + 160 * range(7))
 _pointers .byte STRIP_AT[0] / 64, STRIP_AT[1] / 64, STRIP_AT[2] / 64
 _y  .byte 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50 + STRIP_LINES[0], 0, 50 + STRIP_LINES[1], 0, 50 + STRIP_LINES[2]
-    .align 256
-_data .fill 256
+_data = $e100
     .include "unpack.asm"

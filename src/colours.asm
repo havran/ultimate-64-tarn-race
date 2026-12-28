@@ -14,7 +14,8 @@ colours:                ; x = who -> tint_l, tint_r. x stays
     beq +
     cpy #3
     bcs +
-    ldy split
+colours_two:
+    ldy split           ; result.asm changes this
     beq _one
     eor #3
 _one:

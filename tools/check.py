@@ -1,5 +1,5 @@
-"""python3 tools/check.py [--track 1] [--ntsc]: compares the ground in ue2emu with an exact model, at some places and angles. The program stands at the finish
-(state 3), so the picture stays the same while it is read. A point is wrong when none of the texels less than .6 beside the exact one has its colour."""
+"""python3 tools/check.py [--track 1] [--ntsc]: compares the ground in ue2emu with an exact model, at some places and angles. The program waits for the start
+(state 1, the timer is set again and again), so the picture stays the same while it is read. A point is wrong when none of the texels less than .6 beside the exact one has its colour."""
 import math
 import os
 import random
@@ -35,14 +35,15 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
     used = {t + 256 * (k // 1024) for k, t in enumerate(world)}
     wrong = [i for i in used if got[i] != pages[i] or got[1024 + i] != adds[i]]
     print("types in the memory: %d wrong" % len(wrong))
-    write("total", [0, 9])                 # or GO stands in the picture
-    write("state", [3])
+    write("state", [1])
+    write("timer", [255])                  # above 150 no number stands in the picture
     u.cmd("wait 300")
     write("things_n", [label["ACTORS"]])    # no boxes, nothing beside the road
     for turn in range(9):
         angle = turn * 7919 % 65536
         for name in "course", "yaw", "look", "course", "look":
             write(name, [angle & 255, angle >> 8])
+        write("timer", [255])
         write("pos_x", [0, rnd.randrange(256), rnd.randrange(40, 216)])
         write("pos_y", [0, rnd.randrange(256), rnd.randrange(40, 216)])
         u.cmd("wait 1500")
@@ -51,13 +52,14 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
         x, y = x - 40 * math.sin(w), y + 40 * math.cos(w)
         bad = 0
         for c in range(0, 160, 5):
+            write("timer", [255])
             column = u.read((0x40 + c if c < 144 else 0xe0 + c - 144) * 256, 79)
             for i in LOOK:
                 s, a = 48 / (i + 8 if i < 48 else (i & ~1) + 8.5), c - 79.5
                 far = max(.6, s)
                 q = [texel(x + 96 * s * math.sin(w) + a * s * math.cos(w) + e, y - 96 * s * math.cos(w) + a * s * math.sin(w) + f)
                      for e in (0, far, -far) for f in (0, far, -far)]
-                bad += column[i] not in q and not (c < 16 and 6 <= i < 41)       # there stands the number of our place
+                bad += column[i] not in q
         worst = max(worst, bad)
         print("angle %5.1f at %4d,%4d: %d of %d wrong" % (w * 180 / math.pi, x, y, bad, 32 * len(LOOK)))
 sys.exit(worst > 12 or len(wrong) > 0)
