@@ -3,7 +3,7 @@
     jmp panorama
     jmp last
     jmp hud
-c_lines  .byte LINES_2
+c_lines  .byte LINES_2 - DARK
 c_double .byte DOUBLE_2
 c_camera .byte 14       ; how far it stands behind us, 4 texels
 c_eye    .byte EYE_2 * 3       ; its height * 192 * 4 / 256
@@ -14,9 +14,10 @@ c_own    .byte 55       ; ours: line of the ground below the horizon,
 c_craft  .byte 31       ; its upper line,
 c_left   .byte 137       ; its left edge,
 c_below  .byte 17       ; from its upper line to the shadow,
-c_flame  .byte 12       ; to the flames, up to 13 lines long
+c_flame  .byte 10       ; to the flames, up to 13 lines long
 c_in     .byte 4       ; columns that the shadow is shorter at each side
 c_per    .byte PER_PIC
+c_shown  .byte LINES_2   ; lines of the ground on the screen in one piece
 sky_x    .fill 2        ; for the next picture
 sky_fine .fill 2
 message  .byte 0

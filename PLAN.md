@@ -1,7 +1,7 @@
 # TARN RACE – plán
 
 ## Hotové (prototyp jazdy)
-- Celá obrazovka 320 x 200, podlaha 320 x 112 so 16 farbami, plynulé oblúky, 25 obrázkov za sekundu (NTSC 30).
+- Celá obrazovka 320 x 200, podlaha 320 x 110 so 16 farbami, plynulé oblúky, 25 obrázkov za sekundu (NTSC 30).
 - Jedna trať: 3 kolá, odpočet, časy, najlepšie kolo, zrýchľovacie polia, rampy, skratka skokom cez lagúnu.
 - Šmyk s tromi stupňami odmeny, hop, zrýchlenie, sneh a voda spomaľujú. Zvuk motora, šmyku a pípanie.
 
@@ -12,9 +12,10 @@
 - Hra teraz potrebuje zapnuté REU.
 - Súperi vyskúšaní na skutočnom Ultimate (PAL, 28. 12. 2026), predmety ešte nie.
 - Dvaja hráči na rozdelenej obrazovke (nad sebou), k tomu dvaja súperi. V menu páka hore alebo dole vyberá 1 alebo 2 hráčov, fire spustí hru. RUN/STOP + RESTORE = späť do menu. Hráč 1 má joystick v porte 2, hráč 2 v porte 1.
-  Každý má svoje kolá, časy, poradie, predmety a drift. PAL 25 obrázkov za sekundu, NTSC 20 (ue2emu).
+  Každý má svoje kolá, časy, poradie, predmety a drift. PAL 25 obrázkov za sekundu, NTSC 30 (ue2emu). Dva riadky dole v každom obrázku sú čierne: oddeľujú obrázky od seba aj od textu.
+
+- Zrýchlené kreslenie (ue2emu, PAL): jeden hráč 26 -> 21 ms, dvaja hráči 36 -> 24,5 ms zo 40. Kvalita rovnaká, okraje cesty majú 12 smerov namiesto 13.
 
 ## Ďalej
-1. Viac súperov (až po zrýchlení kreslenia).
+1. Viac súperov (času je už dosť, treba miesto v pamäti).
 2. Hudba, samply cez Ultimate Audio, ďalšie trate z REU.
-3. NTSC: obrázok sa stíha len tesne (asi 31 z 33 ms), zrýchliť kreslenie.

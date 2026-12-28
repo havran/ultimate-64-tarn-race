@@ -58,10 +58,8 @@
     lda #$e0            ; three sprites or two
     ldy split
     beq +
+    jsr dark_line       ; the start does it for one player
     lda #$c0
-    ldx ntsc            ; that is too much for 30 pictures a second
-    beq +
-    inc one.c_per
 +   sta $d015
     ldx #STRIP_AT[1] / 64
     stx TEXT + $3fe

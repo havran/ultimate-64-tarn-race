@@ -181,6 +181,7 @@ _to sta $ff00 + 2 * LINES,y
     lda cnt
     cmp #$ff
     bne _column
+    jsr dark_line       ; not in set_mode: there it would write over all this
     jmp main
     .cerror * > TEXT + 280, * - TEXT
     .here

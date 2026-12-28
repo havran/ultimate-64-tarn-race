@@ -57,7 +57,7 @@ def curve():
 # ---- edges. A tile with an edge holds no colours, but how far each texel is along one of DIRS directions, STEP a texel. The type of a tile (the byte in
 # the map) says which of these tiles it is and what must be added; the sum is a place in "ramp", which has the colours: road, kerb, ice, shore, water,
 # and the same backwards. So an edge can have any place and nearly any direction, and curves are curves.
-DIRS, STEP, KERB = 13, 1.3, 4
+DIRS, STEP, KERB = 12, 1.3, 4
 PLAIN = ("pad", "ramp", "line", "water", "ice", "ice2", "road")
 
 
@@ -204,7 +204,7 @@ def tiles_and_map():
                         groups[-1][1].append((place, x, y))
                     else:
                         groups.append((i, [(place, x, y)], name))
-            if len(groups) + len(types) <= 256:
+            if len(groups) + len(types) <= (224, 224, 240, 224)[r]:             # what is left at the ends: main.asm, times_l
                 break
         else:
             sys.exit("too many types")
@@ -259,6 +259,7 @@ def panorama():
 
 
 # ---- the hovercraft 5 angles, 64 x 32 points each
+CRAFT_TOP = 2                   # lines above it are empty in all pictures
 ANGLES = (0, 13, 28, 80, 150)      # to the right; draw.asm turns them round for the left. rivals.asm chooses
 
 
@@ -331,10 +332,10 @@ def main():
     os.makedirs(BUILD, exist_ok=True)
     write = lambda name, data: open(os.path.join(BUILD, name), "wb").write(bytes(data))
     tiles, rows, types, colours = tiles_and_map()
-    assert len(tiles) <= 20
+    assert len(tiles) <= 19
     write("tiles.bin", sum(tiles, []))
     write("map.bin", [t for r in rows for t in r])
-    write("types.bin", colours + [0x22 + t for r in types for t, _ in r] + [c for r in types for _, c in r])
+    write("types.bin", colours + [0x23 + t for r in types for t, _ in r] + [c for r in types for _, c in r])
     p, chars, cells = panorama()
     letters = font.data()
     assert len(letters) <= 48 * 8
@@ -344,7 +345,16 @@ def main():
     write("chars.bin", (font_all + [0] * 576)[:576] + [b for c in chars for b in c])
     write("sky.bin", [72 + c for c in cells])
     pics = [craft_picture(a) for a in ANGLES]
-    write("craft.bin", [pic[y][x] | pic[y][x + 1] << 4 for pic in pics for x in range(0, 64, 2) for y in range(32)])
+    out = []                            # a column: lines CRAFT_TOP to 28 of two points; then from where to where (not included) each of the two has points
+    for pic in pics:
+        assert not any(map(any, pic[:CRAFT_TOP] + pic[CRAFT_TOP + 27:]))
+        for x in range(0, 64, 2):
+            out += [pic[y][x] | pic[y][x + 1] << 4 for y in range(CRAFT_TOP, CRAFT_TOP + 27)] + [0]
+            for k in x, x + 1:
+                full = [y for y in range(32) if pic[y][k]] or [31, 0]           # none: ends before it begins
+                assert len(full) == full[-1] - full[0] + 1 or full == [31, 0], "a hole in the hovercraft"
+                out += [full[0], full[-1] + 1]
+    write("craft.bin", out)
     way = curve()
     ends = [0]                                                       # points on the way, all as far from each other
     for a, b in zip(way, way[1:] + way[:1]):
@@ -364,7 +374,7 @@ def main():
     assert max(s + s2) < 8 * 4096
     write("scale_2.bin", [v & 255 for v in s2] + [v >> 8 for v in s2])
     with open(os.path.join(BUILD, "gen.inc"), "w") as f:
-        f.write("LINES = %d\nDOUBLE = %d\nHORIZON_1 = %d\nEYE_1 = %d\nDOUBLE_2 = %d\nHORIZON_2 = %d\nEYE_2 = %d\nWAY_N = %d\nSTART_LINE = %d\n" % (LINES, DOUBLE, HORIZON, EYE, DOUBLE_2, HORIZON_2, EYE_2, WAY_N, START_ROW * 4 + 2))
+        f.write("CRAFT_TOP = %d\nLINES = %d\nDOUBLE = %d\nHORIZON_1 = %d\nEYE_1 = %d\nDOUBLE_2 = %d\nHORIZON_2 = %d\nEYE_2 = %d\nWAY_N = %d\nSTART_LINE = %d\n" % (CRAFT_TOP, LINES, DOUBLE, HORIZON, EYE, DOUBLE_2, HORIZON_2, EYE_2, WAY_N, START_ROW * 4 + 2))
         f.write("T_PAD = 0\nT_RAMP = 1\n")
     with open(os.path.join(BUILD, "scale.inc"), "w") as f:
         f.write(lines("scale_l", [v & 255 for v in s]) + lines("scale_h", [v >> 8 for v in s]))

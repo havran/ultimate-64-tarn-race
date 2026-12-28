@@ -24,3 +24,8 @@ neg .macro
     sbc \1+1
     sta \1+1
     .endm
+
+mva .macro              ; one byte
+    lda \2
+    sta \1
+    .endm

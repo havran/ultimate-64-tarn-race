@@ -11,24 +11,31 @@ direction:              ; ang -> sn, cs, sn_s, cs_s
     asl
     lda wa
     rol                 ; bits 6 to 13
-    tax
-    eor #$ff
-    tay
+    sta wa
     lda ang+1
     sta sn_s
     asl
     eor ang+1           ; the cosine is negative in quarters 1 and 2
     sta cs_s
+    lda wa
+    jsr _sine
+    tay
+    lda wa
+    eor #$ff
+    jsr _sine
     bit ang+1
-    bvs _odd
-    lda sin_q,x
-    sta sn
-    lda sin_q,y
+    bvs +
+    sty sn
     sta cs
     rts
-_odd:
-    lda sin_q,y
++   sty cs
     sta sn
-    lda sin_q,x
-    sta cs
     rts
+_sine:                  ; the table has every other one
+    lsr
+    tax
+    lda sin_q,x
+    bcc +
+    adc sin_q+1,x
+    ror
++   rts

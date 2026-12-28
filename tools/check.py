@@ -19,7 +19,7 @@ LOOK = range(8, 79, 3)
 def texel(u, v):
     u, v = math.floor(u) & 1023, math.floor(v) & 1023
     t = world[v // 16 * 64 + u // 16]
-    return kinds[tiles[(kinds[256 + t + v // 256 * 256] - 34) * 256 + v % 16 * 16 + u % 16] + kinds[1280 + t + v // 256 * 256]]
+    return kinds[tiles[(kinds[256 + t + v // 256 * 256] - 35) * 256 + v % 16 * 16 + u % 16] + kinds[1280 + t + v // 256 * 256]]
 
 
 rnd, worst = random.Random(1), 0

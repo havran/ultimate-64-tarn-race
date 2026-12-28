@@ -138,7 +138,7 @@ _two:
     clc
     adc first_of,x
     sta row
-    adc one.c_lines
+    adc one.c_shown
     sta row_end
     pla
 -   cmp $d012
@@ -263,7 +263,12 @@ before_tables
 high:   .for i = 0, i < 256, i += 1
         .byte i >> 4
     .endfor
-sin_q:  .for i = 0, i < 256, i += 1
+sin_q:  .for i = 0, i < 256, i += 2
         .byte <int(255.4 * sin((i + 0.5) * 3.14159265 / 512) + 0.5)
     .endfor
+        .byte 255
+    .include "random.asm"
+    .include "clock.asm"
+    .cerror * > high + 512, "too long", * - high - 512
+    .align $100
 where   .fill 256

@@ -3,7 +3,7 @@
 ; The whole screen, 320 x 200: 64 lines of sky (characters in multicolour, moved by $d016: nearly free), 112 lines of ground, where the CPU writes
 ; the colour of each pixel to $d021 (show.asm, the technique of the Upic format of Aleksi Eeben), 3 rows of text.
 ;
-; $0400 11 rows of text, then variables   $0800 characters, then sound and items   $1000 program   $2000 tiles, 256 bytes each: 16 x 16; $3600 their colours and types
+; $0400 11 rows of text, then variables   $0800 characters, then sound and items   $1000 program   $2300 tiles, 256 bytes each: 16 x 16; $3600 their colours and types
 ; $0200 and behind the variables: small parts of the program
 ; $3f00 small tables ($3fff must be 0: the VIC shows it between the characters)
 ; $4000 the ground: a page for 2 pixels side by side, 0 to 111 are the lines of picture A, 112 to 223 of B, 224 to 255 a column of a picture of the
@@ -23,12 +23,13 @@ OVER_SIZE = 480
 TWO_PLAYERS = 8 * 28    ; menu: its message
 FETCH = $91
 STASH = $90
-TILES = $2200
+TILES = $2300
 GROUND_A = $4000
 GROUND_B = $e000
 MAP = $d000
 PER_PIC = 2             ; frames for a picture
 LINES_2 = LINES / 2       ; lines for each of two players
+DARK = 2                ; the last lines of each view are black
 SCALE = $3f10           ; how big a step is on each line: another table with two players
     .weak
 SHIFT = -47             ; cycles, 63 for 8 pixels to the right. In ue2emu 0.8.2: 140 (measured). For the real machine 187 less, the difference that was
@@ -90,11 +91,10 @@ ul      .byte ?         ; place in the tile, 1/16 texel
 vl      .byte ?
 mp      .word ?         ; in the map
 tp      .word ?         ; the tile
-add     .byte ?
+rp      .word ?         ; ramp + "add" of this tile
 pages   .word ?         ; tables of the types in this part of the map: tile, "add"
 adds    .word ?
-pu      .fill 8         ; steps of 8 points side by side
-pv      .fill 8
+at_v    .byte ?         ; ground.asm: where the steps of v stand in the code
 du      .word ?
 dv      .word ?
 wa      .word ?
@@ -228,6 +228,18 @@ _next .word 0
     .include "items.asm"
     .include "size.asm"
     .include "stage.asm"
+    .include "black.asm"
+sky_end:                ; of two interrupts in show.asm
+    sta $ffff
+    lda #40             ; not earlier: at 64 MHz the VIC would set it again in the same microsecond, and the next one came at once
+-   sbc #1
+    bcs -
+    lda #1
+    sta $d019
+    pla
+    sta $01
+    pla
+    rti
 first_of .byte 0, LINES
 second_of .byte 50, 60
 first_end
@@ -300,6 +312,15 @@ ramp
 type_page = ramp + $100
 type_add = ramp + $500
     .binary "../build/types.bin"
+times_l  = type_page + 224          ; the tables of three of the four parts of the map have 224 types: 32 bytes are free at each end. ground.asm
+times_h  = type_page + 256 + 224
+times_h16 = type_page + 768 + 224
+times_16 = type_add + 224
+    * = type_add + 256 + 224
+pairs   .byte nxt, round, key_l, key_h, r_yaw_l, r_yaw_h, r_speed_l, r_speed_h, item, wait, spun, shield, rush, above, using     ; two.asm: "swap"
+pairs_end
+    .cerror * > type_add + 512
+first_at = type_add + 768 + 224         ; size.asm
     * = $3f00
 kind    .byte 0, 0, 0, 2, 0, 2, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0      ; of a colour: road, snow, water
     .cerror * != SCALE
@@ -315,20 +336,8 @@ craft_data
 page_2_from             ; small places for the rest of the program
     .logical $0200
     .include "draw.asm"
-    .include "clock.asm"
-    .include "random.asm"
     .include "steer.asm"
-sky_end:                ; of two interrupts in show.asm
-    sta $ffff
-    lda #40             ; not earlier: at 64 MHz the VIC would set it again in the same microsecond, and the next one came at once
--   sbc #1
-    bcs -
-    lda #1
-    sta $d019
-    pla
-    sta $01
-    pla
-    rti
+    .include "advance.asm"
 page_2_end
     .cerror * > $0400, "too long", * - $0400
     .here

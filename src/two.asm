@@ -38,8 +38,6 @@ swap:
     sta flip
 both_r rts
 both_go jmp $ffff
-pairs .byte nxt, round, key_l, key_h, r_yaw_l, r_yaw_h, r_speed_l, r_speed_h, item, wait, spun, shield, rush, above, using
-pairs_end
 other   .fill own_end - speed
 
 set_mode:               ; a = 1: two players. Everything to the start. $01 = $34 before and after. Its program comes from the REU to the place of the sky

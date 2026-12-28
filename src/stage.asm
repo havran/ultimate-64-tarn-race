@@ -24,3 +24,9 @@ boost_on:               ; a: at least so many steps
     sta sound_t
 +   rts
 
+
+sound_on:               ; a = which. Z is clear
+    sta sound
+    lda #14
+    sta sound_t
+    rts
