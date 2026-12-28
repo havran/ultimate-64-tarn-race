@@ -19,7 +19,7 @@ CHAR_BYTES = 1000
 STRIP_AT = [$0940, $09c0, $0a00]  ; three sprites, between the characters that we use: the left edge of the panorama
 STRIP_LINES = [3, 24, 35]       ; from this line of the sky on
 REU = $df00             ; bank 0: the panorama, messages (page 8), rows of text (9), modes ($0a, $0c: OVER; $0e, $0f: scale),
-                        ; cold ($10), load ($12), record ($14), enter ($16), title ($18), the tiles ($28). Bank 1: left edges.
+                        ; cold ($10), load ($12), record ($14), enter ($16), title ($18), the tiles ($28), use, rescue, line ($38, $3a, $3c). Bank 1: left edges.
                         ; Bank 2: the tracks, 32 pages each, load.asm. Bank 3: their small maps, 16 pages each
 OVER_SIZE = 480
 COLD_SIZE = 280         ; record.asm, load.asm, cold.asm: the 7 rows of the sky
@@ -62,6 +62,7 @@ ROAD2 = 12
     .cpu "6502i"        ; LAX is needed to be fast enough
     .include "../build/gen.inc"
 TILES = TILE_PAGE * 256
+SCENE = TILES - SCENE_SIZE
     .cerror TILES + TILES_SIZE != $3600
     .enc "race"
     .cdef "09", 0
@@ -254,6 +255,15 @@ main_loop:
     dec cnt_steps
     jsr step
     jmp -
++   lda sky_lost
+    beq +
+    ldx #0
+    stx sky_lost
+    sta $01             ; $35
+    sei
+    jsr OVER + 3
+    cli
+    dec $01
 +   lda shown
     eor #1
     beq +
@@ -290,9 +300,11 @@ cnt_steps .byte 0
     .include "racers.asm"
     .include "sparks.asm"
     .include "guide.asm"
+    .include "bump.asm"
     .include "two.asm"
     .include "below.asm"
     .include "colours.asm"
+    .include "small.asm"
     .include "divide.asm"
     .include "stage.asm"
 no_bad: .for i = 0, i < 8, i += 1
@@ -334,10 +346,16 @@ life    .fill FLYING     ; the shots are CRAFTS and CRAFTS + 1 in "offset", nxt,
 tables_end
     .cerror tables_end - tables > 128
 obj_t   .fill OBJECTS   ; items.asm
-obj_x   .fill OBJECTS   ; 4 texels
-obj_y   .fill OBJECTS
 vars_end
-    .cerror * > TILES, "program too long", * - TILES
+    .cerror * > SCENE, "program too long", * - SCENE
+    .endv
+    .virtual SCENE      ; comes with the track, tools/scenery.py: data
+obj_x   .fill OBJECTS + MOST            ; 4 texels: boxes and mines, then what stands beside the road
+obj_y   .fill OBJECTS + MOST
+scene_ends .fill KINDS - 4      ; where each kind of them ends
+things_n .byte ?        ; how many things there are, with the racers and shots
+scene_l .fill KINDS     ; where the pictures are
+scene_h .fill KINDS
     .endv
 
     * = TILES
@@ -381,7 +399,6 @@ page_2_end
 page_5_from
     .logical v_end
     .include "block.asm"
-    .include "small.asm"
     .include "things.asm"
 page_5_end
     .cerror * > TEXT + $3fd, "too long", * - TEXT - $3fd
@@ -421,6 +438,21 @@ record_from
     .include "record.asm"
     .cerror * > TEXT + COLD_SIZE, "too long", * - TEXT - COLD_SIZE
     .here
+use_from
+    .logical TEXT
+    .include "use.asm"
+    .cerror * > TEXT + COLD_SIZE, "too long", * - TEXT - COLD_SIZE
+    .here
+rescue_from
+    .logical TEXT
+    .include "rescue.asm"
+    .cerror * > TEXT + COLD_SIZE, "too long", * - TEXT - COLD_SIZE
+    .here
+line_from
+    .logical TEXT
+    .include "line.asm"
+    .cerror * > TEXT + COLD_SIZE, "too long", * - TEXT - COLD_SIZE
+    .here
 enter_from
     .logical TEXT
     .include "enter.asm"
@@ -431,5 +463,6 @@ title_from
     .here
 scale_2 .binary "../build/scale_2.bin"
 tracks_data .binary "../build/tracks.bin"
+scenes_data .binary "../build/scenes.bin"
 FILE_END = $ce00           ; behind it unpack.asm works
     .cerror * > FILE_END, "too long", * - FILE_END

@@ -16,6 +16,15 @@
     ldx #>type_page
     ldy #8
     jsr _get
+    lda #$1a            ; what stands beside the road
+    ldx #>SCENE
+    ldy #>SCENE_SIZE
+    jsr _set
+    lda #<SCENE
+    sta REU+2
+    lda #<SCENE_SIZE
+    sta REU+7
+    jsr _go
     lda #0              ; the map lies under the I/O
     sta cnt
 -   lda cnt
@@ -111,6 +120,11 @@ _done:
     rts
 
 _get:                   ; a: which page of the track, x: to this page, y: so many
+    jsr _set
+_go lda #FETCH
+    sta REU+1
+    rts
+_set:
     sta wa
     lda #0
     sta REU+2
@@ -128,6 +142,4 @@ _get:                   ; a: which page of the track, x: to this page, y: so man
     asl
     ora wa
     sta REU+5
-    lda #FETCH
-    sta REU+1
     rts

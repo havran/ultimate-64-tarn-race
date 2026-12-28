@@ -1,4 +1,4 @@
-"""python3 tools/test_items.py folder: each item and each rescue, in ue2emu, with a picture of it. Writes into the memory of the game."""
+"""python3 tools/test_items.py [--ntsc] folder: each item and each rescue, in ue2emu, with a picture of it. Writes into the memory of the game."""
 import os
 import sys
 
@@ -7,7 +7,7 @@ import emu
 import play
 
 label = emu.labels("race_emu")
-folder = os.path.abspath(sys.argv[1])
+folder = os.path.abspath([a for a in sys.argv[1:] if a != "--ntsc"][0])
 bad = 0
 with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
     write = lambda name, data, more=0: u.ask("PUT", "machine:writemem?address=%04x&data=%s" % (label[name] + more, bytes(data).hex()))
@@ -99,7 +99,7 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
     yaw = (get("yaw", 1)[0] + 128) & 255
     for name in "yaw", "course", "look":
         write(name, [0, yaw])
-    u.cmd("wait 1300")
+    u.cmd("wait 1500")
     seen = get("wrong")[0]
     shot("wrong")
     u.cmd("wait 160")

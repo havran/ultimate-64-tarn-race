@@ -17,6 +17,7 @@ c_below  .byte 17       ; from its upper line to the shadow,
 c_flame  .byte 10       ; to the flames, up to 13 lines long
 c_in     .byte 4       ; columns that the shadow is shorter at each side
 c_per    .byte PER_PIC
+c_far    .byte 60        ; boxes and what stands beside the road is drawn up to here, 4 texels
 c_shown  .byte LINES_2   ; lines of the ground on the screen in one piece
 sky_x    .fill 2        ; for the next picture
 sky_fine .byte $1f, $1f

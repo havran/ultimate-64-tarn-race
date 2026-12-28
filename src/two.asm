@@ -59,7 +59,24 @@ set_all:                ; the same, no interrupts after it
     lda #$34
     sta $01
     rts
+event:                  ; a = page in the REU: a small program for something that is rare. It comes to the place of the sky, which is put back after the steps.
+    ldy #$35            ; Only from a step: that is just after line 251. x stays until it begins, $01 = $34 before and after
+    sty $01
+    sty sky_lost
+    sei                 ; the interrupts use the REU too,
+    jsr part
+    lda #0              ; all other transfers are short
+    sta REU+8
+    cli
+    jsr TEXT
+    lda #$34
+    sta $01
+    rts
+sky_lost .byte 0
 cold_part:
+    jsr part
+    jmp TEXT
+part:
     sta REU+5
     lda #<TEXT
     sta REU+2
@@ -73,7 +90,7 @@ cold_part:
     sta REU+8
     lda #FETCH
     sta REU+1
-    jmp TEXT
+    rts
 
 ROW_1 = TEXT + 8 * 40
 ROW_2 = ROW_1 + 40

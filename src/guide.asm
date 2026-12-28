@@ -4,24 +4,10 @@ LOST = 100              ; steps in the water until we are put back
 WRONG_N = 45            ; steps away from the next point until we are told
 
 guide:                  ; a step
-    ldx nxt
-    lda #0
-    sec
-    sbc pos_x+1
-    sta delta
-    lda way_x,x
-    sbc pos_x+2
-    sta delta+1
-    lda #0
-    sec
-    sbc pos_y+1
-    sta delta+2
-    lda way_y,x
-    sbc pos_y+2
-    sta delta+3
-    mov ang, yaw
-    jsr direction
-    jsr turn_in
+    ldy nxt
+    jsr to_point
+    ldx #0
+    jsr bearing
     lda ahead+1
     bpl _right
     lda spun
@@ -43,50 +29,44 @@ _right:
     lda wet
     cmp #LOST
     bne _r
-    ldy nxt             ; onto the point before the next one, looking at the next one
-    dey
-    bpl +
-    ldy way_n
-    dey
-+   lda way_x,y
-    sta pos_x+2
-    lda way_y,y
-    sta pos_y+2
-    lda #0
-    sta pos_x+1
-    sta pos_y+1
-    sta speed+1
-    sta drift
-    sta charge
-    sta boost
-    sta turn
-    sta turn+1
-    lda #200            ; each time it turns a little
-    sta wet
--   ldx #0
-    ldy nxt
-    lda way_x,y
-    sta wa+1
-    lda way_y,y
-    sta wb+1
-    stx wa
-    stx wb
-    jsr steer_to
-    dec wet
-    bne -
-    lda r_yaw_l
-    sta yaw
-    sta course
-    sta look
-    lda r_yaw_h
-    sta yaw+1
-    sta course+1
-    sta look+1
-    lda #30             ; it falls from above
-    sta lift+1
-    lda #2
-    jmp sound_on
+    lda #$3a            ; rescue.asm
+    jmp event
 _dry:
     lda #0
     sta wet
 _r  rts
+
+to_point:               ; y = a point of the way -> wa, wb. x stays
+    lda way_x,y
+    sta wa+1
+    lda way_y,y
+    sta wb+1
+    lda #0
+    sta wa
+    sta wb
+    rts
+
+bearing:                ; x = who -> ahead, aside: where wa, wb is, seen from it; sn, cs: where it looks
+    lda offset,x
+    tay
+    sec
+    lda wa
+    sbc pos_x+1,y
+    sta delta
+    lda wa+1
+    sbc pos_x+2,y
+    sta delta+1
+    sec
+    lda wb
+    sbc pos_y+1,y
+    sta delta+2
+    lda wb+1
+    sbc pos_y+2,y
+    sta delta+3
+    lda r_yaw_l,x
+    sta ang
+    lda r_yaw_h,x
+    sta ang+1
+    jsr direction
+    jsr turn_in
+    rts

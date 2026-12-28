@@ -28,6 +28,14 @@ def start(u, players=1, wait=5000):
     u.cmd("joy 2 fire 100")
 
 
+def letters(u):
+    """How many bytes of the characters are not as they should be; the three sprites between them change"""
+    good = open(emu.ROOT + "/build/chars.bin", "rb").read()
+    now = b"".join(u.read(0x800 + i, 250) for i in range(0, 1000, 250))
+    strips = {a + i for a in (0x140, 0x1c0, 0x200) for i in range(64)}
+    return sum(a != b for i, (a, b) in enumerate(zip(good, now)) if i not in strips)
+
+
 class Look:
     """The variables: the zero page and the tables of all racers. n(name, bytes, how far behind it), list(name, how many)"""
 

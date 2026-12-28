@@ -83,22 +83,18 @@ rival:                  ; x = who
     lsr
     adc who
     and #7
-    sta wb
+    sta cnt
     ldy nxt,x
-    lda way_x,y
-    pha
-    lda way_y,y
-    ldy wb
+    jsr to_point
+    ldy cnt
+    lda wb+1
     clc
     adc _aside_y,y
     sta wb+1
-    pla
+    lda wa+1
     clc
     adc _aside_x,y
     sta wa+1
-    lda #0
-    sta wa
-    sta wb
     lda _wild,x         ; this one likes to push: it steers at us when we are near, on the road
     beq _way
     ldy split

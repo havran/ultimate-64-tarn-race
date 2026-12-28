@@ -171,6 +171,7 @@ player:                 ; a step of one of us
     bne +               ; after the finish the place stays
     jsr places
     jsr guide
+    jsr bump
 +   lda speed
     sta r_speed_l
     lda speed+1
@@ -663,47 +664,7 @@ laps:
     lda pos_x+2
     cmp fin_x2
     bcs _r
-    lda #0
-    sta half
-    inc lap
-    lda lap
-    cmp #1
-    beq _new            ; the first time: only the start
-    jsr _best
-    lda #100
-    sta lapmsg
-    lda lap
-    cmp #LAP_COUNT + 1
-    bne +
-    dec lap
-    lda #3
-    sta state
-    lda #100
-    sta timer
-+   ldx #2
-    stx sound
-    lda #14
-    sta sound_t
-_new:
-    lda #0
-    sta laptime
-    sta laptime+1
-    sta laptime+2
+    lda #$3c            ; line.asm
+    jmp event
 _r  rts
-_best:                  ; is it the best lap?
-    lda laptime+2
-    cmp best+2
-    bne +
-    lda laptime+1
-    cmp best+1
-    bne +
-    lda laptime
-    cmp best
-+   bcs _r
-    ldx #2
--   lda laptime,x
-    sta best,x
-    dex
-    bpl -
-    rts
 LAP_COUNT = 3

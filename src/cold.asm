@@ -82,10 +82,6 @@
 -   lda #GONE
     cpx #BOXES
     bcs +
-    lda where + I_boxes,x
-    sta obj_x,x
-    lda where + I_boxes + BOXES,x
-    sta obj_y,x
     lda #0
 +   sta obj_t,x
     dex

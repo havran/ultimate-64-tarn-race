@@ -38,8 +38,7 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
     write("total", [0, 9])                 # or GO stands in the picture
     write("state", [3])
     u.cmd("wait 300")
-    write("obj_x", [0] * 13)                # no boxes in the picture
-    write("obj_y", [0] * 13)
+    write("things_n", [label["ACTORS"]])    # no boxes, nothing beside the road
     for turn in range(9):
         angle = turn * 7919 % 65536
         for name in "course", "yaw", "look", "course", "look":

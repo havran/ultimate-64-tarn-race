@@ -45,7 +45,6 @@ _part:                  ; delta + x times sine (y = 0) or cosine (1), a = $80: n
     jsr negate
 +   rts
 
-THINGS = ACTORS + OBJECTS       ; first the racers, then the shots, then boxes and mines
 IN_SIGHT = 22              ; so many of them in one picture
 FARTHEST = 100          ; 4 texels
 NEAREST = 6
@@ -55,9 +54,11 @@ racers:
     stx visible
     stx who
     stx ahead
+    lda #FARTHEST
+    sta bh
     lda one.c_camera    ; we are always there
     sta ahead+1
-    bne _add            ; always
+    jmp _add
 _where:                 ; how far are the others
     ldx who
     cpx #ACTORS
@@ -65,7 +66,8 @@ _where:                 ; how far are the others
     cpx #CRAFTS
     bcc +
     lda life - CRAFTS,x
-    beq _skip
+    bne +
+    jmp _next
 +   lda offset,x
     tax
     sec
@@ -83,12 +85,14 @@ _where:                 ; how far are the others
     sbc view_y+1
     jmp _turn
 _object:
+    cpx #ACTORS + OBJECTS
+    bcs +
     lda obj_t - ACTORS,x
-_skip:
     bne _next
-    cpx #ACTORS         ; a shot that does not fly
-    bcc _next
++   lda one.c_far
+    sta bh
     sec
+    lda #0
     sbc view_x
     sta delta
     lda obj_x - ACTORS,x
@@ -102,19 +106,20 @@ _skip:
     sbc view_y+1
 _turn:
     sta delta+3
-    clc                 ; far away: no need to turn it
-    adc #FARTHEST
-    cmp #2 * FARTHEST
+    bpl +               ; far away: no need to turn it
+    eor #$ff
++   cmp bh
     bcs _next
     lda delta+1
-    adc #FARTHEST
-    cmp #2 * FARTHEST
+    bpl +
+    eor #$ff
++   cmp bh
     bcs _next
     jsr turn_in
     lda ahead+1         ; too near or behind the camera, too far away
     cmp #NEAREST
     bcc _next
-    cmp #FARTHEST
+    cmp bh
     bcs _next
     lda aside+1         ; beside the picture
     bpl +
@@ -137,12 +142,12 @@ _add:
     lda who
     sta seen_who,x
     inc visible
-    cpx #IN_SIGHT - 1       ; no more room: boxes are the last ones
+    cpx #IN_SIGHT - 1       ; no more room: what stands beside the road comes last
     bcs _again
 _next:
     inc who
     lda who
-    cmp #THINGS
+    cmp things_n
     bcs _again
     jmp _where
 _again:                 ; the farthest that is left
@@ -286,7 +291,7 @@ project:                ; wa = distance, slot -> wb = line of the ground, d_left
     sta wa+1
     lda #0
     sta wa
-    jsr divide
+    jsr divide_8
     lda wa
     sta wb
     ldx slot            ; the middle: 160 + aside * line / (64 * height)

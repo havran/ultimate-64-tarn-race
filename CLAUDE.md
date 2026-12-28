@@ -7,6 +7,7 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - `python3 build.py`: `build/race.prg` for the real Ultimate, packed; `build/race_emu.prg` for ue2emu (`SHIFT` differs), not packed. `--quick`: only this one.
 - `python3 tools/test_packed.py` does the packed program unpack itself (`race_emu_packed.prg`)?
 - `python3 tools/tracks.py [3]` pictures of the tracks from above, `build/look_track_*.png`. The tracks themselves are in this file.
+- `python3 tools/scenery.py` pictures of what stands beside the road and where, `build/look_scenery.png` and `build/look_track_*.png`; the pictures themselves are in this file.
 - `python3 tools/title.py` how the title should look, `build/look_title.png`: its colours, the logo and the small maps are in this file.
 - Most tests take `--track 1` to `--track 4` (`tools/play.py`).
 - `python3 tools/check.py [--ntsc]` ground against an exact model; run it after each change of `ground.asm` or of the tiles. 1 to 10 of 768 points differ: rounding.
@@ -26,11 +27,13 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - `python3 tools/gen.py --look` pictures of the map, panorama and hovercraft in `build/look_*.png`.
 
 ## How it works
-- Memory map: at the top of `src/main.asm`. Free: the end of the program before the tiles (`low_end` up to `TILES`), 10 to 50 bytes in the other parts. An REU with 256 KB or more is needed: bank 0 the panorama (pages 0 to 6, one for each
-  row), messages (8), rows of text (9), the two modes (`$0a`, `$0c`; steps of the lines `$0e`, `$0f`), `cold.asm` (`$10`), `load.asm` (`$12`), `record.asm` (`$14`), `enter.asm` (`$16`), `title.asm` (`$18` to `$27`), a copy of the tiles (`$28`); bank 1 the left edge; bank 2 the tracks; bank 3 their small maps. The start waits until there is one.
+- Memory map: at the top of `src/main.asm`. Free: about 35 bytes behind the program (`vars_end` up to `SCENE`), 280 before `$1000` (`first_end`), 45 in page 2, 0 to 30 in the other parts: what is rare belongs into the REU (`event`). An REU with 256 KB or more is needed: bank 0 the panorama (pages 0 to 6, one for each
+  row), messages (8), rows of text (9), the two modes (`$0a`, `$0c`; steps of the lines `$0e`, `$0f`), `cold.asm` (`$10`), `load.asm` (`$12`), `record.asm` (`$14`), `enter.asm` (`$16`), `title.asm` (`$18` to `$27`), a copy of the tiles (`$28`), the events `use.asm` (`$38`), `rescue.asm` (`$3a`), `line.asm` (`$3c`); bank 1 the left edge; bank 2 the tracks; bank 3 their small maps. The start waits until there is one.
 - The last two lines (`DARK`) of each view are black, a gap before the text and between the two views (the wish of the user): `c_lines` = 110 or 54 are drawn, `c_shown` = 112 or 56 shown.
   Nobody draws there: the title makes both pictures black before each race.
 - The file: `tools/pack.rs` packs it to about half (24 KB), `src/unpacker.asm` puts it back to `$0801` at the start. Unpacked it may reach to `FILE_END`; behind it `unpack.asm` works on the tracks.
+- Events (`event` in `two.asm`, a = page): a small program for something rare, up to 280 bytes, comes to the place of the sky and runs there, only from a step (just after line 251). `sky_lost` tells the main loop
+  to bring the sky back after the steps. It must be over soon: at line 50 the sky is shown (3.9 ms on NTSC for all steps). `rescue.asm` once took 5 ms: the sky was broken for a frame.
 - Small routines (`stage.asm`, `time.asm`, `small.asm` ...) stand where there is room; `.cerror` in `main.asm` tells which part is full.
 - Screen 320 x 200: 64 lines of sky are characters in multicolour, moved by `$d016`; 112 lines of ground (110 with something in them), each pixel its own colour through `$d021`
   (`show.asm`, from MELTWATER); 3 rows of text. So the sky costs no memory for pictures and nearly no time.
@@ -80,7 +83,10 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
   The title has its own palette (`title.PALETTE`); `land` in `tracks.py` = which numbers a track has there. In the sky it has 38 columns, so the left edge needs no sprites. Picture B has the maps without the dots.
 - RUN/STOP + RESTORE (`keys.asm`): the NMI only sets `restore`, the next step looks at RUN/STOP and calls `to_title`.
 - Items (`items.asm`): 1 shot, 2 mine, 3 shield, 4 boost; stick up, or the second or third button (POT X, POT Y), uses one. Shots are 8 and 9 in all tables of the
-  rivals, so they steer like them; a hop over a shot or a mine saves us, and after a hit one has a shield for 2 s. The second shot is only for players. Boxes that a rival took are back after 40 steps, ours after 150. Boxes and mines are 13 "objects", whole units of 4 texels. A mine goes over by a jump. `things.asm` draws them.
+  rivals, so they steer like them; a hop over a shot or a mine saves us, and after a hit one has a shield for 2 s. The second shot is only for players. Boxes that a rival took are back after 40 steps, ours after 150. Boxes and mines are 13 "objects", whole units of 4 texels. A mine goes over by a jump.
+- Beside the road (`tools/scenery.py`): 7 pictures for each track: arrows to both sides outside of sharp bends, flags at the line, three of its own (`THEMES`); at most `MOST` = 48 places, the rest at random beside the road.
+  They follow the boxes in `obj_x`, `obj_y` and come with the track (`SCENE`, pages `$1a` to `$1c` of its 32). `things.asm` draws all pictures, columns of runs (length * 16 + colour); a cell is as many lines high as wide.
+  Seen up to `c_far`: 400 texels, with two players 240. `bump.asm`: they are solid, one loses speed and is pushed away, a jump goes over them. The rivals do not feel them (they stay on the road).
 - `guide.asm`: 45 steps away from the next point: "wrong way". 100 steps in the water: back onto the way.
 - Left edge of the panorama: `$d016` moves the characters by 0 to 7 pixels, three sprites show what is missing there; their last 8 points are seen, the rest is behind
   the border. Their blocks lie between the characters (`STRIP_AT`), their pictures for all 160 columns are made at the start.
@@ -103,13 +109,17 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - 64tass does not tell upper from lower case.
 - An anonymous label (`-`) put into a loop takes over the `-` of that loop: name it. The items changed in each step.
 - `ldy lap` before `bmi`: the branch looked at `lap`, not at the difference, and the rivals drove away. Load before calculating.
+- The registers of the REU are shared with the interrupts (the left edge, two players): `event` left `REU+8` = 1 while its program ran, and an interrupt copied 320 bytes instead of 64: over the characters of the
+  sky, for good. Now `sei` until it is 0 again; `play.letters` looks at the characters after each race.
+- The picture that the test stopped (`pause`) is broken: wait 100 ms before a picture is taken.
 - A width of 0 is 256 columns: things that are far away wrote over the zero page.
 
 - The registers of the VIC for a mode come from the program loaded for it: `sky_fine` was 0 there, and the first frame of each race had a wrong sky.
 - Two things in the same page of the REU: the end of the title had the pattern of the tiles. Look at the sizes after each change of `_parts` in `boot.asm`.
 
 ## Measured (ue2emu)
-With eight racers (`speed.py`, track 1): one player 21.5 ms in the middle and 32 at most (NTSC), two players 26 and 28 on PAL, 30 and 35 on NTSC: there sometimes 20 pictures a second.
+With eight racers and what stands beside the road (`speed.py`, track 1): one player 23.2 ms in the middle and 25.6 at most (NTSC), two players 25.9 and 29.5 on PAL, 29.5 and 34.6 on NTSC (track 4: 30.6 and 36): there
+sometimes 20 pictures a second. For it two players have double lines from line 32 on, not 40: as sharp for the distance as with one player.
 A robot with drifts and items comes 2nd or 3rd on track 1, 4th on 2, 4th to 6th on 3; without drifts 4th to 5th on 4; it always has a rival within 200 texels.
 Before (four racers):
 A picture with rivals and items, 60 s without reading memory in between: one player 21 ms on PAL (of 40) and on NTSC (of 33), two players 24.5 ms on PAL and 28 ms on NTSC

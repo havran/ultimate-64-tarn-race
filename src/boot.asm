@@ -418,12 +418,27 @@ _parts:                 ; from, page, how many
     .word enter_from, $1600
     .byte 0
     .word COLD_SIZE
+    .word use_from, $3800
+    .byte 0
+    .word COLD_SIZE
+    .word rescue_from, $3a00
+    .byte 0
+    .word COLD_SIZE
+    .word line_from, $3c00
+    .byte 0
+    .word COLD_SIZE
     .word title_from, $1800
     .byte 0
     .word TITLE_SIZE
     .word TILES, $2800
     .byte 0
     .word TILES_SIZE
+    .for i = 0, i < TRACKS, i += 1        ; what stands beside the road
+    .word scenes_data + i * SCENE_SIZE, $2000 * i + $1a00
+    .byte 2
+    .word SCENE_SIZE
+    .endfor
+    .cerror * - _parts > 255
 _parts_end
 _part:                  ; a = how many
     sta REU+7

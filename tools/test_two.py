@@ -73,6 +73,7 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
             p.drive()
         u.cmd("wait 30")
         if folder and step % 60 == 30:
+            u.cmd("wait 100")       # the frame in which the machine was stopped is broken
             u.cmd("png " + os.path.abspath(os.path.join(folder, "t%02d.png" % shots)))
             shots += 1
     late, rate = u.read(label["slips"])[0], u.read(label["rate"])[0]
@@ -87,5 +88,6 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
     if folder:
         u.cmd("png " + os.path.abspath(os.path.join(folder, "menu.png")))
     menu = u.read(label["state"])[0] == 0 and u.read(label["split"])[0] == 0
-    print("back in the menu:", menu)
-sys.exit(states != [3, 3] or not menu)
+    harm = play.letters(u)
+    print("back in the menu: %s, wrong bytes in the characters: %d" % (menu, harm))
+sys.exit(states != [3, 3] or not menu or harm > 0)

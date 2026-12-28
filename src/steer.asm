@@ -1,28 +1,7 @@
 ; Lies where there is room
 
 steer_to:                ; x = who. It turns towards wa, wb and x stays. sn, cs: where it looked before
-    lda offset,x
-    tay
-    sec
-    lda wa
-    sbc pos_x+1,y
-    sta delta
-    lda wa+1
-    sbc pos_x+2,y
-    sta delta+1
-    sec
-    lda wb
-    sbc pos_y+1,y
-    sta delta+2
-    lda wb+1
-    sbc pos_y+2,y
-    sta delta+3
-    lda r_yaw_l,x
-    sta ang
-    lda r_yaw_h,x
-    sta ang+1
-    jsr direction
-    jsr turn_in
+    jsr bearing
     mov wa, aside       ; how much it turns
     ldy #3
     jsr halve

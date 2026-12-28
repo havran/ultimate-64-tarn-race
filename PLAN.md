@@ -22,8 +22,8 @@
 
 - Osem vznášadiel: sedem súperov, každý inej farby, s inou rýchlosťou, miestom v poli a predmetom; štartujeme poslední. Súperi držia okolo nás: slabší jazdec má stále spoločnosť, dobrý môže vyhrať, v poslednom kole sa dá utiecť.
 - Podľa nezávislého konzultanta: po zásahu sa rýchlejšie rozbehneme a 2 sekundy máme štít, strelu a mínu sa dá preskočiť, boxy sa rýchlo vracajú, prvý nedostane strelu, krátke drifty za sebou už nie sú najrýchlejšie, kolo sa počíta aj po skratke.
+- Okolie trate: šípky pred ostrými zákrutami, vlajky pri cieli a na každej trati tri vlastné veci (kryštály, snehuliaci a bóje; lampy, majáky a zábrany; skaly, komíny a rúry; kryhy, plutvy a stĺpiky). Sú pevné: náraz spomalí a odstrčí, dajú sa preskočiť.
 
 ## Ďalej (poradie dal používateľ 28. 12. 2026)
-1. Okolie trate.
-2. Výsledky po pretekoch.
-3. Neskôr: pohár cez štyri trate, ukladanie rekordov, hudba.
+1. Výsledky po pretekoch.
+2. Neskôr: pohár cez štyri trate, ukladanie rekordov, hudba.

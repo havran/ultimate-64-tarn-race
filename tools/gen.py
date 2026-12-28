@@ -12,6 +12,7 @@ import zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import craft
 import font
+import scenery
 import title
 import tracks
 from tree import normal_of, dot
@@ -23,12 +24,16 @@ PALETTE = [(12, 8, 30), (255, 255, 255), (238, 36, 58), (44, 214, 232), (128, 66
 TRANSPARENT, WHITE, RED, AQUA, VIOLET, TEAL, BLUE, YELLOW, ORANGE, INK, PINK, ROAD, ROAD2, ICE, ICE2, SKY = range(16)
 LINES, HORIZON = 112, 8         # lines of the ground; the first one is so far below the horizon
 EYE, FOCUS = 24, 192            # height of the eye in texels; 192 points = 45 degrees. floor.asm counts with 192
-EYE_2, HORIZON_2, DOUBLE_2 = 16, 4, 40       # the same with two players: a lower camera, half of the lines for each
+EYE_2, HORIZON_2, DOUBLE_2 = 16, 4, 32       # the same with two players: a lower camera, half of the lines for each
 DOUBLE = 48                     # from this line on two lines are the same
 
 
 def save(name, rows, zoom=1):
-    data = b"".join((b"\0" + b"".join(bytes(PALETTE[c]) * zoom for c in row)) * zoom for row in rows)
+    save_rgb(name, [[PALETTE[c] for c in row] for row in rows], zoom)
+
+
+def save_rgb(name, rows, zoom=1):
+    data = b"".join((b"\0" + b"".join(bytes(c) * zoom for c in row)) * zoom for row in rows)
     chunk = lambda k, b: struct.pack(">I", len(b)) + k + b + struct.pack(">I", zlib.crc32(k + b))
     with open(os.path.join(BUILD, name), "wb") as f:
         f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", len(rows[0]) * zoom, len(rows) * zoom, 8, 2, 0, 0, 0))
@@ -278,7 +283,20 @@ def make_track(t):
     return dict(rows=rows, regions=regions, points=points, boxes=boxes, length=16 * ends[-1], pads=pads, ramps=ramps, colours=t["colours"])
 
 
-def picture(number, k):
+def scenery_of(t):
+    """scenery.places of a track, kept in build/scenery_*.pickle"""
+    with open(os.path.join(ROOT, "tools", "scenery.py"), "rb") as f:
+        name = hashlib.md5(repr(sorted(t.items())).encode() + f.read()).hexdigest()[:12]
+    path = os.path.join(BUILD, "scenery_%s.pickle" % name)
+    if not os.path.exists(path):
+        done = scenery.places(t, tracks.curve(t), fields(t))
+        with open(path, "wb") as f:
+            pickle.dump(done, f)
+    with open(path, "rb") as f:
+        return pickle.load(f)
+
+
+def picture(number, k, kinds={}):
     """build/look_track_*.png, and how the ground looks in its colours"""
     old = PALETTE[:]
     for i, c in k["colours"].items():
@@ -290,6 +308,12 @@ def picture(number, k):
         for a in range(-3, 4):
             for b in range(-3, 4):
                 p[round(y * 16) + a][round(x * 16) + b] = PINK if q < len(k["points"]) else YELLOW
+    for name, places in kinds.items():
+        for x, y in places:
+            for a in range(-6, 7):
+                for b in range(-6, 7):
+                    if abs(a) == 6 or abs(b) == 6 or abs(a) < 3 and abs(b) < 3:
+                        p[int(y * 16) + a][int(x * 16) + b] = {"right": RED, "left": RED, "flag": INK}.get(name, (ORANGE, VIOLET, BLUE)[list(kinds)[3:].index(name) if name in list(kinds)[3:] else 0])
     save("look_track_%d.png" % (number + 1), p)
     PALETTE[:] = old
 
@@ -323,7 +347,7 @@ def code(text):
     return ["0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ".find(c) if c not in "#.:/=-!" else 48 + "#.:/=-!".index(c) for c in text]
 
 
-INFO = dict(numbers=0, start_x=6, boxes=14, text=32, way=112, palette=208)
+INFO = dict(numbers=0, start_x=6, text=32, way=112, palette=208)
 BEHIND = 23, 20, 5, 7, 10, 12, 15, 17          # the line, 4 texels: our place at the start, the last one, and those of the others
 
 
@@ -340,7 +364,6 @@ def info(i, t, k):
     road = lambda y: min((p for p in tracks.curve(t) if abs(p[0] - x) < 4), key=lambda p: abs(p[1] - y))[0]
     side = 6 if t["half"] > 3 else 5
     put("start_x", [round(road(row + .5 + b / 4) * 4) + s * side for b, s in zip(BEHIND, (1, -1) * 4)])
-    put("boxes", [round(p[c] * 4) for c in (0, 1) for p in k["boxes"]])
     rows = " %d/%d %-14s %.1f KM BEST -:--.--" % (i + 1, len(tracks.TRACKS), t["name"], k["length"] / 1000), " LEFT RIGHT - TRACK   UP DOWN - PLAYERS"
     assert max(map(len, rows)) <= 39                    # one.asm writes the record to column 32
     put("text", code(rows[0].ljust(40)) + code(rows[1].ljust(40)))
@@ -465,15 +488,20 @@ def main():
     write("tiles.bin", sum(TILES, []))
     write("ramp.bin", COLOURS)
     packed = []
+    scenes = [scenery.data(t, scenery_of(t), track(t)["boxes"], 0) for t in tracks.TRACKS]
+    size = max(map(len, scenes))
     for i, t in enumerate(tracks.TRACKS):
         k = track(t)
         page = info(i, t, k)
         packed += pack(k) + page
+        scenes[i] = scenery.data(t, scenery_of(t), k["boxes"], TILE_PAGE * 256 - size)
+        scenes[i] += [0] * (size - len(scenes[i]))
         write("track_%d.bin" % (i + 1), sum(k["rows"], []) + [TILE_PAGE + a for r in k["regions"] for a, _ in r] + [c for r in k["regions"] for _, c in r] + page)
         print("track %d, %s: lap %d texels, %d bytes packed" % (i + 1, t["name"], k["length"], len(pack(k))))
         if "--look" in sys.argv:
-            picture(i, k)
+            picture(i, k, scenery_of(t))
     write("tracks.bin", packed)
+    write("scenes.bin", sum(scenes, []))
     write("title.bin", title.sprites() + [v for c in range(16) for v in title.PALETTE.get(c, PALETTE[c])] + [c for t in tracks.TRACKS for c in t["land"]])
     p, chars, cells = panorama()
     letters = font.data()
@@ -500,6 +528,7 @@ def main():
     write("scale_2.bin", [v & 255 for v in s2] + [v >> 8 for v in s2])
     with open(os.path.join(BUILD, "gen.inc"), "w") as f:
         f.write("CRAFT_TOP = %d\nLINES = %d\nDOUBLE = %d\nHORIZON_1 = %d\nEYE_1 = %d\nDOUBLE_2 = %d\nHORIZON_2 = %d\nEYE_2 = %d\nTRACKS = %d\nTILE_PAGE = %d\nPLAIN = %d\n" % (CRAFT_TOP, LINES, DOUBLE, HORIZON, EYE, DOUBLE_2, HORIZON_2, EYE_2, len(tracks.TRACKS), TILE_PAGE, len(PLAIN)))
+        f.write("SCENE_SIZE = %d\nMOST = %d\nKINDS = %d\n" % (size, scenery.MOST, len(scenery.FIRST) + 3))
         f.write("TEXTURES = %d\nTILES_SIZE = %d\nSTART_BEHIND = [%s]\n" % (len(TEXTURES), 256 * len(TILES), ", ".join(map(str, BEHIND))))
         f.write("".join("I_%s = %d\n" % (a, v) for a, v in INFO.items()))
         f.write("PLAIN_TILES = [%s]\nPLAIN_ADDS = [%s]\n" % (", ".join(str(TILE_PAGE + t) for t, _ in PLAIN_TYPES), ", ".join(str(a) for _, a in PLAIN_TYPES)))

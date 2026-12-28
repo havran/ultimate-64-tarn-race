@@ -77,4 +77,6 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
     print("on average place %.1f, %.1f rivals within 200 texels, alone %.0f %% of the time" % (sum(places) / len(places), sum(near) / len(near), 100 * near.count(0) / len(near)))
     if folder:
         u.cmd("png " + os.path.abspath(os.path.join(folder, "end.png")))
-sys.exit(n("state") != 3)
+    harm = play.letters(u)
+    print("wrong bytes in the characters: %d" % harm)
+sys.exit(n("state") != 3 or harm > 0)
