@@ -17,7 +17,8 @@
 - Zrýchlené kreslenie (ue2emu, PAL): jeden hráč 26 -> 21 ms, dvaja hráči 36 -> 24,5 ms zo 40. Kvalita rovnaká, okraje cesty majú 12 smerov namiesto 13. Vyskúšané na skutočnom Ultimate, vyzerá dobre.
 - Štyri trate, v menu páka vľavo alebo vpravo: Lagoon Loop (3,7 km), Night Crossing (4,0 km, noc, cesta sa križuje sama so sebou), The Furnace (5,0 km, púšť), The Long Thaw (5,5 km, západ slnka).
   Každá má svoje farby a svoj rekord kola (do vypnutia). Trate sú zbalené v programe a pri štarte idú do REU.
+- Úvodná obrazovka: logo, štyri mapky tratí vo svojich farbách, po vybranej jazdia štyri bodky; pod nimi vznášadlá pre jedného a dvoch hráčov. Ešte neskúšané na skutočnom Ultimate.
 
 ## Ďalej
 1. Viac súperov (času je už dosť, treba miesto v pamäti).
-2. Hudba, samply cez Ultimate Audio, ďalšie trate (v súbore je miesto asi na jednu, s trochou práce na dve).
+2. Hudba, samply cez Ultimate Audio, ďalšie trate. V programe je voľných už len asi 0,5 KB (trať má 3 KB), na to treba disk alebo cartridge.

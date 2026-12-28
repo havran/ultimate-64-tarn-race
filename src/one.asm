@@ -19,7 +19,7 @@ c_in     .byte 0       ; columns that the shadow is shorter at each side
 c_per    .byte PER_PIC
 c_shown  .byte LINES     ; lines of the ground on the screen in one piece
 sky_x    .fill 2        ; for the next picture
-sky_fine .fill 2
+sky_fine .byte $1f, $1f
 message  .byte 0
 region   .byte 0
 
@@ -105,42 +105,7 @@ to_text:                ; the message
     sta REU+1
     rts
 
-choose:                 ; the menu, each step: up or down chooses between one player and two, left or right the track
-    lda joy
-    and #15
-    cmp stick
-    sta stick
-    beq _r
-    tay                 ; pressed just now, not let go
-    beq _r
-    cpy #4
-    bcs _track
-    lda menu
-    eor #TWO_PLAYERS
-    sta menu
-_r  rts
-_track:
-    lda track
-    cpy #8
-    bcc +
-    adc #1              ; right: 2 more, the carry is set
-+   sbc #0              ; 1 less, the carry is clear
-    and #TRACKS - 1
-    .cerror TRACKS & (TRACKS - 1)
-    sta track
-    jmp to_title
-
 hud:
-    lda state           ; the title: cold.asm wrote the rows
-    bne _race
-    lda best+2
-    bmi +
-    ldx #best - total
-    ldy #32
-    jsr time
-+   lda menu
-    jmp _message
-_race:
     ldx lap
     bne +
     inx

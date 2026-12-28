@@ -1,4 +1,4 @@
-"""python3 tools/test_sky.py [--ntsc]: takes 60 pictures and looks whether the upper and the lower colour of the sky are right in all of them"""
+"""python3 tools/test_sky.py [--ntsc]: takes 60 pictures and looks whether the upper and the lower colour of the sky are right in all of them, while one drives in circles"""
 import collections
 import os
 import struct
@@ -38,7 +38,10 @@ seen = collections.Counter()
 name = os.path.join(emu.ROOT, "build", "sky_test%s.png" % ntsc)
 with emu.Ultimate(ntsc=ntsc, turbo=True, reu=True) as u:
     u.run("race_emu")
-    u.cmd("wait 6500")
+    u.cmd("wait 5000")
+    u.cmd("joy 2 fire 100")
+    u.cmd("wait 5000")
+    u.cmd("joy-hold 2 right")        # in circles
     for i in range(60):
         u.cmd("wait 47")
         u.cmd("png " + name)

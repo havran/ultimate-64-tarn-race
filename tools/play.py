@@ -12,18 +12,17 @@ if "--track" in sys.argv:
 POINTS = tracks.TRACKS[TRACK - 1]["points"]
 
 
-def start(u, players=1, fire=True, wait=7000):
+def start(u, players=1, wait=5000):
     """Runs the program, chooses the track and how many play, and presses fire"""
     u.run("race_emu")
     u.cmd("wait %d" % wait)
     for _ in range(TRACK - 1):
         u.cmd("joy 2 right 100")
-        u.cmd("wait 400")
+        u.cmd("wait 100")
     if players == 2:
         u.cmd("joy 2 up 100")
         u.cmd("wait 200")
-    if fire:
-        u.cmd("joy 2 fire 100")
+    u.cmd("joy 2 fire 100")
 
 
 class Way:

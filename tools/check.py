@@ -27,7 +27,8 @@ def texel(u, v):
 rnd, worst = random.Random(1), 0
 with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
     write = lambda name, data: u.ask("PUT", "machine:writemem?address=%04x&data=%s" % (label[name], bytes(data).hex()))
-    play.start(u, fire=False, wait=6000)
+    play.start(u)
+    u.cmd("wait 600")
     page = lambda a, n: b"".join(u.read(a + i, 256) for i in range(0, n, 256))
     got = page(label["type_page"], 2048)                 # did the track come into the memory as it should?
     used = {t + 256 * (k // 1024) for k, t in enumerate(world)}

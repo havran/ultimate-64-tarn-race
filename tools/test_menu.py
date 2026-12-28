@@ -4,6 +4,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import emu
+import gen
+import title
+import tracks
 
 label = emu.labels("race_emu")
 folder = os.path.abspath([a for a in sys.argv[1:] if a != "--ntsc"][0])
@@ -57,25 +60,52 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
     do("joy 2 fire 100", "wait 6000")
     check("and again", 2, 0, 0)
     do(*reset)
+    def say(good, what):
+        global bad
+        bad += not good
+        print("ok   " if good else "WRONG", what, flush=True)
+
+    def built(name):
+        with open(os.path.join(emu.ROOT, "build", name), "rb") as f:
+            return f.read()
+
+    page = lambda c: 0x40 + c if c < 144 else 0xe0 + c - 144
+    for i, t in enumerate(tracks.TRACKS):           # the small maps, in picture B: there are no dots
+        want = title.small(gen.track(t), t["land"])
+        wrong = 0
+        for c in range(36):
+            have = u.read(page(2 + 40 * i + c) * 256 + 112 + 3, 72)
+            wrong += sum(have[y] != want[y][2 * c] + 16 * want[y][2 * c + 1] for y in range(72))
+        say(wrong == 0, "small map %d: %d points wrong" % (i + 1, wrong))
+    row = lambda: u.read(label["ROW_1"], 40)
     for key, want in ("right", 1), ("right", 2), ("right", 3), ("right", 0), ("left", 3), ("left", 2):
-        do("joy 2 %s 100" % key, "wait 400")
-        with open(os.path.join(emu.ROOT, "build", "track_%d.bin" % (want + 1)), "rb") as f:
-            track = f.read()
-        same = u.read(label["way_x"], 48) == track[6144 + 112:6144 + 160] and u.read(label["type_add"], 200) == track[5120:5320]
-        bad += get("track") != want or not same
-        print("ok   " if get("track") == want and same else "WRONG", "%s: track %d" % (key, get("track") + 1), flush=True)
+        do("joy 2 %s 100" % key, "wait 200")
+        name = gen.code(tracks.TRACKS[want]["name"])
+        say(get("track") == want and list(row()[5:5 + len(name)]) == name, "%s: track %d and its name" % (key, get("track") + 1))
         check("still the menu", 0, 0, 0)
         shot("track_%d" % (want + 1))
     do("joy 2 fire 100", "wait 6000")
     check("race on it", 2, 0, 0)
     shot("race_3")
+    track = built("track_3.bin")
+    say(u.read(label["way_x"], 48) == track[6144 + 112:6144 + 160] and u.read(label["type_add"], 200) == track[5120:5320], "way and types are those of track 3")
+    say(b"".join(u.read(0x2300 + k, 256) for k in range(0, 4864, 256)) == built("tiles.bin"), "the tiles are back")
+    program, start = built("race_emu.prg"), label["page_5_from"] - 0x801 + 2
+    size = label["page_5_end"] - label["v_end"]
+    have = u.read(0x7f0, 13)
+    say(all(have[k] == program[start + 0x7f0 - label["v_end"] + k] for k in range(13) if 0x7f0 + k < label["page_5_end"]), "the program at the sprite pointers is back")
     u.ask("PUT", "machine:writemem?address=%04x&data=211e01" % label["best"])        # 1:30.33: the record of this track
     do(*reset)
     shot("record")
-    for key, want in ("right", 255), ("left", 1), ("left", 255), ("right", 1):
-        do("joy 2 %s 100" % key, "wait 400")
-        now = u.read(label["best"] + 2)[0]
-        bad += now != want
-        print("ok   " if now == want else "WRONG", "%s: record of track %d: %d" % (key, get("track") + 1, now), flush=True)
+    none, record = [53, 50, 53, 53, 49, 53, 53], [1, 50, 3, 0, 49, 3, 3]
+    say(list(row()[32:39]) == record, "the record of track 3")
+    for key, want in ("right", none), ("left", record), ("left", none), ("right", record):
+        do("joy 2 %s 100" % key, "wait 200")
+        say(list(row()[32:39]) == want, "%s: record of track %d" % (key, get("track") + 1))
+    do("joy 2 fire 100", "wait 1000")
+    say(list(u.read(label["best"], 3)) == [33, 30, 1], "the race knows it too")
+    do(*reset)
+    do("joy 2 right 100", "wait 200", "joy 2 fire 100", "wait 1000")
+    say(u.read(label["best"], 3)[2] == 255 and get("track") == 3, "and track 4 has none")
     print("late lines", get("slips"), "pictures a second", get("rate"))
 sys.exit(bad > 0)

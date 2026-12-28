@@ -19,7 +19,7 @@ c_in     .byte 4       ; columns that the shadow is shorter at each side
 c_per    .byte PER_PIC
 c_shown  .byte LINES_2   ; lines of the ground on the screen in one piece
 sky_x    .fill 2        ; for the next picture
-sky_fine .fill 2
+sky_fine .byte $1f, $1f
 message  .byte 0
 region   .byte 0
 

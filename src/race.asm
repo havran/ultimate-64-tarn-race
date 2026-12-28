@@ -17,11 +17,18 @@ STAGE_2 = 100
 STAGE_3 = 170
 EDGE = 6                ; of the world, 4 texels
 
-to_title:
+to_title:               ; comes back with a race
     lda #1
     sta seed
     lda #0
     tay
+    jsr set_all
+    lda #$35
+    sta $01
+    lda #$16            ; enter.asm, title.asm
+    jsr cold_part
+start_race:             ; a = 1: two players
+    ldy #1
     jmp set_mode
 
 step:
@@ -34,7 +41,6 @@ step:
     jsr stop
     bcc to_title
     lda state
-    beq _title
     cmp #1
     beq _count
     ldx #<player
@@ -58,26 +64,9 @@ step:
     and #2
     bne to_title
 _r  rts
-_title:
-    jsr one.choose
-    lda look            ; the camera turns slowly
-    clc
-    adc #40
-    sta look
-    bcc +
-    inc look+1
-+   lda press
-    beq _r
-    lda menu
-    cmp #1              ; -> 0 or 1
-    lda #0
-    rol
-    bpl _start          ; always
 _again:
     lda split
-_start:                 ; a = 1: two players
-    ldy #1
-    jmp set_mode
+    jmp start_race
 _count:
     dec timer
     lda timer

@@ -41,23 +41,26 @@ both_go jmp $ffff
 other   .fill own_end - speed
 
 set_mode:               ; a = 1: two players, y = 1: a race, 0: the title. Everything to the start. $01 = $34 before and after. Its programs come from the REU
-    sta split           ; to the place of the sky for a moment, so just after line 251, or it takes a picture
-    sty begin
+    jsr set_all         ; to the place of the sky for a moment, so just after line 251, or it takes a picture
+    cli
+    rts
+set_all:                ; the same, no interrupts after it
     sei
+    sta split
+    sty begin
     lda #$35
     sta $01
     lda #$14            ; record.asm
-    jsr _cold
+    jsr cold_part
     lda #$12            ; load.asm
-    jsr _cold
+    jsr cold_part
     lda #$10            ; cold.asm
-    jsr _cold
+    jsr cold_part
     jsr OVER + 3        ; the sky again
     lda #$34
     sta $01
-    cli
     rts
-_cold:
+cold_part:
     sta REU+5
     lda #<TEXT
     sta REU+2

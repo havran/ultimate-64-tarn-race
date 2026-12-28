@@ -125,12 +125,6 @@ _t2 sta $f000,x
 -   sta $d400,x
     dex
     bpl -
-    lda #$34
-    sta $01
-    jsr to_title
-    sei
-    lda #$35
-    sta $01
     jsr start_show      ; the pictures of the hovercraft into the ends of the pages: over all this here, so from another place
     ldx #_holes_end - _holes - 1
 -   lda _holes,x
@@ -368,7 +362,7 @@ _row:
     stx REU+4
     ldx #8
     stx REU+5
-    lda #9 * 28
+    lda #8 * 28
     sta REU+7
     lda #STASH
     sta REU+1
@@ -382,7 +376,7 @@ _c  lda _parts,x
     bne _c
     lda #STASH
     sta REU+1
-    cpx #8 * 7
+    cpx #_parts_end - _parts
     bne -
     ldx #79
 -   lda row_text,x
@@ -422,6 +416,16 @@ _parts:                 ; from, page, how many
     .word scale_2, $0f00
     .byte 0
     .word 2 * LINES
+    .word enter_from, $1600
+    .byte 0
+    .word COLD_SIZE
+    .word title_from, $1800
+    .byte 0
+    .word TITLE_SIZE
+    .word TILES, $2800
+    .byte 0
+    .word TILES_SIZE
+_parts_end
 _part:                  ; a = how many
     sta REU+7
     ldx cnt
@@ -437,7 +441,7 @@ _from_h .byte >(sky_data + 160 * range(7))
 _no_reu .text "   SWITCH ON THE REU IN THE MENU        "
 _test .fill 160
 _texts                  ; hud.asm
-    .text "FIRE:  #1 PLAYER   2 PLAYERS"
+    .text "        FIRE - START        "
     .text "HOLD FIRE AND STEER - DRIFT "
     .text " FIRE - AGAIN   DOWN - MENU "
     .text "          NEW LAP!          "
@@ -445,7 +449,6 @@ _texts                  ; hud.asm
     .text "                            "
     .text "   STICK UP - USE IT        "
     .text "   WRONG WAY - TURN AROUND  "
-    .text "FIRE:   1 PLAYER  #2 PLAYERS"     ; TWO_PLAYERS
 
 ; The characters move by 0 to 7 pixels to the right, so at the left edge something is missing. Three sprites show the column before the first one:
 ; the last 8 of their 24 points, the others are behind the border. For each column 3 x 64 bytes in bank 1 of the REU

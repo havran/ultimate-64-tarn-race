@@ -12,6 +12,7 @@ import zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import craft
 import font
+import title
 import tracks
 from tree import normal_of, dot
 
@@ -474,6 +475,7 @@ def main():
         if "--look" in sys.argv:
             picture(i, k)
     write("tracks.bin", packed)
+    write("title.bin", title.sprites() + [v for c in range(16) for v in title.PALETTE.get(c, PALETTE[c])] + [c for t in tracks.TRACKS for c in t["land"]])
     p, chars, cells = panorama()
     letters = font.data()
     assert len(letters) <= 48 * 8

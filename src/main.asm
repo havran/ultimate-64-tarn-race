@@ -3,7 +3,7 @@
 ; The whole screen, 320 x 200: 64 lines of sky (characters in multicolour, moved by $d016: nearly free), 112 lines of ground, where the CPU writes
 ; the colour of each pixel to $d021 (show.asm, the technique of the Upic format of Aleksi Eeben), 3 rows of text.
 ;
-; $0400 11 rows of text, then variables   $0800 characters, then sound and items   $1000 program   $2300 tiles, 256 bytes each: 16 x 16; $3600 their colours and types
+; $0400 11 rows of text, then variables   $0800 characters, then sound and items   $1000 program   $2300 tiles, 256 bytes each: 16 x 16, or the title; $3600 their colours and types
 ; $0200 and behind the variables: small parts of the program
 ; $3f00 small tables ($3fff must be 0: the VIC shows it between the characters)
 ; $4000 the ground: a page for 2 pixels side by side, 0 to 111 are the lines of picture A, 112 to 223 of B, 224 to 255 a column of a picture of the
@@ -19,11 +19,13 @@ CHAR_BYTES = 1000
 STRIP_AT = [$0940, $09c0, $0a00]  ; three sprites, between the characters that we use: the left edge of the panorama
 STRIP_LINES = [3, 24, 35]       ; from this line of the sky on
 REU = $df00             ; bank 0: the panorama, messages (page 8), rows of text (9), modes ($0a, $0c: OVER; $0e, $0f: scale),
-                        ; cold ($10), load ($12), record ($14). Bank 1: left edges. Bank 2: the tracks, 32 pages each, load.asm
+                        ; cold ($10), load ($12), record ($14), enter ($16), title ($18), the tiles ($28). Bank 1: left edges.
+                        ; Bank 2: the tracks, 32 pages each, load.asm. Bank 3: their small maps, 16 pages each
 OVER_SIZE = 480
 COLD_SIZE = 280         ; record.asm, load.asm, cold.asm: the 7 rows of the sky
 WAY_MAX = 48            ; points of the way
-TWO_PLAYERS = 8 * 28    ; menu: its message
+TITLE_SIZE = title_end - TILES
+TILES_SIZE = $1300
 FETCH = $91
 STASH = $90
 TILES = $2300
@@ -50,7 +52,9 @@ ORANGE = 8
 INK = 9
 PINK = 10
 ICE = 13
+ICE2 = 14
 SKY = 15
+ROAD = 11
 ROAD2 = 12
 
     .include "macros.asm"
@@ -137,7 +141,7 @@ boost   .byte ?
 drift   .byte ?         ; 0, 1 right, $ff left
 charge  .byte ?
 surface .byte ?         ; 0 road, 1 snow, 2 water
-state   .byte ?         ; 0 title, 1 countdown, 2 race, 3 finish
+state   .byte ?         ; 0 title (title.asm), 1 countdown, 2 race, 3 finish
 timer   .byte ?
 joy     .byte ?
 lap     .byte ?
@@ -159,7 +163,7 @@ best    .fill 3         ; the record of the track, record.asm
 sound   .byte ?         ; 0 nothing, 1 beep, 2 high beep, 3 boost, 4 hit
 sound_t .byte ?
 split   .byte ?         ; 1: two players
-menu    .byte ?         ; 0 or TWO_PLAYERS: what is chosen, the place of the message
+menu    .byte ?         ; what is chosen in the title: 1 for two players
 stick   .byte ?         ; in the last step
 track   .byte ?         ; 0 to TRACKS - 1
 loaded  .byte ?         ; which one is in the memory, + 1
@@ -258,7 +262,7 @@ first_end
     .cerror * > $1000, "too long", * - $1000
     * = $1000
 main:
-    cli
+    jsr to_title
 main_loop:
 -   lda pending
     bne -
@@ -395,6 +399,15 @@ record_from
     .logical TEXT
     .include "record.asm"
     .cerror * > TEXT + COLD_SIZE, "too long", * - TEXT - COLD_SIZE
+    .here
+enter_from
+    .logical TEXT
+    .include "enter.asm"
+    .here
+title_from
+    .logical TILES
+    .include "title.asm"
+    .cerror * > TILES + $1000   ; its place in the REU ends there
     .here
 scale_2 .binary "../build/scale_2.bin"
 tracks_data .binary "../build/tracks.bin"
