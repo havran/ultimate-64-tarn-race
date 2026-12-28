@@ -43,21 +43,23 @@ PLAIN = ("pad", "ramp", "line", "water", "ice", "ice2", "road")
 
 
 def ramp():
-    """-> 256 colours, where the transitions are (their middle; backwards ones have a !), where the colours of the plain tiles begin"""
-    flat, out, at = 29, [], {}
+    """-> 256 colours, for each transition: its middle (backwards ones have a !), where the colours before it begin and where those behind it end"""
+    flat, out, at, last = 28, [], {}, None
     one = lambda c: c * 17
-    def edge(name, colours):
-        at[name] = len(out) + len(colours) / 2
-        out.extend(one(c) for c in colours)
     kerb = lambda c: [c] * 5
     shore = [ICE2, ICE2, AQUA, AQUA]
     for colour, name, colours in ((ROAD, "red", kerb(RED)), (ICE, "shore", shore), (TEAL, "shore!", shore[::-1]), (ICE, "red!", kerb(RED)), (ROAD, "white", kerb(WHITE)),
                                   (ICE, "white!", kerb(WHITE)), (ROAD, "", [])):
+        start = len(out)
         out.extend([one(colour)] * flat)
+        if last:
+            at[last] += len(out),
         if name:
-            edge(name, colours)
-    assert len(out) <= 240, len(out)
-    return out + [0] * (240 - len(out)), at
+            at[name] = len(out) + len(colours) / 2, start
+            out.extend(one(c) for c in colours)
+        last = name
+    assert len(out) == TEXTURES_AT, len(out)
+    return out, at
 
 
 def direction_tiles():
@@ -113,40 +115,38 @@ def fields(t):
     return at
 
 
-def texel(kind, u, v):
-    """One texel of a plain tile: the colours of its two points"""
-    noise = (u * 7 + v * 13 + (u * v) % 5) % 16
-    if kind == "road":
-        return (ROAD2, ROAD) if noise in (3, 11) else (ROAD, ROAD)
-    if kind == "ice":
-        return (ICE2, ICE) if noise == 5 else (ICE, ICE)
-    if kind == "ice2":
-        return (ICE2, ICE2) if (u - 5) ** 2 + (v - 9) ** 2 < 10 or (u - 12) ** 2 + (v - 4) ** 2 < 5 else (ICE, ICE)
-    if kind == "water":
-        a = v % 8 == int(2 + 1.6 * math.sin(u * math.pi / 8 + v // 8 * 2)) and (u + v // 8 * 7) % 16 < 9
-        return (AQUA, AQUA) if a else (TEAL, TEAL)
-    if kind == "pad":
-        return (YELLOW, YELLOW) if (v + abs(2 * u - 15) // 2) % 8 < 4 else (ORANGE, ORANGE)
-    if kind == "ramp":
-        return (WHITE, WHITE) if v % 8 < 2 else (PINK, PINK) if v % 8 < 5 else (VIOLET, VIOLET)
-    if kind == "line":
-        return (WHITE, WHITE) if (u // 4 + v // 4) % 2 else (INK, INK)
+# The plain tiles: 7 kinds from 3 tiles. A tile holds two patterns at once, what is added says which one is seen and in which colours
+TEXTURES_AT = 224
+NOISE = lambda u, v: (u * 7 + v * 13 + (u * v) % 5) % 16 in (3, 11)
+DOTS = lambda u, v: (u - 5) ** 2 + (v - 9) ** 2 < 10 or (u - 12) ** 2 + (v - 4) ** 2 < 5
+WAVES = lambda u, v: v % 8 == int(2 + 1.6 * math.sin(u * math.pi / 8 + v // 8 * 2)) and (u + v // 8 * 7) % 16 < 9
+CHECKS = lambda u, v: (u // 4 + v // 4) % 2
+CHEVRONS = lambda u, v: (v + abs(2 * u - 15) // 2) % 8 < 4
+STRIPES = lambda u, v: 0 if v % 8 < 2 else 1 if v % 8 < 5 else 2
+TEXTURES = [(NOISE, 2, DOTS, 2), (WAVES, 2, CHECKS, 2), (CHEVRONS, 2, STRIPES, 3)]
+# kind: tile, which of its patterns, the two points of a texel for each value
+KINDS = dict(pad=(2, 0, [(ORANGE, ORANGE), (YELLOW, YELLOW)]), ramp=(2, 1, [(WHITE, WHITE), (PINK, PINK), (VIOLET, VIOLET)]), line=(1, 1, [(INK, INK), (WHITE, WHITE)]),
+             water=(1, 0, [(TEAL, TEAL), (AQUA, AQUA)]), ice=(0, 0, [(ICE, ICE), (ICE2, ICE)]), ice2=(0, 1, [(ICE, ICE), (ICE2, ICE2)]), road=(0, 0, [(ROAD, ROAD), (ROAD2, ROAD)]))
 
 
 def tiles_and_ramp():
-    """-> the tiles (the plain ones, then the edges), the 256 colours, where the transitions are, lows"""
+    """-> the tiles (the plain ones, then the edges), the 256 colours, where the transitions are, lows, for each plain kind (tile, what must be added)"""
     colours, at = ramp()
-    codes = {}
-    tiles = []
-    for name in PLAIN:                                  # their texels are places in the ramp too, the last 16
-        tiles.append([240 + codes.setdefault(c[0] | c[1] << 4, len(codes)) for v in range(16) for u in range(16) for c in [texel(name, u, v)]])
-    assert len(codes) <= 16, len(codes)
-    colours += list(codes) + [0] * (16 - len(codes))
+    plain = []
+    for name in PLAIN:
+        tile, which, pairs = KINDS[name]
+        _, n, _, m = TEXTURES[tile]
+        plain.append((tile, len(colours)))
+        colours += [a | b << 4 for k in range(n * m) for a, b in [pairs[k // n if which else k % n]]]
+    assert len(colours) <= 256, len(colours)
+    colours += [0] * (256 - len(colours))
+    tiles = [[int(f(u, v)) + n * int(g(u, v)) for v in range(16) for u in range(16)] for f, n, g, _ in TEXTURES]
     turned, lows = direction_tiles()
-    return tiles + turned, colours, at, lows
+    return tiles + turned, colours, at, lows, plain
 
 
-TILES, COLOURS, AT, LOWS = tiles_and_ramp()
+TILES, COLOURS, AT, LOWS, PLAIN_TYPES = tiles_and_ramp()
+TILE_PAGE = 0x27
 TYPES = 224, 224, 240, 224      # in each region; what is left at the ends: main.asm, times_l
 
 
@@ -217,7 +217,7 @@ def make_track(t):
                     edge = k, d
             if edge is None:
                 n = "road" if f[0][0] < 0 else "water" if f[0][1] > 0 else "ice"
-                if n == "ice":                          # some have dots: boot.asm finds out the same
+                if n == "ice":                          # some have dots: unpack.asm finds out the same
                     dots = (dots * 5 + 17) & 255
                     n = "ice2" if dots < 77 else "ice"
                 rows[y][x] = PLAIN.index("line" if n == "road" and y == t["line"][1] and abs(x - t["line"][0]) < 5 else n)
@@ -235,12 +235,12 @@ def make_track(t):
             name = "shore" if k else ("red", "white")[int(f[14][2] / 16) % 2]
             # what must be added so that the middle of the tile is right
             middle = m * math.cos(math.pi * i / DIRS) + m * math.sin(math.pi * i / DIRS) - LOWS[i]
-            at = AT[name + "!" * back] + STEP * (-mean if back else mean) - middle * STEP
+            at = AT[name + "!" * back][0] + STEP * (-mean if back else mean) - middle * STEP
             want.setdefault((i, name + "!" * back), []).append((at, x, y))
     regions = []                                        # 16 rows of tiles each, with 256 types of their own; the plain ones are the same in all
-    turned = TILES[len(PLAIN):]
+    turned = TILES[len(TEXTURES):]
     for r in range(4):
-        types = [(i, 0) for i in range(len(PLAIN))]
+        types = PLAIN_TYPES[:]
         for wide in range(0, 60):                       # near ones become the same type, until there are few enough
             groups = []
             for (i, name), places in sorted(want.items()):
@@ -253,11 +253,12 @@ def make_track(t):
                 break
         else:
             sys.exit("too many types")
-        for i, places, _ in groups:
-            c = max(0, min(255 - max(turned[i]), round((places[0][0] + places[-1][0]) / 2)))
+        for i, places, name in groups:
+            _, low, high = AT[name]                     # not into the next transition
+            c = max(low, min(high - 1 - max(turned[i]), round((places[0][0] + places[-1][0]) / 2)))
             for _, x, y in places:
                 rows[y][x] = len(types)
-            types.append((len(PLAIN) + i, c))
+            types.append((len(TEXTURES) + i, c))
         now = {}                                        # new numbers: as they come in the map, so "pack" need not write them down
         for y in range(16 * r, 16 * r + 16):
             for x in range(64):
@@ -312,7 +313,7 @@ def pack(k):
         for kind, n in runs:
             out += [255, n] if kind is None else [kind | n - 1 << 3]
         types = k["regions"][r][len(PLAIN):new]
-        nibbles = [t - len(PLAIN) for t, _ in types] + [0]
+        nibbles = [t - len(TEXTURES) for t, _ in types] + [0]
         out += [c for _, c in types] + [nibbles[i] | nibbles[i + 1] << 4 for i in range(0, len(types), 2)]
     return out
 
@@ -462,7 +463,6 @@ def lines(name, values, form="$%02x"):
 def main():
     os.makedirs(BUILD, exist_ok=True)
     write = lambda name, data: open(os.path.join(BUILD, name), "wb").write(bytes(data))
-    assert len(TILES) <= 19
     write("tiles.bin", sum(TILES, []))
     write("ramp.bin", COLOURS)
     packed = []
@@ -470,7 +470,7 @@ def main():
         k = track(t)
         page = info(i, t, k)
         packed += pack(k) + page
-        write("track_%d.bin" % (i + 1), sum(k["rows"], []) + [0x23 + a for r in k["regions"] for a, _ in r] + [c for r in k["regions"] for _, c in r] + page)
+        write("track_%d.bin" % (i + 1), sum(k["rows"], []) + [TILE_PAGE + a for r in k["regions"] for a, _ in r] + [c for r in k["regions"] for _, c in r] + page)
         print("track %d, %s: lap %d texels, %d bytes packed" % (i + 1, t["name"], k["length"], len(pack(k))))
         if "--look" in sys.argv:
             picture(i, k)
@@ -500,8 +500,10 @@ def main():
     assert max(s + s2) < 8 * 4096
     write("scale_2.bin", [v & 255 for v in s2] + [v >> 8 for v in s2])
     with open(os.path.join(BUILD, "gen.inc"), "w") as f:
-        f.write("CRAFT_TOP = %d\nLINES = %d\nDOUBLE = %d\nHORIZON_1 = %d\nEYE_1 = %d\nDOUBLE_2 = %d\nHORIZON_2 = %d\nEYE_2 = %d\nTRACKS = %d\nTILE_PAGE = %d\nPLAIN = %d\n" % (CRAFT_TOP, LINES, DOUBLE, HORIZON, EYE, DOUBLE_2, HORIZON_2, EYE_2, len(tracks.TRACKS), 0x23, len(PLAIN)))
+        f.write("CRAFT_TOP = %d\nLINES = %d\nDOUBLE = %d\nHORIZON_1 = %d\nEYE_1 = %d\nDOUBLE_2 = %d\nHORIZON_2 = %d\nEYE_2 = %d\nTRACKS = %d\nTILE_PAGE = %d\nPLAIN = %d\n" % (CRAFT_TOP, LINES, DOUBLE, HORIZON, EYE, DOUBLE_2, HORIZON_2, EYE_2, len(tracks.TRACKS), TILE_PAGE, len(PLAIN)))
+        f.write("TEXTURES = %d\nTILES_SIZE = %d\n" % (len(TEXTURES), 256 * len(TILES)))
         f.write("".join("I_%s = %d\n" % (a, v) for a, v in INFO.items()))
+        f.write("PLAIN_TILES = [%s]\nPLAIN_ADDS = [%s]\n" % (", ".join(str(TILE_PAGE + t) for t, _ in PLAIN_TYPES), ", ".join(str(a) for _, a in PLAIN_TYPES)))
         f.write("".join("T_%s = %d\n" % (n.upper(), i) for i, n in enumerate(PLAIN)))
     with open(os.path.join(BUILD, "scale.inc"), "w") as f:
         f.write(lines("scale_l", [v & 255 for v in s]) + lines("scale_h", [v >> 8 for v in s]))

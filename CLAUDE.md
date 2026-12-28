@@ -4,7 +4,8 @@ Racing game in the style of the kart games with a flat, turning track, for one p
 come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names, characters, tracks, music). The aim: it must be fun.
 
 ## Commands
-- `python3 build.py`: `build/race.prg` for the real Ultimate, `build/race_emu.prg` for ue2emu (`SHIFT` differs).
+- `python3 build.py`: `build/race.prg` for the real Ultimate, packed; `build/race_emu.prg` for ue2emu (`SHIFT` differs), not packed. `--quick`: only this one.
+- `python3 tools/test_packed.py` does the packed program unpack itself (`race_emu_packed.prg`)?
 - `python3 tools/tracks.py [3]` pictures of the tracks from above, `build/look_track_*.png`. The tracks themselves are in this file.
 - `python3 tools/title.py` how the title should look, `build/look_title.png`: its colours, the logo and the small maps are in this file.
 - Most tests take `--track 1` to `--track 4` (`tools/play.py`).
@@ -24,10 +25,11 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - `python3 tools/gen.py --look` pictures of the map, panorama and hovercraft in `build/look_*.png`.
 
 ## How it works
-- Memory map: at the top of `src/main.asm`. It is nearly full: about 10 to 30 bytes are free in each of the parts. An REU with 256 KB or more is needed: bank 0 the panorama (pages 0 to 6, one for each
+- Memory map: at the top of `src/main.asm`. Free: the end of the program before the tiles (`low_end` up to `TILES`), 10 to 50 bytes in the other parts. An REU with 256 KB or more is needed: bank 0 the panorama (pages 0 to 6, one for each
   row), messages (8), rows of text (9), the two modes (`$0a`, `$0c`; steps of the lines `$0e`, `$0f`), `cold.asm` (`$10`), `load.asm` (`$12`), `record.asm` (`$14`), `enter.asm` (`$16`), `title.asm` (`$18` to `$27`), a copy of the tiles (`$28`); bank 1 the left edge; bank 2 the tracks; bank 3 their small maps. The start waits until there is one.
 - The last two lines (`DARK`) of each view are black, a gap before the text and between the two views (the wish of the user): `c_lines` = 110 or 54 are drawn, `c_shown` = 112 or 56 shown.
-  `dark_line` clears them in both pictures, once at the end of the start and for two players in `cold.asm`; not earlier: the pictures lie over the program of the start.
+  Nobody draws there: the title makes both pictures black before each race.
+- The file: `tools/pack.rs` packs it to about half (24 KB), `src/unpacker.asm` puts it back to `$0801` at the start. Unpacked it may reach to `FILE_END`; behind it `unpack.asm` works on the tracks.
 - Small routines (`stage.asm`, `time.asm`, `small.asm` ...) stand where there is room; `.cerror` in `main.asm` tells which part is full.
 - Screen 320 x 200: 64 lines of sky are characters in multicolour, moved by `$d016`; 112 lines of ground (110 with something in them), each pixel its own colour through `$d021`
   (`show.asm`, from MELTWATER); 3 rows of text. So the sky costs no memory for pictures and nearly no time.
@@ -36,7 +38,7 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
   (`cross_u`, `cross_v`); `where` turns them round for the other directions, `signs` writes adc or sbc for a new quarter. The step of each line is a sum of
   four products from tables made for each picture (`products`), so nothing is multiplied there.
 - The map: 64 x 64 tiles of 16 x 16 texels. An edge tile holds distances along one of 12 directions (`DIRS`), not colours; the type of the tile says what to add,
-  `ramp` turns the sum into a colour. So curves are smooth. Each 16 rows of the map have 256 types of their own; the types 0 to 6 are the same in all. Edges that are nearly alike share a type (`gen.py` says how far that moves a kerb).
+  `ramp` turns the sum into a colour. So curves are smooth. The 7 plain kinds need only 3 tiles: each holds two patterns at once, what is added says which one is seen (`KINDS` in `gen.py`). Each 16 rows of the map have 256 types of their own; the types 0 to 6 are the same in all. Edges that are nearly alike share a type (`gen.py` says how far that moves a kerb).
 - An edge of the road and a shore must not meet in one tile (`gen.py` stops). A narrow place between two shores or two roads looks bad: a tile is one straight edge. Look at the
   picture after each change of a track; put clean ellipses (`lakes`), and ice (`fill`) where the sea would come in between two roads.
 - Tracks (`tools/tracks.py`, at most 8, now 4: `and #TRACKS - 1` in the menu wants 2, 4 or 8). Each has its road width, colours, points of the way (even, at most `WAY_MAX` = 48).
@@ -67,7 +69,7 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
   for the left edge: `top` moves them to the second sky, `first` puts them back in each frame.
 - Joystick in port 1: only fire 1 and the stick (up = use the item), the second and third button are read for port 2 only.
 - Title (`title.asm`, the wish of the user: choose the track by its picture): `to_title` is called at the start and from `step`; it sets everything up for one player, `enter.asm` brings the title to
-  the place of the tiles (`$2300`; so it may have 2 KB, behind it is room for a small map) and it comes back with a race: 1 when two play. Left or right changes `track`, up or down `menu`, fire starts.
+  the place of the tiles (`TILES`; up to 3.75 KB, now 2.1) and it comes back with a race: 1 when two play. Left or right changes `track`, up or down `menu`, fire starts.
   It has a loop of its own, 50 rounds a second, that begins after line 251: transfers of the REU and big rectangles only there. `loaded` = 0 tells `record.asm` to bring the tiles back and `load.asm` to load the
   track with its colours. What it changes (8 sprites for the logo and its shadow, their pointers: there is program too, "first" at `OVER`) it puts back.
 - Small maps: 72 x 72 points, each the colour that most of 9 texels have, calculated at the start from the tracks (`_small` in `unpack.asm`, 0.4 s in ue2emu for unpacking and all four), so a new track needs nothing more.

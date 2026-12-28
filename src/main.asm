@@ -3,7 +3,7 @@
 ; The whole screen, 320 x 200: 64 lines of sky (characters in multicolour, moved by $d016: nearly free), 112 lines of ground, where the CPU writes
 ; the colour of each pixel to $d021 (show.asm, the technique of the Upic format of Aleksi Eeben), 3 rows of text.
 ;
-; $0400 11 rows of text, then variables   $0800 characters, then sound and items   $1000 program   $2300 tiles, 256 bytes each: 16 x 16, or the title; $3600 their colours and types
+; $0400 11 rows of text, then variables   $0800 characters, then sound and items   $1000 program   $2700 tiles, 256 bytes each: 16 x 16, or the title; $3600 their colours and types
 ; $0200 and behind the variables: small parts of the program
 ; $3f00 small tables ($3fff must be 0: the VIC shows it between the characters)
 ; $4000 the ground: a page for 2 pixels side by side, 0 to 111 are the lines of picture A, 112 to 223 of B, 224 to 255 a column of a picture of the
@@ -25,10 +25,8 @@ OVER_SIZE = 480
 COLD_SIZE = 280         ; record.asm, load.asm, cold.asm: the 7 rows of the sky
 WAY_MAX = 48            ; points of the way
 TITLE_SIZE = title_end - TILES
-TILES_SIZE = $1300
 FETCH = $91
 STASH = $90
-TILES = $2300
 GROUND_A = $4000
 GROUND_B = $e000
 MAP = $d000
@@ -60,6 +58,8 @@ ROAD2 = 12
     .include "macros.asm"
     .cpu "6502i"        ; LAX is needed to be fast enough
     .include "../build/gen.inc"
+TILES = TILE_PAGE * 256
+    .cerror TILES + TILES_SIZE != $3600
     .enc "race"
     .cdef "09", 0
     .cdef "  ", 10
@@ -244,7 +244,6 @@ _next .word 0
     .include "items.asm"
     .include "size.asm"
     .include "stage.asm"
-    .include "black.asm"
 sky_end:                ; of two interrupts in show.asm
     sta $ffff
     lda #40             ; not earlier: at 64 MHz the VIC would set it again in the same microsecond, and the next one came at once
@@ -407,8 +406,8 @@ enter_from
 title_from
     .logical TILES
     .include "title.asm"
-    .cerror * > TILES + $1000   ; its place in the REU ends there
     .here
 scale_2 .binary "../build/scale_2.bin"
 tracks_data .binary "../build/tracks.bin"
-    .cerror * > $c000       ; not tried with more
+FILE_END = $ce00           ; behind it unpack.asm works
+    .cerror * > FILE_END, "too long", * - FILE_END

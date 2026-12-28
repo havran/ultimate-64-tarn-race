@@ -211,18 +211,37 @@ _one:
     inc total + 2,x
 +   rts
 
-toward .macro           ; \1 += (\2 - \1) / 2 ** a
-    tay
+toward:                 ; x += (y - x) / 2 ** a. x, y: words in the zero page
+    pha
     sec
-    lda \2
-    sbc \1
+    lda @w 0,y
+    sbc 0,x
     sta wa
-    lda \2+1
-    sbc \1+1
+    lda @w 1,y
+    sbc 1,x
     sta wa+1
+    pla
+    tay
     jsr halve
-    #add16 \1, wa
-    .endm
+    ldy #wa
+add_to:                 ; x += y
+    clc
+    lda 0,x
+    adc @w 0,y
+    sta 0,x
+    lda 1,x
+    adc @w 1,y
+    sta 1,x
+    rts
+negate:                 ; x = -x
+    sec
+    lda #0
+    sbc 0,x
+    sta 0,x
+    lda #0
+    sbc 1,x
+    sta 1,x
+    rts
 halve:                  ; wa / 2 ** y, with sign, y > 0
 -   lda wa+1
     cmp #$80
@@ -260,7 +279,9 @@ drive:
     ora lift_v
     ora lift_v+1
     beq _ground
-    #add16 lift, lift_v
+    ldx #lift
+    ldy #lift_v
+    jsr add_to
     sec
     lda lift_v
     sbc #<GRAVITY
@@ -323,7 +344,9 @@ _air:
 +
 ; ---- the course
     jsr steering
-    #add16 yaw, turn
+    ldx #yaw
+    ldy #turn
+    jsr add_to
     ldx surface
     lda _grip,x
     ldy drift
@@ -332,9 +355,13 @@ _air:
 +   ldy lift+1
     beq +
     lda #4
-+   #toward course, yaw
++   ldx #course
+    ldy #yaw
+    jsr toward
     lda #2
-    #toward look, course
+    ldx #look
+    ldy #course
+    jsr toward
 ; ---- the speed
     lda lift+1          ; in the air it stays
     beq +
@@ -406,7 +433,9 @@ _change:
     txa
     adc wa+1
     sta wa+1
-    #add16 speed, wa
+    ldx #speed
+    ldy #wa
+    jsr add_to
     lda speed+1
     cmp #TOP_BOOST + 8  ; below 0
     bcc _move
@@ -554,8 +583,9 @@ _normal:
     jsr _add
 _set:
     lda #2
-    #toward turn, wb
-    rts
+    ldx #turn
+    ldy #wb
+    jmp toward
 _add:
     clc
     adc wb

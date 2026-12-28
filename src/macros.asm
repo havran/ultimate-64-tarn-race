@@ -15,16 +15,6 @@ add16 .macro            ; to, what
     sta \1+1
     .endm
 
-neg .macro
-    sec
-    lda #0
-    sbc \1
-    sta \1
-    lda #0
-    sbc \1+1
-    sta \1+1
-    .endm
-
 mva .macro              ; one byte
     lda \2
     sta \1

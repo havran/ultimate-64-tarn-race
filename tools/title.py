@@ -50,7 +50,7 @@ def small(k, land):
     ground, water = land
     kind = {gen.ROAD: ROAD, gen.ROAD2: ROAD, gen.RED: ROAD, gen.INK: WHITE, gen.WHITE: ROAD, gen.YELLOW: YELLOW, gen.ORANGE: YELLOW, gen.PINK: 2, gen.VIOLET: 2,
             gen.ICE: ground, gen.ICE2: ground, gen.AQUA: water, gen.TEAL: water}
-    line = gen.PLAIN.index("line")
+    line = gen.PLAIN_TYPES[gen.PLAIN.index("line")]
     out = []
     for y in range(72):
         row = []
@@ -60,7 +60,7 @@ def small(k, land):
                 for i in range(3):
                     u, v = (151 + 303 * (3 * x + i)) // 64, y // 18 * 256 + (151 + 303 * (3 * (y % 18) + j)) // 64
                     t, add = k["regions"][v // 256][k["rows"][v // 16][u // 16]]
-                    seen.append(WHITE if t == line else kind[gen.COLOURS[gen.TILES[t][v % 16 * 16 + u % 16] + add] & 15])
+                    seen.append(WHITE if (t, add) == line else kind[gen.COLOURS[gen.TILES[t][v % 16 * 16 + u % 16] + add] & 15])
             most = max(seen.count(c) for c in seen)
             row.append(next(c for i, c in enumerate(seen) if seen[:i + 1].count(c) == most))      # the first one to have so many
         out.append(row)

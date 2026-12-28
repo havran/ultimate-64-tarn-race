@@ -31,29 +31,17 @@ _loop:
     sta res+1
     rts
 
-signed .macro           ; \1 = \2 + \3, or - when bit 7 of \4 (eor \5) is set
-    lda \4
-    .if \5
-    eor #$80
-    .endif
-    bmi +
-    clc
-    lda \2
-    adc \3
-    sta \1
-    lda \2+1
-    adc \3+1
-    sta \1+1
-    jmp ++
-+   sec
-    lda \2
-    sbc \3
-    sta \1
-    lda \2+1
-    sbc \3+1
-    sta \1+1
-+
-    .endm
+add_or_sub:             ; x += res, or -= when a is negative
+    tay
+    bpl +
+    txa
+    pha
+    ldx #res
+    jsr negate
+    pla
+    tax
++   ldy #res
+    jmp add_to
 
 view:                   ; the camera stands 40 texels (with two players 56) behind the hovercraft
     mov ang, look
@@ -67,11 +55,16 @@ view:                   ; the camera stands 40 texels (with two players 56) behi
     lda sn
     sta fac
     jsr mul
-    #signed view_x, view_x, res, sn_s, 1
+    lda sn_s
+    eor #$80
+    ldx #view_x
+    jsr add_or_sub
     lda cs
     sta fac
     jsr mul
-    #signed view_y, view_y, res, cs_s, 0
+    lda cs_s
+    ldx #view_y
+    jsr add_or_sub
     lda look+1          ; the panorama: 1280 pixels around
     sta wa
     lda #0

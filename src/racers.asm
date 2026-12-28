@@ -10,7 +10,9 @@ turn_in:                ; delta, seen in the direction sn, cs -> ahead, aside
     ldy #1
     lda #$80
     jsr _part
-    #add16 ahead, res
+    ldx #ahead
+    ldy #res
+    jsr add_to
     ldx #0
     ldy #1
     txa
@@ -20,8 +22,9 @@ turn_in:                ; delta, seen in the direction sn, cs -> ahead, aside
     ldy #0
     tya
     jsr _part
-    #add16 aside, res
-    rts
+    ldx #aside
+    ldy #res
+    jmp add_to
 _part:                  ; delta + x times sine (y = 0) or cosine (1), a = $80: negative -> res
     eor delta+1,x
     eor sn_s,y
@@ -31,13 +34,15 @@ _part:                  ; delta + x times sine (y = 0) or cosine (1), a = $80: n
     lda delta+1,x
     sta arg+1
     bpl +
-    #neg arg
+    ldx #arg
+    jsr negate
 +   lda sn,y
     sta fac
     jsr mul
     bit sign
     bpl +
-    #neg res
+    ldx #res
+    jsr negate
 +   rts
 
 THINGS = 6 + OBJECTS    ; 0 to 3 hovercraft, 4 and 5 shots, then boxes and mines
@@ -266,7 +271,8 @@ project:                ; wa = distance, who -> wb = line of the ground, d_left 
     sta arg+1
     sta sign
     bpl +
-    #neg arg
+    ldx #arg
+    jsr negate
 +   lda wb
     sta fac
     jsr mul
@@ -280,7 +286,8 @@ project:                ; wa = distance, who -> wb = line of the ground, d_left 
     ror res
     bit sign
     bpl +
-    #neg res
+    ldx #res
+    jsr negate
 +   clc
     lda res
     adc #160

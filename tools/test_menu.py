@@ -89,7 +89,7 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
     shot("race_3")
     track = built("track_3.bin")
     say(u.read(label["way_x"], 48) == track[6144 + 112:6144 + 160] and u.read(label["type_add"], 200) == track[5120:5320], "way and types are those of track 3")
-    say(b"".join(u.read(0x2300 + k, 256) for k in range(0, 4864, 256)) == built("tiles.bin"), "the tiles are back")
+    say(b"".join(u.read(gen.TILE_PAGE * 256 + k, 256) for k in range(0, 256 * len(gen.TILES), 256)) == built("tiles.bin"), "the tiles are back")
     program, start = built("race_emu.prg"), label["page_5_from"] - 0x801 + 2
     size = label["page_5_end"] - label["v_end"]
     have = u.read(0x7f0, 13)

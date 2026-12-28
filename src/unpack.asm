@@ -47,18 +47,19 @@ _track:
     sta acc             ; for the dots in the ice
     sta who             ; 16 rows of the map
 _region:
-    ldx #0              ; the plain tiles, and nothing behind the types
--   txa
-    cpx #PLAIN
-    bcc +
-    lda #0
-+   clc
-    adc #TILE_PAGE
+    ldx #0              ; the plain ones, and nothing behind the types
+    txa
+-   sta _adds,x
     sta _tiles,x
-    lda #0
-    sta _adds,x
     inx
     bne -
+    ldx #PLAIN - 1
+-   lda _plain_tiles,x
+    sta _tiles,x
+    lda _plain_adds,x
+    sta _adds,x
+    dex
+    bpl -
     ldx #pairs_end - pairs - 1
 -   lda pairs,x         ; lies at the end of one of these tables
     sta _adds + 224,x
@@ -125,7 +126,7 @@ _old:
     pha
     and #15
     clc
-    adc #TILE_PAGE + PLAIN
+    adc #TILE_PAGE + TEXTURES
     sta _tiles,x
     pla
     lsr
@@ -133,7 +134,7 @@ _old:
     lsr
     lsr
     clc
-    adc #TILE_PAGE + PLAIN
+    adc #TILE_PAGE + TEXTURES
     sta _tiles+1,x
     inx
     inx
@@ -379,10 +380,11 @@ _right:
     jmp _line
 +   rts
 SAMPLE = 303            ; 65536 / 216
+_plain_tiles .byte PLAIN_TILES
+_plain_adds .byte PLAIN_ADDS
 _lands  .binary "../build/title.bin", 304, 2 * TRACKS
 _class  .byte 0, ROAD, ROAD, 0, RED, 0, 0, YELLOW, YELLOW, ROAD, RED, ROAD, ROAD, 0, 0, 0
-    .virtual $c800      ; behind everything
-_map    .fill 1024
+    .virtual FILE_END   ; behind everything
 _tiles  .fill 256
 _adds   .fill 256
     .endv
@@ -391,4 +393,7 @@ _points .fill 36 * 72
 _tile_of .fill 216
 _texel_of .fill 216
 _counts .fill 16
+    .cerror * > $ec00
+    * = $ec00
+_map    .fill 1024
     .endv

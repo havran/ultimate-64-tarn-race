@@ -7,6 +7,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import emu
+import gen
 import play
 
 ROOT = emu.ROOT
@@ -21,7 +22,7 @@ LOOK = range(8, 79, 3)
 def texel(u, v):
     u, v = math.floor(u) & 1023, math.floor(v) & 1023
     t = world[v // 16 * 64 + u // 16]
-    return ramp[tiles[(pages[t + v // 256 * 256] - 35) * 256 + v % 16 * 16 + u % 16] + adds[t + v // 256 * 256]]
+    return ramp[tiles[(pages[t + v // 256 * 256] - gen.TILE_PAGE) * 256 + v % 16 * 16 + u % 16] + adds[t + v // 256 * 256]]
 
 
 rnd, worst = random.Random(1), 0

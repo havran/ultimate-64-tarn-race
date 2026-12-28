@@ -12,34 +12,22 @@ steps_to_go:            ; -> a: steps of the world until the moment when this pi
 +   rts
 
 clock_start:            ; how long a picture takes, in microseconds
-    lda #$35
-    sta $01
-    lda #0
+    ldx #$35
+    stx $01
+    lda #$11            ; from $ffff on
     sta $dd0e
-    sta $dd0f
-    lda #$ff
-    sta $dd04
-    sta $dd05
-    sta $dd06
-    sta $dd07
-    lda #$51
-    sta $dd0f
-    lda #$11
-    sta $dd0e
-    lda #$34
-    sta $01
+    dec $01
     rts
 clock_stop:
-    lda #$35
-    sta $01
+    ldx #$35
+    stx $01
     lda #0
     sta $dd0e
-    .for i = 0, i < 3, i += 1
-    lda $dd04 + i
+    lda $dd04
     eor #$ff
-    sta took + i
-    .endfor
-    lda #$34
-    sta $01
+    sta took
+    lda $dd05
+    eor #$ff
+    sta took+1
+    dec $01
     rts
-

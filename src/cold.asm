@@ -58,7 +58,6 @@
     lda #$e0            ; three sprites or two
     ldy split
     beq +
-    jsr dark_line       ; the start does it for one player
     lda #$c0
 +   sta $d015
     ldx #STRIP_AT[1] / 64

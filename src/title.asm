@@ -2,8 +2,6 @@
 ; the tiles back. Its own colours, so that each map has those of its track (tools/title.py), and its own interrupts for the sky.
 ; Runs with $01 = $35. Picture A is seen; B has the maps only, what is behind the dots.
 
-SMALL = $2b80           ; a map: 36 columns of 72 lines
-SMALL_SIZE = 36 * 72
 MAPS_AT = 3             ; line
 CARDS_AT = 80
 CARD_HIGH = 29
@@ -309,47 +307,26 @@ small_map:              ; a = which
     clc
     adc #2
     sta li              ; column
-    pla                 ; from the REU
+    pla                 ; from the REU, each column into both pictures
     asl
     asl
     asl
     asl
-    sta REU+5
-    lda #0
-    sta REU+4
-    lda #<SMALL
-    sta mp
-    sta REU+2
-    lda #>SMALL
-    sta REU+3
     sta mp+1
+    lda #0
+    sta mp
+    sta REU+8
     lda #3
     sta REU+6
-    lda #<SMALL_SIZE
-    sta REU+7
-    lda #>SMALL_SIZE
-    sta REU+8
-    lda #FETCH
-    sta REU+1
-    lda #0
-    sta REU+6
-    lda #MAPS_AT
-    sta ptr
-    lda #MAPS_AT + LINES
-    sta tp
     lda #36
     sta cnt
 _column:
     lda li
     jsr page
-    sta ptr+1
-    sta tp+1
-    ldy #71
--   lda (mp),y
-    sta (ptr),y
-    sta (tp),y
-    dey
-    bpl -
+    ldx #MAPS_AT
+    jsr _get
+    ldx #MAPS_AT + LINES
+    jsr _get
     clc
     lda mp
     adc #72
@@ -359,6 +336,20 @@ _column:
 +   inc li
     dec cnt
     bne _column
+    lda #0
+    sta REU+6
+    rts
+_get:                   ; a stays
+    stx REU+2
+    sta REU+3
+    ldx mp
+    stx REU+4
+    ldx mp+1
+    stx REU+5
+    ldx #72
+    stx REU+7
+    ldx #FETCH
+    stx REU+1
     rts
 
 ; ---- one player, two players
@@ -853,4 +844,4 @@ _palette .binary "../build/title.bin", 256, 48
     .align 64
 logo    .binary "../build/title.bin", 0, 256
 title_end
-    .cerror * > SMALL, "too long", * - SMALL
+    .cerror * > TILES + TILES_SIZE, "too long", * - TILES - TILES_SIZE
