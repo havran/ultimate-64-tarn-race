@@ -27,6 +27,7 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=False) as u:
     write = lambda name, data: u.ask("PUT", "machine:writemem?address=%04x&data=%s" % (label[name], bytes(data).hex()))
     u.run("race_emu")
     u.cmd("wait 6000")
+    write("total", [0, 9])                 # or GO stands in the picture
     write("state", [3])
     for turn in range(9):
         angle = turn * 7919 % 65536
@@ -46,7 +47,7 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=False) as u:
                 far = max(.6, s)
                 q = [texel(x + 96 * s * math.sin(w) + a * s * math.cos(w) + e, y - 96 * s * math.cos(w) + a * s * math.sin(w) + f)
                      for e in (0, far, -far) for f in (0, far, -far)]
-                bad += column[i] not in q
+                bad += column[i] not in q and not (c < 16 and 6 <= i < 41)       # there stands the number of our place
         worst = max(worst, bad)
         print("angle %5.1f at %4d,%4d: %d of %d wrong" % (w * 180 / math.pi, x, y, bad, 32 * len(LOOK)))
 sys.exit(worst > 12)

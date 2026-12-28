@@ -3,7 +3,7 @@
 ; A place on the map has 16 bits: 6 for the tile, 4 for the texel, 6 behind it. ul, vl: texel and 1/16. When they overflow, the next tile begins
 ; (cross_u, cross_v). When a direction is negative they count backwards ("where" turns them round), so there is only one kind of overflow.
 ; What the tile has is not a colour: "add" of its type is added, and "ramp" has the colour. So the tiles of the edges are distances (tools/gen.py).
-; Steps are 1/4096 texel; 16 points side by side get steps of 1/16 texel each that are right together.
+; Steps are 1/4096 texel; 8 points side by side get steps of 1/16 texel each that are right together.
 
 mul:                    ; arg * fac / 256 -> res
     lda #0
@@ -254,7 +254,7 @@ _line:
     ldy #0
     jsr phases
     mov wa, dv
-    ldy #16
+    ldy #8
     jsr phases
     jsr region
     ldy #0
@@ -271,7 +271,7 @@ _line:
     adc buf_or
     tax
     clc
-    jsr line_1x
+    jsr line_points
     inc li
     jmp _line
 _two:
@@ -279,7 +279,7 @@ _two:
     adc buf_or
     tax
     clc
-    jsr line_2x
+    jsr line_points
     lda li
     adc #2              ; the carry is clear
     sta li
@@ -288,11 +288,11 @@ _two:
     jmp _line
 +   rts
 
-half_line .macro        ; round the step to 1/256 texel, so that 16 of them are whole sixteenths; \2 goes 80 of them back
+half_line .macro        ; round the step to 1/128 texel, so that 8 of them are whole sixteenths; \2 goes 80 of them back
     clc
     lda \1
-    adc #8
-    and #$f0
+    adc #16
+    and #$e0
     sta \1
     lda \1+1
     adc #0
@@ -308,10 +308,10 @@ half_line .macro        ; round the step to 1/256 texel, so that 16 of them are 
     #signed \2, \2, res, \3, 1
     .endm
 
-phases:                 ; wa -> 16 steps at pu + y
+phases:                 ; wa -> 8 steps at pu + y
     ldx #$80
     clc
-    .for k = 0, k < 16, k += 1
+    .for k = 0, k < 8, k += 1
     txa
     adc wa
     tax
@@ -320,7 +320,7 @@ phases:                 ; wa -> 16 steps at pu + y
     sta pu + k,y
     .endfor
     rts
-    .cerror pv != pu + 16
+    .cerror pv != pu + 8
 
 make_where:             ; the texel of ul, and what turns vl round. And the steps of the tiles
     ldx #0
@@ -354,21 +354,21 @@ make_where:             ; the texel of ul, and what turns vl round. And the step
     rts
 
 points .macro           ; \1: stores for a point
-    lda #9
+    lda #19
     sta group
 _group:
     ldy group
     lda _bases,y
-    .for k = 0, k < 16, k += 1
+    .for k = 0, k < 8, k += 1
     .for s = 0, s < \1, s += 1
-    sta _points + k * (_end - _points) / 16 + (_end - _points) / 16 - 3 * (\1 - s) + 2
+    sta _points + k * (_end - _points) / 8 + (_end - _points) / 8 - 3 * (\1 - s) + 2
     .endfor
-    .if k < 15
+    .if k < 7
     adc #1
     .endif
     .endfor
 _points
-    .for k = 0, k < 16, k += 1
+    .for k = 0, k < 8, k += 1
     lda ul
     adc pu + k
     sta ul
@@ -396,8 +396,10 @@ _end
     bmi +
     jmp _group
 +   rts
-_bases .byte $e0, $c0, $b0, $a0, $90, $80, $70, $60, $50, $40
+_bases
+    .for g = 19, g >= 0, g -= 1
+    .byte page_of(8 * g)
+    .endfor
     .endm
 
-line_1x: #points 1
-line_2x: #points 2
+line_points: #points 2       ; two lines, also where the next one covers the second: 0.6 ms (estimate), but 300 bytes less

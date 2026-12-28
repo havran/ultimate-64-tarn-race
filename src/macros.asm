@@ -14,3 +14,13 @@ add16 .macro            ; to, what
     adc \2+1
     sta \1+1
     .endm
+
+neg .macro
+    sec
+    lda #0
+    sbc \1
+    sta \1
+    lda #0
+    sbc \1+1
+    sta \1+1
+    .endm

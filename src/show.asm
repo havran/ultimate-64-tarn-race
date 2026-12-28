@@ -266,13 +266,11 @@ _last:
     jmp _end
 
     .include "../build/way.inc"
+    .include "touching.asm"
 before_tables
     .align $100
 high:   .for i = 0, i < 256, i += 1
         .byte i >> 4
-    .endfor
-mask:   .for i = 0, i < 256, i += 1     ; where a byte of a picture is 0 one sees what is behind it
-        .byte ((i & 15) ? 0 : 15) | ((i >> 4) ? 0 : $f0)
     .endfor
 sin_q:  .for i = 0, i < 256, i += 1
         .byte <int(255.4 * sin((i + 0.5) * 3.14159265 / 512) + 0.5)

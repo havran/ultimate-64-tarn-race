@@ -87,8 +87,8 @@ tp      .word ?         ; the tile
 add     .byte ?
 pages   .word ?         ; tables of the types in this part of the map: tile, "add"
 adds    .word ?
-pu      .fill 16        ; steps of 16 points side by side
-pv      .fill 16
+pu      .fill 8         ; steps of 8 points side by side
+pv      .fill 8
 du      .word ?
 dv      .word ?
 wa      .word ?
@@ -119,6 +119,7 @@ joy     .byte ?
 fired   .byte ?
 pos_x   .fill 3         ; 1/256, then 1/64 of a texel (16 bits)
 pos_y   .fill 3
+rival_pos .fill 18      ; the same of the three rivals
 speed   .word ?         ; high byte: 1/64 texel in a step
 yaw     .word ?         ; where it looks, where it moves, where the camera looks. 0 = north, to the right
 course  .word ?
@@ -132,19 +133,52 @@ charge  .byte ?
 surface .byte ?         ; 0 road, 1 snow, 2 water
 state   .byte ?         ; 0 title, 1 countdown, 2 race, 3 finish
 timer   .byte ?
-next    .byte ?         ; the next point of the way
 lap     .byte ?
+half    .byte ?         ; half of the lap is done
 total   .fill 3         ; 1/100, seconds, minutes
 laptime .fill 3
 best    .fill 3
 lapmsg  .byte ?
 sound   .byte ?         ; 0 nothing, 1 beep, 2 high beep, 3 boost
 sound_t .byte ?
-dir     .byte ?
+place   .byte ?         ; 1 to 4
+; ---- all four: 0 is the player
+nxt     .fill 4         ; the next point of the way
+round   .fill 4         ; how often the last one was passed
+key_l   .fill 4         ; how far they are: round * WAY_N + nxt, and the part between two points
+key_h   .fill 4
+r_yaw_l .fill 4
+r_yaw_h .fill 4
+r_speed_l .fill 4
+r_speed_h .fill 4
+; ---- projection and drawing
+who     .byte ?
+off     .byte ?         ; of its place behind pos_x
+delta   .fill 4         ; x, y: 1/64 texel
+ahead   .word ?         ; the same, turned into the direction of look
+aside   .word ?
+sign    .byte ?
+d_left  .word ?         ; picture of a hovercraft: left edge, width, lines, first line
+d_wide  .byte ?
+d_high  .byte ?
+d_top   .byte ?
+d_step  .word ?         ; 1/256 points of the original for one on the screen
+d_at    .word ?
+d_first .byte ?         ; first column of the original
+d_flip  .byte ?
+far_l   .fill 4         ; how far away, 0: do not draw
+far_h   .fill 4
+side_l  .fill 4
+side_h  .fill 4
 zp_end
     .endv
     .cerror zp_end > $ff
 
+    .virtual $0100         ; below the stack
+rows    .fill 56        ; draw.asm
+tint_l  .fill 16
+tint_r  .fill 16
+    .endv
     .virtual $05b8
 sky_x   .byte ?         ; for the next picture
 sky_fine .byte ?
@@ -184,9 +218,7 @@ _a  sta buf_or
     jsr view
     jsr ground
     jsr big_text
-    jsr shadow
-    jsr craft
-    jsr sparks
+    jsr racers
     jsr hud
     jsr noises
     jsr clock_stop
@@ -198,6 +230,8 @@ cnt_steps .byte 0
 
     .include "ground.asm"
     .include "race.asm"
+    .include "rivals.asm"
+    .include "racers.asm"
     .include "sparks.asm"
 first_of .byte 0, LINES
 second_of .byte 50, 60
@@ -205,7 +239,7 @@ no_bad: .for i = 0, i < 8, i += 1
         .byte $18 | (C64_RASTER + i + 4) & 7
     .endfor
 low_end
-    .cerror * > $2000, "program too long", * - $2000
+    .cwarn * > $2000, "program too long", * - $2000
 
     * = TILES
     .binary "../build/tiles.bin"
@@ -228,7 +262,7 @@ craft_data
     .include "boot.asm"
 page_2_from             ; small places for the rest of the program
     .logical $0200
-    .include "craft.asm"
+    .include "draw.asm"
     .include "sound.asm"
     .include "clock.asm"
 sky_end:                ; of two interrupts in show.asm

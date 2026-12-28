@@ -31,20 +31,29 @@ _x = * + 1
     ldx #0
     jmp _column
 
-big_text:               ; 3 2 1 GO in the middle of the road
+big_text:               ; our place, and 3 2 1 GO in the middle of the road
     lda state
     cmp #1
     beq _count
-    cmp #2
-    bne _r
+    cmp #2              ; also after the finish
+    bcs +
+_r1 rts
++   ldy #YELLOW * 17    ; our place
+    ldx place
+    dex
+    beq +
+    ldy #WHITE * 17
++   txa
+    ldx #3
+    jsr _sign
     lda total+2         ; the first second
     ora total+1
-    bne _r
-    lda #3
+    bne _r1
+    lda #4
     ldx #66
     ldy #YELLOW * 17
     jsr _sign
-    lda #4
+    lda #5
     ldx #82
     ldy #YELLOW * 17
     jmp _sign
@@ -107,5 +116,6 @@ _times .byte 51, 101, 151
 _shapes .byte %010, %011, %010, %010, %111      ; 1; the left point is bit 0
     .byte %111, %100, %111, %001, %111
     .byte %111, %100, %110, %100, %111
+    .byte %101, %101, %111, %100, %100
     .byte %111, %001, %101, %101, %111
     .byte %111, %101, %101, %101, %111

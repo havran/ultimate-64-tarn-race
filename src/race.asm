@@ -9,6 +9,7 @@ STEER = 300             ; 65536 = a full turn
 DRIFT_TURN = 330
 DRIFT_STEER = 170
 HOP = $0190
+HOP_WAIT = 4
 JUMP = $03a0
 GRAVITY = $0028
 STAGE_1 = 40            ; charge
@@ -34,21 +35,17 @@ on_the_line:            ; everything to the start
     inx
     cpx #surface - pos_x + 1
     bne -
-    ldx #total - next
--   sta next,x
+    ldx #7
+-   sta nxt,x           ; and round
     dex
     bpl -
+    sta lap
+    sta half
     ldx #5
 -   sta total,x
     dex
     bpl -
-    lda #<START_X
-    sta pos_x+1
-    lda #>START_X
-    sta pos_x+2
-    lda #START_LINE + 14
-    sta pos_y+2
-    rts
+    jmp grid
 
 step:
     lda #$35
@@ -75,6 +72,7 @@ step:
     cmp #2
     beq _race
     jsr drive           ; 3: finish, it rolls out
+    jsr rivals
     lda timer
     beq +
     dec timer
@@ -128,8 +126,10 @@ _beep:
     rts
 _race:
     jsr clock
-    jmp drive
+    jsr drive
+    jmp rivals
 press .byte 0
+hop_in .byte 0           ; steps until it hops
 held  .byte 0           ; steps since fire is pressed
 
 clock:                  ; both times
@@ -226,15 +226,29 @@ _ground:
     jsr _up
     lda #30
     jsr boost_on
-+   lda press           ; fire: a hop, and with the stick to a side a drift
-    beq +
-    lda state
++   lda state
     cmp #2
-    bne +
+    bne _no_hop
+    lda press           ; fire alone: a hop. With the stick to a side, also a moment later: at once a drift, on the ground
+    beq +
+    lda #HOP_WAIT
+    sta hop_in
++   lda hop
+    beq _no_hop
+    lda joy
+    and #12
+    beq +
+    lda #1              ; no hop
+    sta hop_in
++   dec hop_in
+    bne _no_hop
+    tay
+    bne _no_hop
     lda #>HOP
     ldx #<HOP
     jsr _up
-+   jsr drifting
+_no_hop:
+    jsr drifting
     jmp +
 _up sta lift_v+1
     stx lift_v
@@ -343,61 +357,28 @@ _move:
     mov ang, course
     jsr direction
     mov arg, speed
-    lda sn
-    sta fac
-    jsr mul
     ldx #0
-    lda sn_s
-    jsr _along
-    lda cs
-    sta fac
-    jsr mul
-    ldx #3
-    lda cs_s
-    eor #$80
-    jsr _along
+    jsr go
     ldx #0
     jsr _edge
     ldx #3
     jsr _edge
     jmp laps
-_along:                 ; res to a place, a: its sign
-    bmi +
-    clc
-    lda pos_x,x
-    adc res
-    sta pos_x,x
-    lda pos_x+1,x
-    adc res+1
-    sta pos_x+1,x
-    bcc _r
-    inc pos_x+2,x
-_r  rts
-+   sec
-    lda pos_x,x
-    sbc res
-    sta pos_x,x
-    lda pos_x+1,x
-    sbc res+1
-    sta pos_x+1,x
-    bcs _r
-    dec pos_x+2,x
-    rts
 _edge:                  ; the end of the world: along it, half as fast
     lda pos_x+2,x
     cmp #EDGE
     bcc +
     cmp #256 - EDGE
-    bcc _r
+    bcc _r2
 +   .for i = 0, i < 3, i += 1
     lda before + i,x
     sta pos_x + i,x
     .endfor
     lda speed+1
     cmp #40
-    bcc _r
+    bcc _r2
     lsr speed+1
-    rts
+_r2 rts
 _grip .byte 1, 2, 4
 _tops .byte TOP_ROAD, TOP_SNOW, TOP_WATER
 before .fill 6
@@ -518,6 +499,46 @@ _add:
     sta wb+1
     rts
 
+go:                     ; x: whose place (behind pos_x). Moves it by arg into the direction sn, cs
+    stx off
+    lda sn
+    sta fac
+    jsr mul
+    ldx off
+    lda sn_s
+    jsr _along
+    lda cs
+    sta fac
+    jsr mul
+    lda off
+    clc
+    adc #3
+    tax
+    lda cs_s
+    eor #$80
+_along:                 ; res to a place, a: its sign
+    bmi +
+    clc
+    lda pos_x,x
+    adc res
+    sta pos_x,x
+    lda pos_x+1,x
+    adc res+1
+    sta pos_x+1,x
+    bcc _r
+    inc pos_x+2,x
+_r  rts
++   sec
+    lda pos_x,x
+    sbc res
+    sta pos_x,x
+    lda pos_x+1,x
+    sbc res+1
+    sta pos_x+1,x
+    bcs _r
+    dec pos_x+2,x
+    rts
+
 laps:
     lda state
     cmp #2
@@ -525,9 +546,15 @@ laps:
     lda lapmsg
     beq +
     dec lapmsg
-+   ldy next
-    bne _point
-    lda pos_y+2         ; over the line, to the north
++   lda nxt
+    cmp #WAY_N / 2
+    bne +
+    sta half
++   lda lap             ; the first time: only the start
+    beq +
+    lda half
+    beq _r
++   lda pos_y+2         ; over the line, to the north
     cmp #START_LINE
     bcs _r
     cmp #START_LINE - 20
@@ -535,7 +562,8 @@ laps:
     lda pos_x+2
     cmp #80
     bcs _r
-    inc next
+    lda #0
+    sta half
     inc lap
     lda lap
     cmp #1
@@ -561,27 +589,6 @@ _new:
     sta laptime+1
     sta laptime+2
 _r  rts
-_point:                 ; near the next point of the way?
-    sec
-    lda pos_x+2
-    sbc way_x,y
-    clc
-    adc #28
-    cmp #57
-    bcs _r
-    sec
-    lda pos_y+2
-    sbc way_y,y
-    clc
-    adc #28
-    cmp #57
-    bcs _r
-    iny
-    cpy #WAY_N
-    bne +
-    ldy #0
-+   sty next
-    rts
 _best:                  ; is it the best lap?
     lda laptime+2
     cmp best+2

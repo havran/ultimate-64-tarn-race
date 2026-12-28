@@ -36,10 +36,10 @@ WAY = [(10, 40), (10, 20), (17, 10), (29, 9), (36, 16), (33, 26), (24, 31), (24,
 START_ROW = 39                  # the line lies in this row of tiles; one drives north there
 HALF = 3.05                     # of the road
 PADS = [(9, 27), (10, 27), (27, 8), (27, 9), (24, 35), (55, 27), (56, 27), (40, 53), (40, 54)]
-RAMPS = [(27, 33), (27, 34), (55, 32), (56, 32)]     # the first two lie on the shore: a short cut over the lagoon, past FREE
+RAMPS = [(27, 33), (27, 34), (55, 32), (56, 32)]     # the first two lie on the shore: a short cut over the lagoon
 LAGOONS = [(23, 18, 7, 3.8), (16.6, 34, 2, 8), (33, 35, 3.7, 2.4), (19.3, 47.5, 3.2, 2.6), (49.8, 34, 2, 5.5)]     # middle, radii in tiles
 FILLED = [(41.5, 11, 6, 5)]     # where two shores would meet: ice (middle, radius, how much)
-FREE = (7, 8)                   # points of WAY that one may leave out
+WAY_N = 40                     # on the way, for the rivals and for the laps; rivals.asm lets one leave out AHEAD of them
 
 
 def curve():
@@ -256,8 +256,8 @@ def panorama():
     return p, list(chars), cells
 
 
-# ---- the hovercraft from behind: 5 angles, 64 x 32 points each
-ANGLES = (-27, -13, 0, 13, 27)
+# ---- the hovercraft 5 angles, 64 x 32 points each
+ANGLES = (0, 13, 28, 80, 150)      # to the right; draw.asm turns them round for the left. rivals.asm chooses
 
 
 def craft_faces():
@@ -283,7 +283,7 @@ def craft_picture(angle):
     w, tilt = math.radians(angle), math.radians(21)
     W, H, S = 64, 32, 3
     depth, pic = {}, {}
-    roll = math.radians(angle * .22)
+    roll = math.radians(min(angle, 30) * .22)
     for f, colour in craft_faces():
         q = []
         for x, y, z in f:
@@ -344,11 +344,14 @@ def main():
     pics = [craft_picture(a) for a in ANGLES]
     write("craft.bin", [pic[y][x] | pic[y][x + 1] << 4 for pic in pics for x in range(0, 64, 2) for y in range(32)])
     way = curve()
-    points = [way[i * 40] for i in range(len(WAY)) if i not in FREE]     # those one must pass
+    ends = [0]                                                       # points on the way, all as far from each other
+    for a, b in zip(way, way[1:] + way[:1]):
+        ends.append(ends[-1] + math.dist(a, b))
+    points = [way[next(i for i, e in enumerate(ends) if e >= (k + .5) * ends[-1] / WAY_N) % len(way)] for k in range(WAY_N)]
     s = [min(65535, round(2 * EYE * 4096 / (y + HORIZON + (.5 if y >= DOUBLE else 0)))) for y in range(LINES)]
     assert max(s) < 8 * 4096
     with open(os.path.join(BUILD, "gen.inc"), "w") as f:
-        f.write("LINES = %d\nDOUBLE = %d\nWAY_N = %d\nSTART_X = %d\nSTART_LINE = %d\n" % (LINES, DOUBLE, len(points), round(WAY[0][0] * 1024), START_ROW * 4 + 2))
+        f.write("LINES = %d\nDOUBLE = %d\nWAY_N = %d\nSTART_LINE = %d\n" % (LINES, DOUBLE, WAY_N, START_ROW * 4 + 2))
         f.write("T_PAD = 0\nT_RAMP = 1\n")
     with open(os.path.join(BUILD, "scale.inc"), "w") as f:
         f.write(lines("scale_l", [v & 255 for v in s]) + lines("scale_h", [v >> 8 for v in s]))
