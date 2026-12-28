@@ -61,15 +61,15 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
     # a shot of ours at the next one
     write("life", [0, 0])
     k = get("nxt")[0]
-    write("shield", [0] * 4)
-    write("spun", [0] * 4)
-    write("item", [1, 0, 0, 0])
+    write("shield", [0] * play.CRAFTS)
+    write("spun", [0] * play.CRAFTS)
+    write("item", [1] + [0] * (play.CRAFTS - 1))
     u.cmd("joy-hold 2 up")
     u.cmd("wait 60")
     u.cmd("joy-release 2")
-    hit = [0] * 4
+    hit = [0] * play.CRAFTS
     for _ in range(60):
-        hit = [max(a, b) for a, b in zip(hit, get("spun", 0, 4))]
+        hit = [max(a, b) for a, b in zip(hit, get("spun", 0, play.CRAFTS))]
         u.cmd("wait 60")
     check("the shot hits a rival", max(hit[1:]) > 0, hit)
     # a mine under us, with and without shield

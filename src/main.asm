@@ -24,6 +24,9 @@ REU = $df00             ; bank 0: the panorama, messages (page 8), rows of text 
 OVER_SIZE = 480
 COLD_SIZE = 280         ; record.asm, load.asm, cold.asm: the 7 rows of the sky
 WAY_MAX = 48            ; points of the way
+CRAFTS = 8              ; 0 is the player, with two players 1 is the second one, the others are rivals
+FLYING = 2
+ACTORS = CRAFTS + FLYING ; who has a place behind pos_x
 TITLE_SIZE = title_end - TILES
 FETCH = $91
 STASH = $90
@@ -129,7 +132,7 @@ seed    .word ?
 ; ---- the race
 pos_x   .fill 3         ; 1/256, then 1/64 of a texel (16 bits)
 pos_y   .fill 3
-rival_pos .fill 30      ; the same of the three rivals and two shots
+rival_pos .fill 6 * (ACTORS - 1)       ; the same of the rivals and two shots
 speed   .word ?         ; high byte: 1/64 texel in a step
 yaw     .word ?         ; where it looks, where it moves, where the camera looks. 0 = north, to the right
 course  .word ?
@@ -149,7 +152,7 @@ half    .byte ?         ; half of the lap is done
 total   .fill 3         ; 1/100, seconds, minutes
 laptime .fill 3
 lapmsg  .byte ?
-place   .byte ?         ; 1 to 4
+place   .byte ?         ; 1 to CRAFTS
 wrong   .byte ?         ; steps in the wrong direction, in the water
 wet     .byte ?
 hop_in  .byte ?         ; steps until it hops
@@ -176,15 +179,7 @@ fin_x2  .byte ?         ; and left of this one,
 ahead_n .byte ?         ; among so many points is the next one (advance.asm): the others cannot be left out
 restore .byte ?         ; the key was pressed
 flip    .byte ?         ; 1: just now 0 is the second player, and 1 the first one
-; ---- all four: 0 is the player, 1 the second one
-nxt     .fill 6         ; the next point of the way
-round   .fill 6         ; how often the last one was passed
-key_l   .fill 4         ; how far they are: round * WAY_N + nxt, and the part between two points
-key_h   .fill 4
-r_yaw_l .fill 6
-r_yaw_h .fill 6
-r_speed_l .fill 4
-r_speed_h .fill 4
+other   .fill own_end - speed   ; of the second player, two.asm
 ; ---- projection and drawing
 who     .byte ?
 off     .byte ?         ; of its place behind pos_x
@@ -200,17 +195,6 @@ d_step  .word ?         ; 1/256 points of the original for one on the screen
 d_at    .word ?
 d_first .byte ?         ; first column of the original
 d_flip  .byte ?
-; ---- items.asm
-items_start
-item    .fill 4         ; what each of the four has
-wait    .fill 4         ; the rivals keep it so long
-spun    .fill 4         ; steps: it was hit
-shield  .fill 4
-rush    .fill 4         ; boost
-above   .fill 4         ; above the ground
-using   .fill 2         ; the players: wants to use the item
-life    .fill 2         ; the shots are 4 and 5 in "offset", nxt, r_yaw
-items_end
 zp_end
     .endv
     .cerror zp_end > $100
@@ -219,13 +203,11 @@ zp_end
 rows    .fill 56        ; draw.asm
 tint_l  .fill 16
 tint_r  .fill 16
-far_l   .fill THINGS    ; racers.asm: how far away, high byte 0: do not draw
-far_h   .fill THINGS
-side_l  .fill THINGS
-side_h  .fill THINGS
-obj_t   .fill OBJECTS   ; items.asm
-obj_x   .fill OBJECTS   ; 4 texels
-obj_y   .fill OBJECTS
+far_l   .fill IN_SIGHT      ; racers.asm: what can be seen: how far away, high byte 0: it is drawn,
+far_h   .fill IN_SIGHT
+side_l  .fill IN_SIGHT      ; how far to the side,
+side_h  .fill IN_SIGHT
+seen_who .fill IN_SIGHT     ; and what it is
     .cerror * > $01cc
     .endv
 v_end = $05b8           ; behind the screen
@@ -243,7 +225,6 @@ _next .word 0
     .include "sound.asm"
     .include "items.asm"
     .include "size.asm"
-    .include "stage.asm"
 sky_end:                ; of two interrupts in show.asm
     sta $ffff
     lda #40             ; not earlier: at 64 MHz the VIC would set it again in the same microsecond, and the next one came at once
@@ -313,11 +294,51 @@ cnt_steps .byte 0
     .include "below.asm"
     .include "colours.asm"
     .include "divide.asm"
+    .include "stage.asm"
 no_bad: .for i = 0, i < 8, i += 1
         .byte $18 | (C64_RASTER + i + 4) & 7
     .endfor
+shapes  .byte %010, %011, %010, %010, %111      ; big_text: 1; the left point is bit 0
+    .byte %111, %100, %111, %001, %111
+    .byte %111, %100, %110, %100, %111
+    .byte %101, %101, %111, %100, %100
+    .byte %111, %001, %111, %100, %111
+    .byte %111, %001, %111, %101, %111
+    .byte %111, %100, %100, %010, %010
+    .byte %111, %101, %111, %101, %111
+    .byte %111, %001, %101, %101, %111      ; G
+    .byte %111, %101, %101, %101, %111      ; O
+    .byte %101, %000, %010, %000, %101      ; shot: a sight
+    .byte %101, %010, %111, %010, %101      ; mine
+    .byte %111, %101, %101, %101, %010      ; shield
+    .byte %010, %101, %010, %101, %000      ; boost
 low_end
+    .virtual low_end    ; of all racers: 0 is the player, 1 the second one. cold.asm clears it
+tables
+nxt     .fill ACTORS    ; the next point of the way
+round   .fill ACTORS    ; how often the last one was passed
+r_yaw_l .fill ACTORS
+r_yaw_h .fill ACTORS
+r_speed_l .fill CRAFTS
+r_speed_h .fill CRAFTS
+key_l   .fill CRAFTS    ; how far they are: round * WAY_N + nxt, and the part between two points
+key_h   .fill CRAFTS
+item    .fill CRAFTS    ; items.asm: what each of them has
+wait    .fill CRAFTS    ; the rivals keep it so long
+spun    .fill CRAFTS    ; steps: it was hit
+shield  .fill CRAFTS
+rush    .fill CRAFTS    ; boost
+above   .fill CRAFTS    ; above the ground
+using   .fill 2         ; the players: wants to use the item
+life    .fill FLYING     ; the shots are CRAFTS and CRAFTS + 1 in "offset", nxt, r_yaw
+tables_end
+    .cerror tables_end - tables > 128
+obj_t   .fill OBJECTS   ; items.asm
+obj_x   .fill OBJECTS   ; 4 texels
+obj_y   .fill OBJECTS
+vars_end
     .cerror * > TILES, "program too long", * - TILES
+    .endv
 
     * = TILES
     .binary "../build/tiles.bin"
@@ -332,7 +353,8 @@ times_h  = type_page + 256 + 224
 times_h16 = type_page + 768 + 224
 times_16 = type_add + 224
     * = type_add + 256 + 224
-pairs   .byte nxt, round, key_l, key_h, r_yaw_l, r_yaw_h, r_speed_l, r_speed_h, item, wait, spun, shield, rush, above, using     ; two.asm: "swap"
+pairs   .byte nxt - tables, round - tables, key_l - tables, key_h - tables, r_yaw_l - tables, r_yaw_h - tables, r_speed_l - tables, r_speed_h - tables     ; two.asm: "swap"
+        .byte item - tables, wait - tables, spun - tables, shield - tables, rush - tables, above - tables, using - tables
 pairs_end
     .cerror * > type_add + 512
 first_at = type_add + 768 + 224         ; size.asm

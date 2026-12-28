@@ -13,10 +13,10 @@ _r1 rts
 +   sta d_left
     ldy #0              ; box, mine, shot
     lda who
-    cmp #6 + BOXES
+    cmp #ACTORS + BOXES
     bcc +
     iny
-+   cmp #6
++   cmp #ACTORS
     bcs +
     ldy #2
 +   lda wb
@@ -26,7 +26,8 @@ _r1 rts
     cpy #0
     beq +
     lsr
-    bne +
++   cmp #1              ; far away: never 0
+    bcs +
     lda #1
 +   sta d_wide          ; columns
     cpy #1

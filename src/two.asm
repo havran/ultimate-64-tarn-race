@@ -25,12 +25,12 @@ swap:
     bpl -
     ldx #pairs_end - pairs - 1
 -   ldy pairs,x
-    lda @w 0,y
+    lda tables,y
     pha
-    lda @w 1,y
-    sta @w 0,y
+    lda tables+1,y
+    sta tables,y
     pla
-    sta @w 1,y
+    sta tables+1,y
     dex
     bpl -
     lda flip
@@ -38,7 +38,6 @@ swap:
     sta flip
 both_r rts
 both_go jmp $ffff
-other   .fill own_end - speed
 
 set_mode:               ; a = 1: two players, y = 1: a race, 0: the title. Everything to the start. $01 = $34 before and after. Its programs come from the REU
     jsr set_all         ; to the place of the sky for a moment, so just after line 251, or it takes a picture

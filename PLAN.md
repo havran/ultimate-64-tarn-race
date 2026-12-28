@@ -5,7 +5,7 @@
 - Jedna trať: 3 kolá, odpočet, časy, najlepšie kolo, zrýchľovacie polia, rampy, skratka skokom cez lagúnu.
 - Šmyk s tromi stupňami odmeny, hop, zrýchlenie, sneh a voda spomaľujú. Zvuk motora, šmyku a pípanie.
 
-- Traja súperi (červený rýchly na rovinkách, tyrkysový, fialový rád naráža), poradie 1 až 4, strkanie sa, vedúci trochu spomalí a posledný zrýchli.
+- Prví traja súperi (červený rýchly na rovinkách, tyrkysový, fialový rád naráža), poradie 1 až 4, strkanie sa, vedúci trochu spomalí a posledný zrýchli.
 - Drift: fire so smerom do strany začne drift hneď, bez výskoku; fire bez smeru je výskok.
 - Predmety z boxov: strela, mína, štít, zrýchlenie. Použitie: páka hore alebo druhé tlačidlo. Súperi ich používajú tiež.
 - Upozornenie na zlý smer; po 2 sekundách vo vode návrat na trať; ľavý okraj hôr už nebliká.
@@ -20,8 +20,10 @@
 - Úvodná obrazovka: logo, štyri mapky tratí vo svojich farbách, po vybranej jazdia štyri bodky; pod nimi vznášadlá pre jedného a dvoch hráčov. Ešte neskúšané na skutočnom Ultimate.
 - Uvoľnené miesto: v pamäti asi 1,1 KB (7 druhov podlahy z 3 dlaždíc namiesto 7), súbor je zbalený z 46 na 24 KB a pri štarte sa sám rozbalí. Disk ani cartridge preto netreba.
 
+- Osem vznášadiel: sedem súperov, každý inej farby, s inou rýchlosťou, miestom v poli a predmetom; štartujeme poslední. Súperi držia okolo nás: slabší jazdec má stále spoločnosť, dobrý môže vyhrať, v poslednom kole sa dá utiecť.
+- Podľa nezávislého konzultanta: po zásahu sa rýchlejšie rozbehneme a 2 sekundy máme štít, strelu a mínu sa dá preskočiť, boxy sa rýchlo vracajú, prvý nedostane strelu, krátke drifty za sebou už nie sú najrýchlejšie, kolo sa počíta aj po skratke.
+
 ## Ďalej (poradie dal používateľ 28. 12. 2026)
-1. Viac súperov.
-2. Okolie trate.
-3. Výsledky po pretekoch.
-4. Neskôr: pohár cez štyri trate, ukladanie rekordov, hudba.
+1. Okolie trate.
+2. Výsledky po pretekoch.
+3. Neskôr: pohár cez štyri trate, ukladanie rekordov, hudba.

@@ -4,7 +4,7 @@ TOUCH = 3               ; 4 texels
 PUSH_BY = 48
 
 touching:               ; each pair. Those that are too near push each other away
-    lda #3
+    lda #CRAFTS - 1
     sta who
 _a  lda who
     sta cnt
@@ -73,13 +73,16 @@ _b  dec cnt
     beq +
     lsr r_speed_h,x     ; with the boost it is the other one who loses
     jmp _b
-+   ldx cnt
++   jsr _slow           ; else both, a little
+    ldx cnt
+    jsr _slow
+_c  jmp _b
+_slow:
     lda r_speed_h,x
     cmp #90
-    bcc _c
+    bcc +
     dec r_speed_h,x
-    dec r_speed_h,x
-_c  jmp _b
++   rts
 push:                   ; the place x a little to where the sign of a says
     asl
     bcs +

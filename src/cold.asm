@@ -74,8 +74,8 @@
     inx
     cpx #cleared_end - pos_x
     bne -
-    ldx #items_end - items_start - 1
--   sta items_start,x
+    ldx #tables_end - tables - 1
+-   sta tables,x
     dex
     bpl -
     ldx #OBJECTS - 1
@@ -91,20 +91,17 @@
     dex
     bpl -
 ; ---- everybody behind the line
-    ldx #3
+    ldx #CRAFTS - 1
 -   ldy offset,x
     lda where + I_start_x,x
     sta pos_x+2,y
-    lda where + I_start_y,x
+    lda _behind,x
+    clc
+    adc fin_y
     sta pos_y+2,y
-    lda #0
-    sta r_yaw_l,x
-    sta r_yaw_h,x
-    sta r_speed_l,x
-    sta r_speed_h,x
     dex
     bpl -
-    lda #4
+    lda #CRAFTS
     sta place
     lda #180
     sta timer
@@ -122,6 +119,7 @@
     dex
     bpl -
     rts
+_behind .byte START_BEHIND     ; the line, 4 texels
 _to stx REU+2
     sty REU+3
     sta REU+5

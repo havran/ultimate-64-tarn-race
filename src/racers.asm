@@ -45,19 +45,27 @@ _part:                  ; delta + x times sine (y = 0) or cosine (1), a = $80: n
     jsr negate
 +   rts
 
-THINGS = 6 + OBJECTS    ; 0 to 3 hovercraft, 4 and 5 shots, then boxes and mines
+THINGS = ACTORS + OBJECTS       ; first the racers, then the shots, then boxes and mines
+IN_SIGHT = 22              ; so many of them in one picture
+FARTHEST = 100          ; 4 texels
+NEAREST = 6
 
 racers:
-    ldx #THINGS - 1
+    ldx #0
+    stx visible
     stx who
-_where:                 ; how far are they
+    stx ahead
+    lda one.c_camera    ; we are always there
+    sta ahead+1
+    bne _add            ; always
+_where:                 ; how far are the others
     ldx who
-    cpx #6
+    cpx #ACTORS
     bcs _object
-    cpx #4
+    cpx #CRAFTS
     bcc +
-    lda life - 4,x
-    beq _none
+    lda life - CRAFTS,x
+    beq _skip
 +   lda offset,x
     tax
     sec
@@ -74,80 +82,97 @@ _where:                 ; how far are they
     lda pos_y+2,x
     sbc view_y+1
     jmp _turn
-_none:
-    lda #0
-    beq _far            ; always
 _object:
-    lda obj_t - 6,x
-    bne _none
+    lda obj_t - ACTORS,x
+_skip:
+    bne _next
+    cpx #ACTORS         ; a shot that does not fly
+    bcc _next
     sec
     sbc view_x
     sta delta
-    lda obj_x - 6,x
+    lda obj_x - ACTORS,x
     sbc view_x+1
     sta delta+1
     sec
     lda #0
     sbc view_y
     sta delta+2
-    lda obj_y - 6,x
+    lda obj_y - ACTORS,x
     sbc view_y+1
 _turn:
     sta delta+3
-    ldx who
     clc                 ; far away: no need to turn it
-    adc #72
-    cmp #144
-    bcs _none
+    adc #FARTHEST
+    cmp #2 * FARTHEST
+    bcs _next
     lda delta+1
-    adc #72
-    cmp #144
-    bcs _none
+    adc #FARTHEST
+    cmp #2 * FARTHEST
+    bcs _next
     jsr turn_in
-    ldx who
+    lda ahead+1         ; too near or behind the camera, too far away
+    cmp #NEAREST
+    bcc _next
+    cmp #FARTHEST
+    bcs _next
+    lda aside+1         ; beside the picture
+    bpl +
+    eor #$ff
++   sec
+    sbc #8
+    bcc _add
+    cmp ahead+1
+    bcs _next
+_add:
+    ldx visible
     lda ahead
     sta far_l,x
+    lda ahead+1
+    sta far_h,x
     lda aside
     sta side_l,x
     lda aside+1
     sta side_h,x
-    lda ahead+1
-    cmp #6              ; too near or behind the camera, too far away
-    bcc _none
-    cmp #72
-    bcs _none
-_far:
-    sta far_h,x
-    dec who
-    beq +
+    lda who
+    sta seen_who,x
+    inc visible
+    cpx #IN_SIGHT - 1       ; no more room: boxes are the last ones
+    bcs _again
+_next:
+    inc who
+    lda who
+    cmp #THINGS
+    bcs _again
     jmp _where
-+
-    lda one.c_camera
-    sta far_h
 _again:                 ; the farthest that is left
     lda #0
     sta wa
     sta wa+1
-    ldx #THINGS - 1
--   lda wa
+    ldx visible
+-   dex
+    bmi +
+    lda wa
     cmp far_l,x
     lda wa+1
     sbc far_h,x
-    bcs +
+    bcs -
     lda far_l,x
     sta wa
     lda far_h,x
     sta wa+1
-    stx who
-+   dex
-    bpl -
-    lda wa+1
+    stx slot
+    bcc -               ; always
++   lda wa+1
     bne +
     rts
-+   ldx who
++   ldx slot
     lda #0
     sta far_h,x
-    cpx #4
+    lda seen_who,x
+    sta who
+    tax
+    cpx #CRAFTS
     bcc +
     jsr project
     jsr thing
@@ -250,7 +275,7 @@ _hidden:
     jmp _again
 _sides .byte 0, 4, 12, 34, 84
 
-project:                ; wa = distance, who -> wb = line of the ground, d_left = its middle on the screen
+project:                ; wa = distance, slot -> wb = line of the ground, d_left = its middle on the screen
     ldy #4              ; line of the ground = height * 192 / distance
     jsr halve
     lda wa
@@ -264,7 +289,7 @@ project:                ; wa = distance, who -> wb = line of the ground, d_left 
     jsr divide
     lda wa
     sta wb
-    ldx who             ; the middle: 160 + aside * line / (64 * height)
+    ldx slot            ; the middle: 160 + aside * line / (64 * height)
     lda side_l,x
     sta arg
     lda side_h,x
@@ -296,3 +321,5 @@ project:                ; wa = distance, who -> wb = line of the ground, d_left 
     adc #0
     sta d_left+1
     rts
+visible .byte 0         ; how many can be seen
+slot    .byte 0         ; which of them we draw

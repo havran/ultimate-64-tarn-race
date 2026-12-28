@@ -1,11 +1,6 @@
 ; Comes from the REU to TEXT, see set_mode: the track, if it is another one, and what is in its page of numbers (tools/gen.py, info).
 ; A track in bank 2 of the REU: 32 pages, 16 of them the map, then the types: 4 pages with their tiles, 4 with what must be added; then the numbers
 
-    lda #0              ; this has room here, not in cold.asm
-    ldx #11
--   sta nxt,x           ; and round
-    dex
-    bpl -
     lda joy             ; what is held now is no choice in the menu
     and #15
     sta stick

@@ -7,9 +7,11 @@ SHOT_SPEED = 250
 SHOT_LIFE = 200         ; steps
 GONE = $ff              ; obj_t: 0 = it is there, else a box comes back after so many steps
 SPIN = 50
+BOX_BACK = 40           ; steps, when a rival took it: short, or there is nothing left for us
+BOX_OURS = 150
 
 items:                  ; a step
-    ldx #3
+    ldx #CRAFTS - 1
 -   lda shield,x
     beq +
     dec shield,x
@@ -21,7 +23,7 @@ items:                  ; a step
     dec rush,x
 +   dex
     bpl -
-    lda #3
+    lda #CRAFTS - 1
     sta who
 _one:
     ldx who
@@ -62,30 +64,42 @@ _there:
     sta wa
     lda obj_y,x
     sta wb
-    ldy #3
+    ldy #CRAFTS - 1
 -   ldx offset,y
     jsr near
     bcs +
     ldx cnt
     cpx #BOXES
     bcs _mine
-    lda #200            ; a box
+    lda #BOX_BACK       ; a box
     sta obj_t,x
-    lda item,y
-    bne +
-    jsr random
-    and #3
-    clc
-    adc #1
+    cpy split
+    beq _ours
+    bcc _ours
+    lda gifts,y
     sta item,y
     jsr random
     and #127
     adc #30
     sta wait,y
-    cpy split
-    beq _ours
-    bcs +
+    bne +               ; always
 _ours:
+    lda #BOX_OURS
+    sta obj_t,x
+    lda item,y
+    bne +
+_roll:
+    jsr random
+    and #3
+    tax
+    bne _good
+    lda place           ; a shot, but nobody is in front of us
+    cmp #1
+    beq _roll
+_good:
+    inx
+    txa
+    sta item,y
     lda #2
     jsr sound_on
     bne +               ; always
@@ -130,6 +144,8 @@ hit:                    ; x = who. y stays
     rts
 +   lda #SPIN
     sta spun,x
+    lda #SPIN + 100     ; not again soon
+    sta shield,x
     lda #40
     sta r_speed_h,x
     lda #4
@@ -201,9 +217,13 @@ _mine:
     sta obj_t + BOXES,x
 _r2 rts
 _shot:
-    ldy #4
+    ldy #CRAFTS
     lda life
     beq +
+    cpx split           ; the second one is for us only
+    beq _ours
+    bcs _r2
+_ours:
     iny
     lda life+1
     bne _r2             ; both fly: keep it
@@ -211,9 +231,9 @@ _shot:
     lda #0
     sta item,x
     lda #SHOT_LIFE
-    sta life - 4,y
+    sta life - CRAFTS,y
     txa
-    sta owner - 4,y
+    sta owner - CRAFTS,y
     lda nxt,x
     sta nxt,y
     lda r_yaw_l,x
@@ -221,9 +241,9 @@ _shot:
     lda r_yaw_h,x
     sta r_yaw_h,y
     lda #GONE           ; the nearest one in front
-    sta goal - 4,y
+    sta goal - CRAFTS,y
     sta wa+1
-    ldy #3
+    ldy #CRAFTS - 1
 -   lda key_l,x
     cmp key_l,y
     lda key_h,x
@@ -241,7 +261,7 @@ _shot:
     stx wb
     ldx cnt
     tya
-    sta goal - 4,x
+    sta goal - CRAFTS,x
     ldx wb
 +   dey
     bpl -
@@ -261,15 +281,15 @@ _shot:
     jmp sound_on
 
 shots:
-    lda #5
+    lda #ACTORS - 1
     sta who
 _one:
     ldx who
-    lda life - 4,x
+    lda life - CRAFTS,x
     bne +
     jmp _next
 +
-    dec life - 4,x
+    dec life - CRAFTS,x
     jsr advance
     ldx who
     ldy nxt,x
@@ -280,7 +300,7 @@ _one:
     lda #0
     sta wa
     sta wb
-    ldy goal - 4,x
+    ldy goal - CRAFTS,x
     bmi _steer
     lda nxt,y           ; near its goal: straight to it
     clc
@@ -293,7 +313,7 @@ _one:
     beq _warn
     bcs +
 _warn:
-    lda life - 4,x
+    lda life - CRAFTS,x
     and #7
     bne +
     lda #1
@@ -319,17 +339,19 @@ _steer:
     sta wa
     lda pos_y+2,y
     sta wb
-    ldy #3
+    ldy #CRAFTS - 1
 -   tya
     ldx who
-    cmp owner - 4,x
+    cmp owner - CRAFTS,x
     beq +
     ldx offset,y
     jsr near
     bcs +
     ldx who
     lda #0
-    sta life - 4,x
+    sta life - CRAFTS,x
+    lda above,y         ; it can be jumped over
+    bne _next
     tya
     tax
     jsr hit
@@ -339,7 +361,7 @@ _steer:
 _next:
     dec who
     lda who
-    cmp #4
+    cmp #CRAFTS
     bcc +
     jmp _one
 +   rts
@@ -354,6 +376,8 @@ aim_at:                 ; the place y behind pos_x -> wa, wb. x stays
     lda pos_y+2,y
     sta wb+1
     rts
+gifts   = * - 1         ; what rival 1 to 7 find in a box
+    .byte 4, 3, 1, 3, 2, 1, 4
 goal    .fill 2         ; of the shots: to whom, GONE: nobody
 owner   .fill 2
 mine_n  .byte 0

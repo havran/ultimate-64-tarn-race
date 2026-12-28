@@ -1,4 +1,4 @@
-; The four hovercraft. One routine draws them all: a picture of 64 x 32 points in any size, turned round, with other colours.
+; The hovercraft. One routine draws them all: a picture of 64 x 32 points in any size, turned round, with other colours.
 
 draw:                   ; d_left, d_wide, d_high, d_top, d_step, d_first, d_flip, rows, tint_l, tint_r
     lda d_top

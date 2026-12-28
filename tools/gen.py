@@ -323,7 +323,8 @@ def code(text):
     return ["0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ".find(c) if c not in "#.:/=-!" else 48 + "#.:/=-!".index(c) for c in text]
 
 
-INFO = dict(numbers=0, start_x=6, start_y=10, boxes=14, text=32, way=112, palette=208)
+INFO = dict(numbers=0, start_x=6, boxes=14, text=32, way=112, palette=208)
+BEHIND = 23, 20, 5, 7, 10, 12, 15, 17          # the line, 4 texels: our place at the start, the last one, and those of the others
 
 
 def info(i, t, k):
@@ -336,11 +337,9 @@ def info(i, t, k):
     n, (x, row) = t["points"], t["line"]
     assert n <= 48 and n % 2 == 0
     put("numbers", [n, n // 2, row * 4 + 2, row * 4 + 2 - 20, (x + 8) * 4, t["ahead"]])
-    behind = 20, 5, 10, 15                              # our place and those of the rivals, 4 texels
     road = lambda y: min((p for p in tracks.curve(t) if abs(p[0] - x) < 4), key=lambda p: abs(p[1] - y))[0]
     side = 6 if t["half"] > 3 else 5
-    put("start_x", [round(road(row + .5 + b / 4) * 4) + s * side for b, s in zip(behind, (1, -1, 1, -1))])
-    put("start_y", [row * 4 + 2 + b for b in behind])
+    put("start_x", [round(road(row + .5 + b / 4) * 4) + s * side for b, s in zip(BEHIND, (1, -1) * 4)])
     put("boxes", [round(p[c] * 4) for c in (0, 1) for p in k["boxes"]])
     rows = " %d/%d %-14s %.1f KM BEST -:--.--" % (i + 1, len(tracks.TRACKS), t["name"], k["length"] / 1000), " LEFT RIGHT - TRACK   UP DOWN - PLAYERS"
     assert max(map(len, rows)) <= 39                    # one.asm writes the record to column 32
@@ -501,7 +500,7 @@ def main():
     write("scale_2.bin", [v & 255 for v in s2] + [v >> 8 for v in s2])
     with open(os.path.join(BUILD, "gen.inc"), "w") as f:
         f.write("CRAFT_TOP = %d\nLINES = %d\nDOUBLE = %d\nHORIZON_1 = %d\nEYE_1 = %d\nDOUBLE_2 = %d\nHORIZON_2 = %d\nEYE_2 = %d\nTRACKS = %d\nTILE_PAGE = %d\nPLAIN = %d\n" % (CRAFT_TOP, LINES, DOUBLE, HORIZON, EYE, DOUBLE_2, HORIZON_2, EYE_2, len(tracks.TRACKS), TILE_PAGE, len(PLAIN)))
-        f.write("TEXTURES = %d\nTILES_SIZE = %d\n" % (len(TEXTURES), 256 * len(TILES)))
+        f.write("TEXTURES = %d\nTILES_SIZE = %d\nSTART_BEHIND = [%s]\n" % (len(TEXTURES), 256 * len(TILES), ", ".join(map(str, BEHIND))))
         f.write("".join("I_%s = %d\n" % (a, v) for a, v in INFO.items()))
         f.write("PLAIN_TILES = [%s]\nPLAIN_ADDS = [%s]\n" % (", ".join(str(TILE_PAGE + t) for t, _ in PLAIN_TYPES), ", ".join(str(a) for _, a in PLAIN_TYPES)))
         f.write("".join("T_%s = %d\n" % (n.upper(), i) for i, n in enumerate(PLAIN)))

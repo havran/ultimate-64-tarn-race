@@ -1,10 +1,10 @@
-; The three rivals: they steer towards the next point of the way, push each other, and stay near the player. And who is where.
+; The rivals: they steer towards the next point of the way, push each other, and stay near the player. And who is where.
 
 NEAR_US = 20            ; a point of the way is passed so near, 4 texels
 NEAR_RIVAL = 13         ; they would cut the corners
 RIVAL_TURN = $01c0
 
-offset .byte 0, 6, 12, 18, 24, 30       ; two shots, items.asm
+offset  .byte range(0, 6 * ACTORS, 6)
 
 rivals:                 ; a step
     lda key_h           ; the first one of us
@@ -14,7 +14,7 @@ rivals:                 ; a step
     bcs +
     lda key_h+1
 +   sta lead
-    lda #3
+    lda #CRAFTS - 1
     sta who
 -   jsr advance
     ldx who
@@ -24,7 +24,7 @@ rivals:                 ; a step
     cmp who
     bcc -
     jsr touching
-    ldx #3
+    ldx #CRAFTS - 1
 _far:
     stx who             ; how far each is
     ldy round,x
@@ -64,7 +64,7 @@ lead .byte 0
 
 places:                 ; of 0
     ldy #1
-    ldx #3
+    ldx #CRAFTS - 1
 -   lda key_l
     cmp key_l,x
     lda key_h
@@ -77,27 +77,37 @@ places:                 ; of 0
     rts
 
 rival:                  ; x = who
+    lda nxt,x           ; it drives on another lane now and then
+    lsr
+    lsr
+    lsr
+    adc who
+    and #7
+    sta wb
     ldy nxt,x
     lda way_x,y
-    clc
-    adc _aside_x,x
-    sta wa+1
+    pha
     lda way_y,y
+    ldy wb
     clc
-    adc _aside_y,x
+    adc _aside_y,y
     sta wb+1
+    pla
+    clc
+    adc _aside_x,y
+    sta wa+1
     lda #0
     sta wa
     sta wb
-    cpx #3              ; this one likes to push: it steers at us when we are near, on the road
-    bne _way
+    lda _wild,x         ; this one likes to push: it steers at us when we are near, on the road
+    beq _way
     ldy split
 _try:
     lda beside,y
     bne +
     lda key_h,y
     sec
-    sbc key_h+3
+    sbc key_h,x
     cmp #2
     bcs +
     lda offset,y
@@ -108,25 +118,27 @@ _try:
     bpl _try
 _way:
     jsr steer_to
-    sec                 ; who is far in front goes slower, who is far behind faster
-    lda key_h,x
-    sbc lead
-    tay
-    lda _speeds,x
-    cpy #$80
-    bcs _behind
-    cpy #3
+    ldy lap
+    lda _slot,x         ; each has a place of its own in the field, so many points in front of (behind) the first of us: faster behind it, slower in front of it
+    clc
+    adc lead
+    sec
+    sbc key_h,x
+    bmi _ahead          ; at most so much; in the last lap one can get away
+    cmp _limit,y
     bcc +
-    sbc #14
-    cpy #6
-    bcc +
-    sbc #22
-    bne +               ; always
-_behind:
-    cpy #256 - 2
+    lda _limit,y
+    bpl +               ; always
+_ahead:
+    cmp _limit_2,y
     bcs +
-    adc #18
-+   sec
+    lda _limit_2,y
++   asl
+    asl
+    asl
+    clc
+    adc _speeds,x
+    sec
     sbc sign
     ldy rush,x
     beq +
@@ -153,9 +165,14 @@ _go lda r_speed_l,x
     lda offset,x
     tax
     jmp go
+_limit  .byte 3, 3, 3, 1                    ; of our laps
+_limit_2 .byte 256 - 5, 256 - 5, 256 - 5, 256 - 2
+; of rival 1 to 7: speed on the straights, its place in the field, does it push
 _speeds = * - 1
-    .byte 176, 168, 172
-_aside_x = * - 1
-    .byte 4, 256 - 4, 0
-_aside_y = * - 1
-    .byte 4, 256 - 4, 2
+    .byte 174, 170, 170, 166, 164, 160, 158
+_slot   = * - 1
+    .byte 0, 0, 256 - 1, 256 - 1, 256 - 2, 256 - 3, 256 - 4
+_wild   = * - 1
+    .byte 0, 0, 0, 1, 0, 0, 0
+_aside_y .byte 0, 4, 6, 4, 0, 256 - 4, 256 - 6, 256 - 4, 0, 4       ; the lanes: a circle around the point of the way, 4 texels
+_aside_x = _aside_y + 2

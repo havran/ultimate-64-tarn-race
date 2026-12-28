@@ -1,5 +1,7 @@
 ; Rectangles, and the big letters made of them
 
+SYMBOLS = 10             ; the first one of the items in "shapes"
+
 block:                  ; x = column, a = line; bw, bh, bc = columns, lines, colour (twice). It must be inside of the picture
     clc
     adc buf_or
@@ -51,7 +53,7 @@ _r1 rts
     ldy _item_colours - 1,x
     txa
     clc
-    adc #5
+    adc #SYMBOLS - 1
     ldx #144
     jsr _sign
 +
@@ -61,18 +63,18 @@ _r1 rts
     lda frames
     and #16
     beq +
-    lda #7              ; a big X
+    lda #SYMBOLS + 1    ; a big X
     ldx #74
     ldy #RED * 17
     jsr _sign
 +   lda total+2         ; the first second
     ora total+1
     bne _r1
-    lda #4
+    lda #SYMBOLS - 2    ; GO
     ldx #66
     ldy #YELLOW * 17
     jsr _sign
-    lda #5
+    lda #SYMBOLS - 1
     ldx #82
     ldy #YELLOW * 17
     jmp _sign
@@ -101,7 +103,7 @@ _sign:                  ; a = number, x = column, y = colour
     sta wb+1            ; line
 _row:
     ldx wa
-    lda _shapes,x
+    lda shapes,x
     sta acc
     lda wb
     sta cnt
@@ -132,14 +134,4 @@ _c = * + 1
     bne _row
 _r  rts
 _times .byte 51, 101, 151
-_shapes .byte %010, %011, %010, %010, %111      ; 1; the left point is bit 0
-    .byte %111, %100, %111, %001, %111
-    .byte %111, %100, %110, %100, %111
-    .byte %101, %101, %111, %100, %100
-    .byte %111, %001, %101, %101, %111
-    .byte %111, %101, %101, %101, %111
-    .byte %101, %000, %010, %000, %101      ; shot: a sight
-    .byte %101, %010, %111, %010, %101      ; mine
-    .byte %111, %101, %101, %101, %010      ; shield
-    .byte %010, %101, %010, %101, %000      ; boost
 _item_colours .byte RED * 17, INK * 17, AQUA * 17, ORANGE * 17

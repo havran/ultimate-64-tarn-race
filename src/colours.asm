@@ -13,7 +13,7 @@ colours:                ; x = who -> tint_l, tint_r. x stays
 +   tay
     beq +
     cpy #3
-    beq +
+    bcs +
     ldy split
     beq _one
     eor #3
@@ -25,6 +25,8 @@ _one:
     sta tint_l + YELLOW
     lda _blue,y
     sta tint_l + BLUE
+    lda _red,y
+    sta tint_l + RED
     lda shield,x        ; a shield shines
     beq +
     and #4
@@ -43,6 +45,7 @@ _one:
     dey
     bpl -
     rts
-_orange .byte ORANGE, RED, TEAL, VIOLET
-_yellow .byte YELLOW, ORANGE, AQUA, PINK
-_blue   .byte BLUE, INK, BLUE, INK
+_orange .byte ORANGE, RED, TEAL, VIOLET, YELLOW, INK, PINK, ICE2
+_yellow .byte YELLOW, ORANGE, AQUA, PINK, WHITE, ROAD2, WHITE, WHITE
+_blue   .byte BLUE, INK, BLUE, INK, INK, RED, VIOLET, BLUE
+_red    .byte RED, INK, BLUE, INK, ORANGE, INK, VIOLET, BLUE

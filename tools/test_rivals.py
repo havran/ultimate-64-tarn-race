@@ -1,4 +1,4 @@
-"""python3 tools/test_rivals.py [--track 1] [--ntsc]: how the three rivals drive, in ue2emu: time of each lap, how far from the middle of the road, and where. We only go straight on."""
+"""python3 tools/test_rivals.py [--track 1] [--ntsc]: how the rivals drive, in ue2emu: time of each lap, how far from the middle of the road, and where. We only go straight on."""
 import os
 import sys
 
@@ -11,14 +11,13 @@ way = play.Way()
 with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
     play.start(u)
     u.cmd("wait 3600")
-    far = {r: {} for r in (1, 2, 3)}
+    far = {r: {} for r in range(1, play.CRAFTS)}
     laps = {r: [] for r in far}
     for step in range(3000):
-        z = u.read(2, 250)
-        n = lambda name, size=1, more=0: int.from_bytes(z[label[name] - 2 + more:label[name] - 2 + more + size], "little")
+        n = play.Look(u)
         t = n("total") / 100 + n("total", 1, 1) + 60 * n("total", 1, 2)
         for r in far:
-            d = way.far(n("pos_x", 3, 6 * r) / 16384, n("pos_x", 3, 6 * r + 3) / 16384)
+            d = way.far(*n.place(r))
             k = n("nxt", 1, r)
             far[r][k] = max(far[r].get(k, 0), round(d))
             if n("round", 1, r) > len(laps[r]):

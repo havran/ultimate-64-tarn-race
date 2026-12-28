@@ -29,13 +29,13 @@ for k in range(count):
     if near:                                    # on the road
         q = rnd.randrange(40)
         x, y = before[label["way_x"] + q] * 256 + rnd.randrange(256), before[label["way_y"] + q] * 256 + rnd.randrange(256)
-    for who in range(6):
+    for who in range(label["ACTORS"]):
         dx, dy = (0, 0) if who == 0 else (rnd.randrange(-9000, 9000) >> rnd.randrange(4), rnd.randrange(-9000, 9000) >> rnd.randrange(4))
         for a, v in ((0, x + dx), (3, y + dy)):
             put(label["pos_x"] + 6 * who + a + 1, v)
             put(label["pos_x"] + 6 * who + a + 2, v >> 8)
         put(label["r_yaw_h"] + who, rnd.randrange(256))
-    for i in range(13):
+    for i in range(label["OBJECTS"]):
         put(label["obj_x"] + i, (x >> 8) + rnd.randrange(-40, 40))
         put(label["obj_y"] + i, (y >> 8) + rnd.randrange(-40, 40))
         put(label["obj_t"] + i, 0)

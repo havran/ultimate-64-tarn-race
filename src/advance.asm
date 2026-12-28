@@ -1,16 +1,14 @@
 ; Lies where there is room
 
 advance:                ; is one of the next points of "who" near? Then the one behind it is the next
-    ldx who
     ldy #NEAR_US
-    lda nxt,x
-    cpx #0
+    ldx who
     beq +
     ldy #NEAR_RIVAL
 +   sty wa
     asl wa
     sty wb
-    tay
+    ldy nxt,x
     lda offset,x
     tax
     lda ahead_n

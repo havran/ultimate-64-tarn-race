@@ -4,15 +4,15 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import emu
+import play
 
 label = emu.labels("race_emu")
 bad = 0
 with emu.Ultimate(turbo=True, reu=True) as u:
     def yaws():                 # of both; one reading, so nothing changes in between
-        z = u.read(2, 250)
-        at = lambda name, k: z[label[name] - 2 + k]
-        y = [at("r_yaw_l", k) | at("r_yaw_h", k) << 8 for k in (0, 1)]
-        return y[::-1] if at("flip", 0) else y
+        n = play.Look(u, True)
+        y = [n("r_yaw_l", 1, k) | n("r_yaw_h", 1, k) << 8 for k in (0, 1)]
+        return y[::-1] if n("flip") else y
 
     for port, who in (2, 0), (1, 1):
         for side, sign in ("left", -1), ("right", 1):

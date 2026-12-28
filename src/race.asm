@@ -12,7 +12,7 @@ HOP = $0190
 HOP_WAIT = 4
 JUMP = $03a0
 GRAVITY = $0028
-STAGE_1 = 40            ; charge
+STAGE_1 = 60            ; charge
 STAGE_2 = 100
 STAGE_3 = 170
 EDGE = 6                ; of the world, 4 texels
@@ -424,7 +424,7 @@ _faster:
     ror wa
     dey
     bne -
-    lda #$28
+    lda #$80
     ldx #0
 _change:
     clc
@@ -505,6 +505,8 @@ _goes_on:
     lda joy
     and #16
     beq _release
+    lda boost           ; not while it still runs: or short drifts, one after the other, would be faster than all else
+    bne _no
     lda charge
     cmp #STAGE_3
     bcs _no
@@ -642,9 +644,12 @@ laps:
     lda lapmsg
     beq +
     dec lapmsg
-+   lda nxt
-    cmp way_half
-    bne +
++   lda nxt             ; one of the points behind the half: who cuts a corner leaves some out
+    sec
+    sbc way_half
+    cmp #8
+    bcs +
+    lda #1
     sta half
 +   lda lap             ; the first time: only the start
     beq +

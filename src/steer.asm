@@ -48,7 +48,7 @@ _sharp:
     sty wa+1
 _turn:
     ldx who
-    cpx #4
+    cpx #CRAFTS
     bcc +
     asl wa              ; a shot
     rol wa+1

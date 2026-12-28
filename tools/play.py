@@ -2,8 +2,11 @@
 import math
 import sys
 
+import emu
 import tracks
 
+LABEL = emu.labels("race_emu")
+CRAFTS = LABEL["CRAFTS"]
 TRACK = 1
 if "--track" in sys.argv:
     k = sys.argv.index("--track")
@@ -23,6 +26,32 @@ def start(u, players=1, wait=5000):
         u.cmd("joy 2 up 100")
         u.cmd("wait 200")
     u.cmd("joy 2 fire 100")
+
+
+class Look:
+    """The variables: the zero page and the tables of all racers. n(name, bytes, how far behind it), list(name, how many)"""
+
+    def __init__(self, u, pause=False):
+        a, b = LABEL["tables"], LABEL["vars_end"]
+        if pause:                       # both parts of the same moment; the clock of the pictures goes on, so "took" is wrong then
+            u.again("PUT", "machine:pause")
+        self.parts = (2, u.read(2, 250)), (a, u.read(a, b - a))
+        if pause:
+            u.again("PUT", "machine:resume")
+
+    def bytes(self, name, count=1, more=0):
+        for start, part in self.parts:
+            at = LABEL[name] + more - start
+            if 0 <= at and at + count <= len(part):
+                return part[at:at + count]
+        raise KeyError(name)
+
+    def __call__(self, name, count=1, more=0):
+        return int.from_bytes(self.bytes(name, count, more), "little")
+
+    def place(self, who):
+        """in texels"""
+        return self("pos_x", 3, 6 * who) / 16384, self("pos_x", 3, 6 * who + 3) / 16384
 
 
 class Way:

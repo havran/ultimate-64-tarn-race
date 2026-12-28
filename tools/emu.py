@@ -123,9 +123,12 @@ class Ultimate:
             self.ask("POST", "runners:run_prg", f.read())
 
     def read(self, address, count=1):
+        return self.again("GET", "machine:readmem?address=%04x&length=%d" % (address, count))
+
+    def again(self, method, what):
         for left in (3, 2, 1, 0):       # now and then a request is never answered: ask again
             try:
-                return self.ask("GET", "machine:readmem?address=%04x&length=%d" % (address, count), timeout=5)
+                return self.ask(method, what, timeout=5)
             except TimeoutError:
                 if not left:
                     raise
