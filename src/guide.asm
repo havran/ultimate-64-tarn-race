@@ -46,7 +46,8 @@ _right:
     ldy nxt             ; onto the point before the next one, looking at the next one
     dey
     bpl +
-    ldy #WAY_N - 1
+    ldy way_n
+    dey
 +   lda way_x,y
     sta pos_x+2
     lda way_y,y

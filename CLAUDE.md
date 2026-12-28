@@ -5,6 +5,8 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 
 ## Commands
 - `python3 build.py`: `build/race.prg` for the real Ultimate, `build/race_emu.prg` for ue2emu (`SHIFT` differs).
+- `python3 tools/tracks.py [3]` pictures of the tracks from above, `build/look_track_*.png`. The tracks themselves are in this file.
+- Most tests take `--track 1` to `--track 4` (`tools/play.py`).
 - `python3 tools/check.py [--ntsc]` ground against an exact model; run it after each change of `ground.asm` or of the tiles. 1 to 10 of 768 points differ: rounding.
 - `python3 tools/test_race.py [--ntsc] [--drift] [--pictures folder]` a robot drives the whole race (4 minutes). Its reading over REST stops the CPU, so late
   lines and long pictures there mean nothing. `tools/test_sky.py` the colours of the sky.
@@ -21,8 +23,8 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - `python3 tools/gen.py --look` pictures of the map, panorama and hovercraft in `build/look_*.png`.
 
 ## How it works
-- Memory map: at the top of `src/main.asm`. It is nearly full: about 10 to 30 bytes are free in each of the parts. An REU is needed: bank 0 the panorama (pages 0 to 6, one for each
-  row), messages (8), rows of text (9), the two modes (`$0a`, `$0c`; steps of the lines `$0e`, `$0f`), `cold.asm` (`$10`); bank 1 the left edge. The start waits until there is one.
+- Memory map: at the top of `src/main.asm`. It is nearly full: about 10 to 30 bytes are free in each of the parts. An REU with 256 KB or more is needed: bank 0 the panorama (pages 0 to 6, one for each
+  row), messages (8), rows of text (9), the two modes (`$0a`, `$0c`; steps of the lines `$0e`, `$0f`), `cold.asm` (`$10`), `load.asm` (`$12`), `record.asm` (`$14`); bank 1 the left edge; bank 2 the tracks. The start waits until there is one.
 - The last two lines (`DARK`) of each view are black, a gap before the text and between the two views (the wish of the user): `c_lines` = 110 or 54 are drawn, `c_shown` = 112 or 56 shown.
   `dark_line` clears them in both pictures, once at the end of the start and for two players in `cold.asm`; not earlier: the pictures lie over the program of the start.
 - Small routines (`stage.asm`, `time.asm`, `small.asm` ...) stand where there is room; `.cerror` in `main.asm` tells which part is full.
@@ -33,9 +35,19 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
   (`cross_u`, `cross_v`); `where` turns them round for the other directions, `signs` writes adc or sbc for a new quarter. The step of each line is a sum of
   four products from tables made for each picture (`products`), so nothing is multiplied there.
 - The map: 64 x 64 tiles of 16 x 16 texels. An edge tile holds distances along one of 12 directions (`DIRS`), not colours; the type of the tile says what to add,
-  `ramp` turns the sum into a colour. So curves are smooth. Each 16 rows of the map have 256 types of their own; the types 0 to 6 are the same in all.
-- An edge of the road and a shore must not meet in one tile (`gen.py` stops). Track: `WAY`, `PADS`, `RAMPS`, `LAGOONS` in `gen.py`.
-- The way has `WAY_N` points, all as far from each other. Rivals steer to the next one (`nxt`); one may leave out `AHEAD_N`, so the jump over the lagoon is a
+  `ramp` turns the sum into a colour. So curves are smooth. Each 16 rows of the map have 256 types of their own; the types 0 to 6 are the same in all. Edges that are nearly alike share a type (`gen.py` says how far that moves a kerb).
+- An edge of the road and a shore must not meet in one tile (`gen.py` stops). A narrow place between two shores or two roads looks bad: a tile is one straight edge. Look at the
+  picture after each change of a track; put clean ellipses (`lakes`), and ice (`fill`) where the sea would come in between two roads.
+- Tracks (`tools/tracks.py`, at most 8, now 4: `and #TRACKS - 1` in the menu wants 2, 4 or 8). Each has its road width, colours, points of the way (even, at most `WAY_MAX` = 48).
+  All start to the north. The world stays 64 x 64 tiles; a longer lap (up to 5500 texels) comes from more turns and a road of 4.8 instead of 6.1 tiles.
+- Where the tracks are: packed in the file (`pack` in `gen.py`, about 3 KB each), `unpack.asm` puts them into bank 2 of the REU at the start, 8 KB each: map, types, a page of numbers
+  (`info` in `gen.py`: way, boxes, places at the start, line, the text of the menu, palette), the record. `load.asm` (from the REU to the place of the sky, before `cold.asm`) brings the page at each start
+  and the rest when `track` is not `loaded`; then the screen is off for some frames, also because the new palette goes through the Command Interface.
+- `best` is the record of the track, for both players the same. `record.asm` runs before `load.asm`: it stores it when we come back to the menu and fetches that of another track.
+  It is lost when the machine is switched off.
+- Colours of a track are only other RGB values for the same 16 numbers, so the surface (`kind`) stays right; the hovercraft share them.
+- Roads may cross (track 2): nobody can leave out so many points of the way that they would jump to the other road there.
+- The way has `way_n` points, all as far from each other. Rivals steer to the next one (`nxt`); one may leave out `ahead_n` - 1, so the jump over the lagoon is a
   short cut. Our lap counts at the line, when we were at half of the way. Place = who has more points (`key_h`), then who is nearer to the next.
 - Numbers of the four: 0 = we, 1 to 3 = rivals; places `pos_x` + 0, 6, 12, 18. `rivals.asm`: 1 is fast on the straights, 2 and 3 slower, 3 steers at us when we are
   near and on the road. Slower from 3 points in front of us on, much slower from 6, faster from 2 behind. `touching.asm`: pairs nearer than 12 texels push each other
@@ -46,14 +58,16 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - Two players: all code works for number 0. `both` (`two.asm`) runs a routine for the first one, then `swap` lets 0 and 1 change places (`speed` ... `own_end` with `other`,
   the positions, `pairs`), it runs again and they change back; `flip` = 1 in between. `split` = 1 with two players: then 1 is no rival but the second player, 2 and 3 are the rivals.
   A new variable of a player belongs between `speed` and `own_end`, a new table of all four that differs for players into `pairs`.
+- `set_mode` (a: two players, y: 0 the title, 1 a race) runs three small programs one after the other at the place of the sky, 280 bytes each: `record.asm`, `load.asm`, `cold.asm`.
+  There is room for more code in `record.asm`.
 - What differs between the modes is at `OVER`: `one.asm` or `second.asm`, the same names in the same order at the start (`one.c_...` is used for both), from the REU by `set_mode`.
-  `set_mode` runs `cold.asm` at the place of the sky and shows the sky again after it: do it right after line 251, that is at the start of a step.
+  After them `set_mode` shows the sky again: do it right after line 251, that is at the start of a step.
 - Split screen, lines: sky 51, ground 83, sky 139, ground 171, text 227; 56 lines of ground each; camera lower and farther behind (`EYE_2`, `HORIZON_2`). Both use the same two sprites
   for the left edge: `top` moves them to the second sky, `first` puts them back in each frame.
 - Joystick in port 1: only fire 1 and the stick (up = use the item), the second and third button are read for port 2 only.
-- Menu: up or down changes `menu`, fire starts. RUN/STOP + RESTORE (`keys.asm`): the NMI only sets `restore`, the next step looks at RUN/STOP and calls `to_title`.
+- Menu (`choose` in `one.asm`): up or down changes `menu`, left or right `track`, fire starts. RUN/STOP + RESTORE (`keys.asm`): the NMI only sets `restore`, the next step looks at RUN/STOP and calls `to_title`.
 - Items (`items.asm`): 1 shot, 2 mine, 3 shield, 4 boost; stick up, or the second or third button (POT X, POT Y), uses one. Shots are 4 and 5 in all tables of the
-  rivals, so they steer like them. Boxes (`BOXES` in `gen.py`) and mines are 13 "objects", whole units of 4 texels. A mine goes over by a jump. `things.asm` draws them.
+  rivals, so they steer like them. Boxes and mines are 13 "objects", whole units of 4 texels. A mine goes over by a jump. `things.asm` draws them.
 - `guide.asm`: 45 steps away from the next point: "wrong way". 100 steps in the water: back onto the way.
 - Left edge of the panorama: `$d016` moves the characters by 0 to 7 pixels, three sprites show what is missing there; their last 8 points are seen, the rest is behind
   the border. Their blocks lie between the characters (`STRIP_AT`), their pictures for all 160 columns are made at the start.
@@ -85,3 +99,7 @@ Robot with 4 drifts: best lap 26.2 s and 2nd; it never uses an item.
 Not tried: VICE, items on the real machine (the rivals run there, says the user).
 Real Ultimate 64-II (firmware 3.16, core 1.51, PAL, 28 December 2026, the first version without rivals): 22.8 ms, 25 pictures a second, 0 late lines (one reading during the countdown); the user
 saw it and says that all looks right, so `SHIFT` = -47 is confirmed. NTSC not tried there.
+The fast drawing, two players and the black lines (commit fe3d699) ran there on the same day: the user says that all looks right; the time of a picture was not read.
+Four tracks (PAL, a robot with drifts, one player): best laps 26.3, 29.0, 39.6 and 45.4 s, the race 1:22, 1:35, 2:00 and 2:21; the robot came 2nd or 3rd. A picture takes the same time on all four:
+21 ms, two players 25 on PAL and 28 on NTSC, 0 to 2 late lines in 45 s with five readings in between. Loading a track, its palette and tracks 2 to 4 are not tried on the real machine.
+- Tests read a pair of players in the middle of `swap` now and then: then `test_two` prints laps going back. That is the reading, not the game.

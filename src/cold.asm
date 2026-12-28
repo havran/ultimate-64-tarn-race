@@ -75,11 +75,6 @@
     inx
     cpx #cleared_end - pos_x
     bne -
-    ldx #11
--   sta nxt,x           ; and round
-    dex
-    bpl -
-    lda #0
     ldx #items_end - items_start - 1
 -   sta items_start,x
     dex
@@ -88,9 +83,9 @@
 -   lda #GONE
     cpx #BOXES
     bcs +
-    lda box_x,x
+    lda where + I_boxes,x
     sta obj_x,x
-    lda box_y,x
+    lda where + I_boxes + BOXES,x
     sta obj_y,x
     lda #0
 +   sta obj_t,x
@@ -99,9 +94,9 @@
 ; ---- everybody behind the line
     ldx #3
 -   ldy offset,x
-    lda _x,x
+    lda where + I_start_x,x
     sta pos_x+2,y
-    lda _y,x
+    lda where + I_start_y,x
     sta pos_y+2,y
     lda #0
     sta r_yaw_l,x
@@ -112,9 +107,22 @@
     bpl -
     lda #4
     sta place
+    lda #180
+    sta timer
+    lda begin
+    sta state
+    bne +
+    ldx #79             ; the title: the name of the track
+-   lda where + I_text,x
+    sta ROW_1,x
+    dex
+    bpl -
++   ldx #own_end - speed - 1
+-   lda speed,x         ; the same for both players
+    sta other,x
+    dex
+    bpl -
     rts
-_x  .byte 46, 34, 46, 34
-_y  .byte START_LINE + 20, START_LINE + 5, START_LINE + 10, START_LINE + 15
 _to stx REU+2
     sty REU+3
     sta REU+5

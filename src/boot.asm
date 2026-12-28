@@ -32,15 +32,6 @@ boot:
     .endfor
     inx
     bne -
-    ldy #16
-_f1 lda _map,x
-_t1 sta MAP,x
-    inx
-    bne _f1
-    inc _f1+2
-    inc _t1+2
-    dey
-    bne _f1
     ldy #>(high_end - $f000 + 255)
 _f2 lda high_from,x
 _t2 sta $f000,x
@@ -110,8 +101,8 @@ _t2 sta $f000,x
     lda #ROAD2
     sta $d023
     jsr speed_test
-    jsr palette_on
     jsr sky_out
+    jsr unpack
     lda #$bf            ; the second and third button of port 2 are read as paddles
     sta $dc00
     ldx #0
@@ -193,7 +184,6 @@ _wait .text "       WAITING FOR THE 64 MHZ...        "
 char_data .binary "../build/chars.bin"
     .cerror * - char_data != CHAR_BYTES
 sky_data .binary "../build/sky.bin"
-_map .binary "../build/map.bin"
 
 row_text
     .text " LAP 1/3   TIME 0:00.00   BEST -:--.--  "
@@ -233,52 +223,6 @@ _again:
     cmp #100
     bne _again
     rts
-
-; Our colours through the Command Interface of the Ultimate (it must be "Enabled"). Without it: the colours of the C64
-UCI_CONTROL = $df1c
-UCI_DATA    = $df1d
-
-palette_on:
-    lda UCI_DATA        ; reads $c9 when it is there
-    cmp #$c9
-    bne _no
-    lda #4              ; control target: set the palette
-    sta UCI_DATA
-    lda #$52
-    sta UCI_DATA
-    ldy #0
--   lda palette,y
-    sta UCI_DATA
-    iny
-    cpy #48
-    bne -
-    lda #1
-    sta UCI_CONTROL
-    ldx #0
-    ldy #0
-    lda #10
-    sta cnt
--   lda UCI_CONTROL
-    and #$30
-    cmp #$20
-    beq +
-    inx
-    bne -
-    iny
-    bne -
-    dec cnt
-    bne -
-_no rts
-+   lda #2
-    sta UCI_CONTROL
-    ldy #0
--   lda UCI_CONTROL
-    and #$32
-    beq _no
-    iny
-    bne -
-    rts
-    .include "../build/palette.inc"
 
 start_show:             ; I/O on, interrupts off
     lda #62             ; 63 cycles in a line, on NTSC 65
@@ -438,7 +382,7 @@ _c  lda _parts,x
     bne _c
     lda #STASH
     sta REU+1
-    cpx #6 * 7
+    cpx #8 * 7
     bne -
     ldx #79
 -   lda row_text,x
@@ -446,6 +390,13 @@ _c  lda _parts,x
     dex
     bpl -
     jmp strips
+_none:
+    ldx #39
+-   lda _no_reu,x
+    sta TEXT + 9 * 40,x
+    dex
+    bpl -
+    jmp sky_out
 _parts:                 ; from, page, how many
     .word row_text, $0900
     .byte 0
@@ -462,16 +413,15 @@ _parts:                 ; from, page, how many
     .word cold_from, $1000
     .byte 0
     .word COLD_SIZE
+    .word load_from, $1200
+    .byte 0
+    .word COLD_SIZE
+    .word record_from, $1400
+    .byte 0
+    .word COLD_SIZE
     .word scale_2, $0f00
     .byte 0
     .word 2 * LINES
-_none:
-    ldx #39
--   lda _no_reu,x
-    sta TEXT + 9 * 40,x
-    dex
-    bpl -
-    jmp sky_out
 _part:                  ; a = how many
     sta REU+7
     ldx cnt
@@ -630,4 +580,4 @@ _pointers .byte STRIP_AT[0] / 64, STRIP_AT[1] / 64, STRIP_AT[2] / 64
 _y  .byte 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50 + STRIP_LINES[0], 0, 50 + STRIP_LINES[1], 0, 50 + STRIP_LINES[2]
     .align 256
 _data .fill 256
-    .cerror * > $a000
+    .include "unpack.asm"

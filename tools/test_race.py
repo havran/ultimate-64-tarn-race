@@ -1,4 +1,4 @@
-"""python3 tools/test_race.py [--ntsc] [--drift] [--pictures folder]: a robot drives the whole race in ue2emu.
+"""python3 tools/test_race.py [--track 1] [--ntsc] [--drift] [--pictures folder]: a robot drives the whole race in ue2emu.
 Prints the times of the laps, how much of the time was spent beside the road, the slowest picture and the lines that came too late."""
 import math
 import os
@@ -6,10 +6,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import emu
-import gen
+import play
 
 label = emu.labels("race_emu")
-way = [(x * 16, y * 16) for x, y in gen.curve()]
+way = play.Way()
 drift = "--drift" in sys.argv
 folder = sys.argv[sys.argv.index("--pictures") + 1] if "--pictures" in sys.argv else None
 
@@ -24,11 +24,9 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
         n = lambda name, size=1: int.from_bytes(z[label[name] - 2:label[name] - 2 + size], "little")
         return n
 
-    u.run("race_emu")
-    u.cmd("wait 7000")
-    u.cmd("joy 2 fire 100")
+    play.start(u)
     held, lap, worst, off, count, slides, sliding, top, shots, wide = None, 0, 0, 0, 0, 0, False, 0, 0, 0
-    for step in range(4000):
+    for step in range(6000):
         n = look()
         state = n("state")
         if state == 3 or state == 0 and step > 20:
@@ -44,11 +42,11 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
             b = n("best", 3)
             print("lap %d begins, total %d:%02d.%02d, best lap %d:%02d.%02d" % (lap, n("total", 3) >> 16, n("total", 3) >> 8 & 255, n("total", 3) & 255, b >> 16, b >> 8 & 255, b & 255), flush=True)
         x, y, yaw = n("pos_x", 3) / 16384, n("pos_y", 3) / 16384, n("yaw", 2)
-        i = min(range(len(way)), key=lambda k: (way[k][0] - x) ** 2 + (way[k][1] - y) ** 2)
+        i = way.find(x, y)
         for r in range(6, 24, 6):                   # are the rivals on the road?
             rx, ry = n("pos_x", 24) >> 8 * r & 0xffffff, n("pos_x", 24) >> 8 * (r + 3) & 0xffffff
-            wide = max(wide, round(min(math.dist((rx / 16384, ry / 16384), p) for p in way)))
-        far = lambda d: way[(i + d) % len(way)]
+            wide = max(wide, round(way.far(rx / 16384, ry / 16384)))
+        far = lambda d: way.at(i + d)
         aim = lambda p: math.atan2(p[0] - x, y - p[1]) / 2 / math.pi * 65536 % 65536
         error = turn_to(yaw + 3 * turn_to(0, n("turn", 2)), aim(far(10)))
         curve = turn_to(aim(far(8)), aim(far(24)))

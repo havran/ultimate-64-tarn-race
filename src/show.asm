@@ -254,7 +254,8 @@ _last:
     jsr OVER + 6
     jmp _end
 
-    .include "../build/way.inc"
+way_x   .fill WAY_MAX   ; of the track, load.asm
+way_y   .fill WAY_MAX
     .include "touching.asm"
     .include "time.asm"
     .include "keys.asm"

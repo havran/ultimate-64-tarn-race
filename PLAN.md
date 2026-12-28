@@ -14,8 +14,10 @@
 - Dvaja hráči na rozdelenej obrazovke (nad sebou), k tomu dvaja súperi. V menu páka hore alebo dole vyberá 1 alebo 2 hráčov, fire spustí hru. RUN/STOP + RESTORE = späť do menu. Hráč 1 má joystick v porte 2, hráč 2 v porte 1.
   Každý má svoje kolá, časy, poradie, predmety a drift. PAL 25 obrázkov za sekundu, NTSC 30 (ue2emu). Dva riadky dole v každom obrázku sú čierne: oddeľujú obrázky od seba aj od textu.
 
-- Zrýchlené kreslenie (ue2emu, PAL): jeden hráč 26 -> 21 ms, dvaja hráči 36 -> 24,5 ms zo 40. Kvalita rovnaká, okraje cesty majú 12 smerov namiesto 13.
+- Zrýchlené kreslenie (ue2emu, PAL): jeden hráč 26 -> 21 ms, dvaja hráči 36 -> 24,5 ms zo 40. Kvalita rovnaká, okraje cesty majú 12 smerov namiesto 13. Vyskúšané na skutočnom Ultimate, vyzerá dobre.
+- Štyri trate, v menu páka vľavo alebo vpravo: Lagoon Loop (3,7 km), Night Crossing (4,0 km, noc, cesta sa križuje sama so sebou), The Furnace (5,0 km, púšť), The Long Thaw (5,5 km, západ slnka).
+  Každá má svoje farby a svoj rekord kola (do vypnutia). Trate sú zbalené v programe a pri štarte idú do REU.
 
 ## Ďalej
 1. Viac súperov (času je už dosť, treba miesto v pamäti).
-2. Hudba, samply cez Ultimate Audio, ďalšie trate z REU.
+2. Hudba, samply cez Ultimate Audio, ďalšie trate (v súbore je miesto asi na jednu, s trochou práce na dve).

@@ -13,7 +13,7 @@ advance:                ; is one of the next points of "who" near? Then the one 
     tay
     lda offset,x
     tax
-    lda #AHEAD_N
+    lda ahead_n
     sta cnt
 _try:
     sec
@@ -31,7 +31,7 @@ _try:
     cmp wa
     bcc _found
 _no iny
-    cpy #WAY_N
+    cpy way_n
     bne +
     ldy #0
 +   dec cnt
@@ -39,7 +39,7 @@ _no iny
     rts
 _found:
     iny
-    cpy #WAY_N
+    cpy way_n
     bne +
     ldy #0
 +   ldx who

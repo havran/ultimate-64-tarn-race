@@ -18,8 +18,11 @@ CHARS = $0800
 CHAR_BYTES = 1000
 STRIP_AT = [$0940, $09c0, $0a00]  ; three sprites, between the characters that we use: the left edge of the panorama
 STRIP_LINES = [3, 24, 35]       ; from this line of the sky on
-REU = $df00             ; bank 0: the panorama, messages (page 8), rows of text (9), modes ($0a, $0c: OVER; $0e, $0f: scale). Bank 1: left edges
+REU = $df00             ; bank 0: the panorama, messages (page 8), rows of text (9), modes ($0a, $0c: OVER; $0e, $0f: scale),
+                        ; cold ($10), load ($12), record ($14). Bank 1: left edges. Bank 2: the tracks, 32 pages each, load.asm
 OVER_SIZE = 480
+COLD_SIZE = 280         ; record.asm, load.asm, cold.asm: the 7 rows of the sky
+WAY_MAX = 48            ; points of the way
 TWO_PLAYERS = 8 * 28    ; menu: its message
 FETCH = $91
 STASH = $90
@@ -151,13 +154,22 @@ press   .byte ?         ; pressed just now
 fired   .byte ?
 use_old .byte ?
 cleared_end
-best    .fill 3
 own_end                 ; from "speed" to here: what a player has. The second one: "other"
+best    .fill 3         ; the record of the track, record.asm
 sound   .byte ?         ; 0 nothing, 1 beep, 2 high beep, 3 boost, 4 hit
 sound_t .byte ?
 split   .byte ?         ; 1: two players
 menu    .byte ?         ; 0 or TWO_PLAYERS: what is chosen, the place of the message
-stick   .byte ?         ; up and down in the last step
+stick   .byte ?         ; in the last step
+track   .byte ?         ; 0 to TRACKS - 1
+loaded  .byte ?         ; which one is in the memory, + 1
+begin   .byte ?         ; set_mode: 0 to the title, 1 to the race
+way_n   .byte ?         ; six numbers of the track, load.asm: points of the way,
+way_half .byte ?        ; half of them,
+fin_y   .byte ?         ; where one drives over the line: between these two
+fin_y2  .byte ?
+fin_x2  .byte ?         ; and left of this one,
+ahead_n .byte ?         ; among so many points is the next one (advance.asm): the others cannot be left out
 restore .byte ?         ; the key was pressed
 flip    .byte ?         ; 1: just now 0 is the second player, and 1 the first one
 ; ---- all four: 0 is the player, 1 the second one
@@ -311,7 +323,7 @@ low_end
 ramp
 type_page = ramp + $100
 type_add = ramp + $500
-    .binary "../build/types.bin"
+    .binary "../build/ramp.bin"       ; the types belong to the track: load.asm
 times_l  = type_page + 224          ; the tables of three of the four parts of the map have 224 types: 32 bytes are free at each end. ground.asm
 times_h  = type_page + 256 + 224
 times_h16 = type_page + 768 + 224
@@ -358,7 +370,6 @@ one .block
     .bend
     .cerror * > OVER + OVER_SIZE, "too long", * - OVER - OVER_SIZE
     .fill OVER + OVER_SIZE - *
-    .include "menu.asm"
 high_end
     .cerror * > $fffa || * < $f000, "too long", * - $fffa
     .here
@@ -373,8 +384,18 @@ second .block
 cold_from
     .logical TEXT
     .include "cold.asm"
-COLD_SIZE = * - TEXT
-    .cerror COLD_SIZE > 280
+    .cerror * > TEXT + COLD_SIZE, "too long", * - TEXT - COLD_SIZE
+    .here
+load_from
+    .logical TEXT
+    .include "load.asm"
+    .cerror * > TEXT + COLD_SIZE, "too long", * - TEXT - COLD_SIZE
+    .here
+record_from
+    .logical TEXT
+    .include "record.asm"
+    .cerror * > TEXT + COLD_SIZE, "too long", * - TEXT - COLD_SIZE
     .here
 scale_2 .binary "../build/scale_2.bin"
-    .cerror * > $d000
+tracks_data .binary "../build/tracks.bin"
+    .cerror * > $c000       ; not tried with more

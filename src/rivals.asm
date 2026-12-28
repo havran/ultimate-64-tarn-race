@@ -2,7 +2,6 @@
 
 NEAR_US = 20            ; a point of the way is passed so near, 4 texels
 NEAR_RIVAL = 13         ; they would cut the corners
-AHEAD_N = 6             ; so many points may be left out: enough for the jump over the lagoon
 RIVAL_TURN = $01c0
 
 offset .byte 0, 6, 12, 18, 24, 30       ; two shots, items.asm
@@ -33,7 +32,7 @@ _far:
     cpy #0
     beq _k
 _m  clc
-    adc #WAY_N
+    adc way_n
     dey
     bne _m
 _k  sta key_h,x

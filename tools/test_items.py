@@ -4,6 +4,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import emu
+import play
 
 label = emu.labels("race_emu")
 folder = os.path.abspath(sys.argv[1])
@@ -19,7 +20,7 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
         print("ok   " if ok else "WRONG", what, *more, flush=True)
 
     def way(k):
-        return u.read(label["way_x"] + k % 40)[0], u.read(label["way_y"] + k % 40)[0]
+        return u.read(label["way_x"] + k % play.POINTS)[0], u.read(label["way_y"] + k % play.POINTS)[0]
 
     def place(who, x, y):
         write("pos_x", [0, 0, x, 0, 0, y], 6 * who)
@@ -92,7 +93,7 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
     shot("sea")
     u.cmd("wait 2400")
     px, py = get("pos_x", 2)[0], get("pos_y", 2)[0]
-    near = min(max(abs(px - a), abs(py - b)) for a, b in (way(i) for i in range(40)))
+    near = min(max(abs(px - a), abs(py - b)) for a, b in (way(i) for i in range(play.POINTS)))
     check("out of the water by itself", near < 24, px, py, "near", near)
     # turned round
     yaw = (get("yaw", 1)[0] + 128) & 255

@@ -40,31 +40,38 @@ both_r rts
 both_go jmp $ffff
 other   .fill own_end - speed
 
-set_mode:               ; a = 1: two players. Everything to the start. $01 = $34 before and after. Its program comes from the REU to the place of the sky
-    sta split           ; for a moment, so just after line 251, or it takes a picture
+set_mode:               ; a = 1: two players, y = 1: a race, 0: the title. Everything to the start. $01 = $34 before and after. Its programs come from the REU
+    sta split           ; to the place of the sky for a moment, so just after line 251, or it takes a picture
+    sty begin
     sei
     lda #$35
     sta $01
+    lda #$14            ; record.asm
+    jsr _cold
+    lda #$12            ; load.asm
+    jsr _cold
+    lda #$10            ; cold.asm
+    jsr _cold
+    jsr OVER + 3        ; the sky again
+    lda #$34
+    sta $01
+    cli
+    rts
+_cold:
+    sta REU+5
     lda #<TEXT
     sta REU+2
     lda #>TEXT
     sta REU+3
     lda #0
     sta REU+4
-    lda #$10
-    sta REU+5
     lda #<COLD_SIZE
     sta REU+7
     lda #>COLD_SIZE
     sta REU+8
     lda #FETCH
     sta REU+1
-    jsr TEXT
-    jsr OVER + 3        ; the sky again
-    lda #$34
-    sta $01
-    cli
-    rts
+    jmp TEXT
 
 ROW_1 = TEXT + 8 * 40
 ROW_2 = ROW_1 + 40

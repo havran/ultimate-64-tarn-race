@@ -105,7 +105,42 @@ to_text:                ; the message
     sta REU+1
     rts
 
+choose:                 ; the menu, each step: up or down chooses between one player and two, left or right the track
+    lda joy
+    and #15
+    cmp stick
+    sta stick
+    beq _r
+    tay                 ; pressed just now, not let go
+    beq _r
+    cpy #4
+    bcs _track
+    lda menu
+    eor #TWO_PLAYERS
+    sta menu
+_r  rts
+_track:
+    lda track
+    cpy #8
+    bcc +
+    adc #1              ; right: 2 more, the carry is set
++   sbc #0              ; 1 less, the carry is clear
+    and #TRACKS - 1
+    .cerror TRACKS & (TRACKS - 1)
+    sta track
+    jmp to_title
+
 hud:
+    lda state           ; the title: cold.asm wrote the rows
+    bne _race
+    lda best+2
+    bmi +
+    ldx #best - total
+    ldy #32
+    jsr time
++   lda menu
+    jmp _message
+_race:
     ldx lap
     bne +
     inx
@@ -143,12 +178,8 @@ hud:
     dex
     bpl -
     ldx #0              ; the message
+    ldx #2
     lda state
-    bne _m
-    lda menu
-    sta message
-    rts
-_m  ldx #2
     cmp #3
     beq +
     ldx #1
@@ -169,6 +200,7 @@ _m  ldx #2
     bcc +
     ldx #7
 +   lda message_at,x
+_message:
     sta message
     rts
 message_at .byte 28 * range(8)

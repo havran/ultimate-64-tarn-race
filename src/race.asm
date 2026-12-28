@@ -20,10 +20,8 @@ EDGE = 6                ; of the world, 4 texels
 to_title:
     lda #1
     sta seed
-    lda #$ff
-    sta quad
-    sta best + 2        ; none
     lda #0
+    tay
     jmp set_mode
 
 step:
@@ -35,7 +33,6 @@ step:
     jsr both
     jsr stop
     bcc to_title
-    jsr choose
     lda state
     beq _title
     cmp #1
@@ -62,6 +59,7 @@ step:
     bne to_title
 _r  rts
 _title:
+    jsr one.choose
     lda look            ; the camera turns slowly
     clc
     adc #40
@@ -78,17 +76,8 @@ _title:
 _again:
     lda split
 _start:                 ; a = 1: two players
-    jsr set_mode
-    lda #1
-    sta state
-    lda #180
-    sta timer
-    ldx #own_end - speed - 1
--   lda speed,x         ; the same for both
-    sta other,x
-    dex
-    bpl -
-    rts
+    ldy #1
+    jmp set_mode
 _count:
     dec timer
     lda timer
@@ -635,7 +624,7 @@ laps:
     beq +
     dec lapmsg
 +   lda nxt
-    cmp #WAY_N / 2
+    cmp way_half
     bne +
     sta half
 +   lda lap             ; the first time: only the start
@@ -643,12 +632,12 @@ laps:
     lda half
     beq _r
 +   lda pos_y+2         ; over the line, to the north
-    cmp #START_LINE
+    cmp fin_y
     bcs _r
-    cmp #START_LINE - 20
+    cmp fin_y2
     bcc _r
     lda pos_x+2
-    cmp #80
+    cmp fin_x2
     bcs _r
     lda #0
     sta half

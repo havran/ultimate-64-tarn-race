@@ -56,5 +56,26 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
     check("stop + restore", 0, 0, 0)
     do("joy 2 fire 100", "wait 6000")
     check("and again", 2, 0, 0)
+    do(*reset)
+    for key, want in ("right", 1), ("right", 2), ("right", 3), ("right", 0), ("left", 3), ("left", 2):
+        do("joy 2 %s 100" % key, "wait 400")
+        with open(os.path.join(emu.ROOT, "build", "track_%d.bin" % (want + 1)), "rb") as f:
+            track = f.read()
+        same = u.read(label["way_x"], 48) == track[6144 + 112:6144 + 160] and u.read(label["type_add"], 200) == track[5120:5320]
+        bad += get("track") != want or not same
+        print("ok   " if get("track") == want and same else "WRONG", "%s: track %d" % (key, get("track") + 1), flush=True)
+        check("still the menu", 0, 0, 0)
+        shot("track_%d" % (want + 1))
+    do("joy 2 fire 100", "wait 6000")
+    check("race on it", 2, 0, 0)
+    shot("race_3")
+    u.ask("PUT", "machine:writemem?address=%04x&data=211e01" % label["best"])        # 1:30.33: the record of this track
+    do(*reset)
+    shot("record")
+    for key, want in ("right", 255), ("left", 1), ("left", 255), ("right", 1):
+        do("joy 2 %s 100" % key, "wait 400")
+        now = u.read(label["best"] + 2)[0]
+        bad += now != want
+        print("ok   " if now == want else "WRONG", "%s: record of track %d: %d" % (key, get("track") + 1, now), flush=True)
     print("late lines", get("slips"), "pictures a second", get("rate"))
 sys.exit(bad > 0)

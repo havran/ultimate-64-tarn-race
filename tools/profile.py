@@ -1,4 +1,4 @@
-"""python3 tools/profile.py make: takes copies of the memory in ue2emu (build/scene_*.bin), one and two players, at two moments.
+"""python3 tools/profile.py [--track 1] make: takes copies of the memory in ue2emu (build/scene_*.bin), one and two players, at two moments.
 python3 tools/profile.py [scene]: where the time of one picture goes: cycles of each routine in a simulator (tools/sim.c), without interrupts."""
 import bisect
 import os
@@ -8,6 +8,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import emu
+import play
 
 BUILD = os.path.join(emu.ROOT, "build")
 label = emu.labels("race_emu")
@@ -16,12 +17,7 @@ label = emu.labels("race_emu")
 def make():
     with emu.Ultimate(turbo=True, reu=True) as u:
         for two in 0, 1:
-            u.run("race_emu")
-            u.cmd("wait 5000")
-            if two:
-                u.cmd("joy 2 up 100")
-                u.cmd("wait 200")
-            u.cmd("joy 2 fire 100")
+            play.start(u, two + 1, wait=5000)
             for k, wait in enumerate((4600, 7000)):
                 u.cmd("wait %d" % wait)
                 while True:
@@ -30,8 +26,8 @@ def make():
                         break
                 rest = b"".join(u.read(a, 512) for a in range(512, 65536, 512))
                 m = bytearray(zero + rest)
-                with open(os.path.join(BUILD, "map.bin"), "rb") as f:
-                    m[0xd000:0xe000] = f.read()
+                with open(os.path.join(BUILD, "track_%d.bin" % play.TRACK), "rb") as f:
+                    m[0xd000:0xe000] = f.read(4096)
                 with open(os.path.join(BUILD, "scene_%d%s.bin" % (two + 1, "ab"[k])), "wb") as f:
                     f.write(m)
 

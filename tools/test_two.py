@@ -1,4 +1,4 @@
-"""python3 tools/test_two.py [--ntsc] [--pictures folder]: two robots drive a whole race on the split screen in ue2emu, the second one a little worse.
+"""python3 tools/test_two.py [--track 1] [--ntsc] [--pictures folder]: two robots drive a whole race on the split screen in ue2emu, the second one a little worse.
 Prints laps, places, the slowest picture and the late lines; then both go back to the menu."""
 import math
 import os
@@ -6,10 +6,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import emu
-import gen
+import play
 
 label = emu.labels("race_emu")
-way = [(x * 16, y * 16) for x, y in gen.curve()]
 folder = sys.argv[sys.argv.index("--pictures") + 1] if "--pictures" in sys.argv else None
 SIZE = label["own_end"] - label["speed"]
 
@@ -20,7 +19,7 @@ def turn_to(a, b):
 
 class Player:
     def __init__(self, u, number):
-        self.u, self.number, self.port, self.held, self.lap = u, number, 2 - number, None, 0
+        self.u, self.number, self.port, self.held, self.lap, self.way = u, number, 2 - number, None, 0, play.Way()
 
     def look(self, page, other):
         self.at = self.number ^ page[label["flip"] - 2]     # where it is now
@@ -39,8 +38,7 @@ class Player:
 
     def drive(self):
         x, y, yaw = self.place_of("pos_x"), self.place_of("pos_y"), self.own_of("yaw", 2)
-        i = min(range(len(way)), key=lambda k: (way[k][0] - x) ** 2 + (way[k][1] - y) ** 2)
-        p = way[(i + (10 if self.number == 0 else 14)) % len(way)]
+        p = self.way.at(self.way.find(x, y) + (10 if self.number == 0 else 14))
         aim = math.atan2(p[0] - x, y - p[1]) / 2 / math.pi * 65536 % 65536
         error = turn_to(yaw + 3 * turn_to(0, self.own_of("turn", 2)), aim)
         want = "right" if error > 700 else "left" if error < -700 else ""
@@ -66,14 +64,10 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
                 break
         return a, b
 
-    u.run("race_emu")
-    u.cmd("wait 7000")
-    u.cmd("joy 2 up 100")
-    u.cmd("wait 200")
-    u.cmd("joy 2 fire 100")
+    play.start(u, 2)
     both = Player(u, 0), Player(u, 1)
     worst, shots, slow, states = 0, 0, [], []
-    for step in range(4000):
+    for step in range(6000):
         page, other = read()
         for p in both:
             p.look(page, other)
