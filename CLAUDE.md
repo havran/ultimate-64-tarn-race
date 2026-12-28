@@ -28,7 +28,7 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - `python3 tools/gen.py --look` pictures of the map, panorama and hovercraft in `build/look_*.png`.
 
 ## How it works
-- Memory map: at the top of `src/main.asm`. Free: about 25 bytes behind the program (`vars_end` up to `SCENE`), 50 before `$1000` (`first_end`), 45 in page 2, 0 to 30 in the other parts: what is rare belongs into the REU (`event`). An REU with 256 KB or more is needed: bank 0 the panorama (pages 0 to 6, one for each
+- Memory map: at the top of `src/main.asm`. Free: about 25 bytes behind the program (`vars_end` up to `SCENE`), 190 before `$1000` (`first_end`), 45 in page 2, 0 to 30 in the other parts: what is rare belongs into the REU (`event`). An REU with 256 KB or more is needed: bank 0 the panorama (pages 0 to 6, one for each
   row), messages (8), rows of text (9), the two modes (`$0a`, `$0c`; steps of the lines `$0e`, `$0f`), `cold.asm` (`$10`), `load.asm` (`$12`), `record.asm` (`$14`), `enter.asm` (`$16`), `title.asm` (`$18` to `$27`), a copy of the tiles (`$28`), the events `use.asm` (`$38`), `rescue.asm` (`$3a`), `line.asm` (`$3c`), `arrive.asm` (`$3e`), `result.asm` (`$40`), `words.asm` (`$42`; what lies behind its first 280 bytes, texts, stays in the REU); bank 1 the left edge; bank 2 the tracks; bank 3 their small maps. The start waits until there is one.
 - The last two lines (`DARK`) of each view are black, a gap before the text and between the two views (the wish of the user): `c_lines` = 110 or 54 are drawn, `c_shown` = 112 or 56 shown.
   Nobody draws there: the title makes both pictures black before each race.

@@ -29,4 +29,4 @@
 
 ## Ďalej
 1. Vyskúšať na skutočnom Ultimate (bol vypnutý): zbalený súbor, úvodná obrazovka, zmena trate a farieb, osem vznášadiel, okolie, výsledky.
-2. Pohár cez štyri trate s bodmi, ukladanie rekordov, hudba. V súbore je na to asi 550 bajtov, v pamäti asi 80 (zriedkavé veci idú do REU): hudba by chcela disk alebo cartridge.
+2. Pohár cez štyri trate s bodmi, ukladanie rekordov, hudba. V súbore je na to asi 550 bajtov, v pamäti asi 200 (zriedkavé veci idú do REU): hudba by chcela disk alebo cartridge.
