@@ -8,7 +8,7 @@ import emu
 
 args = [a for a in sys.argv[1:] if a != "--ntsc"]
 label = emu.labels("race_emu")
-with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=False) as u:
+with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
     u.run("race_emu")
     for c in args[1].split(";"):
         c = c.strip()

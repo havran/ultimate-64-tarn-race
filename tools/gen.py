@@ -39,6 +39,7 @@ PADS = [(9, 27), (10, 27), (27, 8), (27, 9), (24, 35), (55, 27), (56, 27), (40, 
 RAMPS = [(27, 33), (27, 34), (55, 32), (56, 32)]     # the first two lie on the shore: a short cut over the lagoon
 LAGOONS = [(23, 18, 7, 3.8), (16.6, 34, 2, 8), (33, 35, 3.7, 2.4), (19.3, 47.5, 3.2, 2.6), (49.8, 34, 2, 5.5)]     # middle, radii in tiles
 FILLED = [(41.5, 11, 6, 5)]     # where two shores would meet: ice (middle, radius, how much)
+BOXES = .13, .45, .78           # where on the way: 3 boxes side by side; items.asm knows how many
 WAY_N = 40                     # on the way, for the rivals and for the laps; rivals.asm lets one leave out AHEAD of them
 
 
@@ -339,8 +340,8 @@ def main():
     signs = [[0xff] * 8, [0, 0, 0, 0, 0, 0x30, 0x30, 0], [0, 0x30, 0x30, 0, 0x30, 0x30, 0, 0], [2, 4, 8, 16, 32, 64, 128, 0],
              [0, 0x7e, 0x7e, 0x7e, 0x7e, 0x7e, 0x7e, 0], [0, 0, 0, 0x7c, 0, 0, 0, 0], [0x10, 0x10, 0x10, 0x10, 0x10, 0, 0x10, 0]]
     font_all = (letters + [0] * 384)[:384] + sum(signs, [])                    # 48 ... : full, ".", ":", "/", bar, "-", "!"
-    write("chars.bin", (font_all + [0] * 512)[:512] + [b for c in chars for b in c])
-    write("sky.bin", [64 + c for c in cells])
+    write("chars.bin", (font_all + [0] * 576)[:576] + [b for c in chars for b in c])
+    write("sky.bin", [72 + c for c in cells])
     pics = [craft_picture(a) for a in ANGLES]
     write("craft.bin", [pic[y][x] | pic[y][x + 1] << 4 for pic in pics for x in range(0, 64, 2) for y in range(32)])
     way = curve()
@@ -348,6 +349,15 @@ def main():
     for a, b in zip(way, way[1:] + way[:1]):
         ends.append(ends[-1] + math.dist(a, b))
     points = [way[next(i for i, e in enumerate(ends) if e >= (k + .5) * ends[-1] / WAY_N) % len(way)] for k in range(WAY_N)]
+    bad = [(x + .5, y + .5) for x, y in PADS + RAMPS] + [WAY[0]]
+    boxes = []
+    for part in BOXES:
+        k = next(i for i, e in enumerate(ends) if e >= part * ends[-1])
+        while min(math.dist(way[k], q) for q in bad) < 5:
+            k += 1
+        (ax, ay), (bx, by) = way[k], way[(k + 1) % len(way)]
+        size = math.dist((ax, ay), (bx, by))
+        boxes += [(ax - (by - ay) / size * side, ay + (bx - ax) / size * side) for side in (-1.8, 0, 1.8)]
     s = [min(65535, round(2 * EYE * 4096 / (y + HORIZON + (.5 if y >= DOUBLE else 0)))) for y in range(LINES)]
     assert max(s) < 8 * 4096
     with open(os.path.join(BUILD, "gen.inc"), "w") as f:
@@ -357,6 +367,7 @@ def main():
         f.write(lines("scale_l", [v & 255 for v in s]) + lines("scale_h", [v >> 8 for v in s]))
     with open(os.path.join(BUILD, "way.inc"), "w") as f:
         f.write(lines("way_x", [round(x * 4) for x, _ in points]) + lines("way_y", [round(y * 4) for _, y in points]))
+        f.write(lines("box_x", [round(x * 4) for x, _ in boxes]) + lines("box_y", [round(y * 4) for _, y in boxes]))
     with open(os.path.join(BUILD, "palette.inc"), "w") as f:
         f.write(lines("palette", [v for c in PALETTE for v in c]))
     print("%d tiles, %d characters in the panorama, lap %d texels" % (len(tiles), len(chars), 16 * sum(math.dist(a, b) for a, b in zip(way, way[1:] + way[:1]))))

@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import emu
 
 label = emu.labels("race_emu")
-with emu.Ultimate(turbo=True, reu=False) as u:
+with emu.Ultimate(turbo=True, reu=True) as u:
     u.run("race_emu")
     u.cmd("wait 7000")
     u.cmd("joy 2 fire 100")

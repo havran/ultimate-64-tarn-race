@@ -66,7 +66,7 @@ _v2 sta $d40b
     beq _boost
     lda _beeps,x
     sta $d40f
-    lda #$11
+    lda _waves,x
     bne _v3             ; always
 _boost:
     lda #40             ; rising
@@ -81,4 +81,5 @@ _v3 sta $d412
     lda #$34
     sta $01
     rts
-_beeps .byte 0, 14, 28
+_beeps .byte 0, 14, 28, 0, 9
+_waves .byte 0, $11, $11, 0, $81

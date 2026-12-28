@@ -10,11 +10,13 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
   lines and long pictures there mean nothing. `tools/test_sky.py` the colours of the sky.
 - `python3 tools/test_push.py` puts a rival onto us: they must push each other away.
 - `python3 tools/test_rivals.py [--ntsc]` how the rivals drive: laps, distance from the middle of the road (3 minutes).
+- `python3 tools/test_items.py [--ntsc] folder` each item, mines, shield, water, wrong way, with pictures.
 - `python3 tools/look.py folder "wait 7000; joy 2 fire 100; wait 5000; shot a; say"` pictures and speed.
 - `python3 tools/gen.py --look` pictures of the map, panorama and hovercraft in `build/look_*.png`.
 
 ## How it works
-- Memory map: at the top of `src/main.asm`. It is nearly full: about 10 to 30 bytes are free in each of the parts. No REU is needed yet.
+- Memory map: at the top of `src/main.asm`. It is nearly full: about 10 to 30 bytes are free in each of the parts. An REU is needed: bank 0 the panorama (a page for each row) and the messages (page 8),
+  bank 1 its left edge (`edge.asm`). The start waits until there is one.
 - Screen 320 x 200: 64 lines of sky are characters in multicolour, moved by `$d016`; 112 lines of ground, each pixel its own colour through `$d021`
   (`show.asm`, from MELTWATER); 3 rows of text. So the sky costs no memory for pictures and nearly no time.
 - `ground.asm`: 160 points in a line; from line 48 on two lines are the same. Before, each line is written twice too and the next one covers the second: one
@@ -30,6 +32,11 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - Driving (`race.asm`): 50 steps a second on PAL and NTSC. `yaw` = where it looks, `course` = where it moves, `look` = the camera; the grip is how fast `course`
   follows. Holding fire and steering drifts; `STAGE_1` to `STAGE_3` give a longer and longer boost.
 - Fire alone hops, after `HOP_WAIT` steps; with the stick to a side in that time it drifts at once and does not hop (the user found the hop before each drift confusing).
+- Items (`items.asm`): 1 shot, 2 mine, 3 shield, 4 boost; stick up, or the second or third button (POT X, POT Y), uses one. Shots are 4 and 5 in all tables of the
+  rivals, so they steer like them. Boxes (`BOXES` in `gen.py`) and mines are 13 "objects", whole units of 4 texels. A mine goes over by a jump. `things.asm` draws them.
+- `guide.asm`: 45 steps away from the next point: "wrong way". 100 steps in the water: back onto the way.
+- Left edge of the panorama: `$d016` moves the characters by 0 to 7 pixels, three sprites show what is missing there; their last 8 points are seen, the rest is behind
+  the border. Their blocks lie between the characters (`STRIP_AT`), their pictures for all 160 columns are made at the start.
 - Pictures of the hovercraft: 5 angles to the right, a column in the 32 bytes behind the lines of each page of the ground. `racers.asm` sorts the four by distance and
   `draw.asm` draws all with one routine: any size, turned round for the left, other colours (`tint_l`, `tint_r`; `colours`). `rows` is at `$0100`, below the stack.
 
@@ -38,11 +45,13 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - What is copied to small places (`$0200`, behind the variables) is needed by the interrupts too: copy it before `start_show`.
 - `.text` uses the encoding of the game: the line with SYS needs `.enc "none"`.
 - `.cerror` for the end of the memory must also ask for less than the start: behind `$ffff` the address begins again.
+- Writing one half of an address of the REU also puts the other half back to what was written last (seen in ue2emu): write both.
+- Tests that write state 3 see the number of our place, GO (when the time is 0) and boxes in the picture: `check.py` moves them away.
 - 64tass does not tell upper from lower case.
 
 ## Measured (ue2emu)
-With the rivals a picture takes 24.8 ms on PAL and NTSC, 25.5 at the start; there are 40 and 33 ms. 25 and 30 pictures a second; late lines in 24 s: PAL 0, NTSC 1.
-Robot with 4 drifts: best lap 26.0 s, 2nd place, about one point behind the first; without drifts 30.6 s and 4th. Rivals keep within 65 texels of the middle (the road: 49).
-Not tried: VICE, the rivals on the real machine.
-Real Ultimate 64-II (firmware 3.16, core 1.51, PAL, 28 December 2026, still without rivals): 22.8 ms, 25 pictures a second, 0 late lines (one reading during the countdown); the user
+With rivals and items a picture takes 26 ms on PAL (of 40) and about 31 ms on NTSC (of 33): there is little left on NTSC, now and then one comes too late.
+25 and 30 pictures a second, 0 late lines in 20 s. Robot with 3 drifts: best lap 26.0 s and 1st; it never uses an item.
+Not tried: VICE, items on the real machine (the rivals run there, says the user).
+Real Ultimate 64-II (firmware 3.16, core 1.51, PAL, 28 December 2026, the first version without rivals): 22.8 ms, 25 pictures a second, 0 late lines (one reading during the countdown); the user
 saw it and says that all looks right, so `SHIFT` = -47 is confirmed. NTSC not tried there.

@@ -46,7 +46,26 @@ _r1 rts
 +   txa
     ldx #3
     jsr _sign
-    lda total+2         ; the first second
+    ldx item            ; what we have
+    beq +
+    ldy _item_colours - 1,x
+    txa
+    clc
+    adc #5
+    ldx #144
+    jsr _sign
++
+    lda wrong
+    cmp #WRONG_N
+    bcc +
+    lda frames
+    and #16
+    beq +
+    lda #7              ; a big X
+    ldx #74
+    ldy #RED * 17
+    jsr _sign
++   lda total+2         ; the first second
     ora total+1
     bne _r1
     lda #4
@@ -119,3 +138,8 @@ _shapes .byte %010, %011, %010, %010, %111      ; 1; the left point is bit 0
     .byte %101, %101, %111, %100, %100
     .byte %111, %001, %101, %101, %111
     .byte %111, %101, %101, %101, %111
+    .byte %101, %000, %010, %000, %101      ; shot: a sight
+    .byte %101, %010, %111, %010, %101      ; mine
+    .byte %111, %101, %101, %101, %010      ; shield
+    .byte %010, %101, %010, %101, %000      ; boost
+_item_colours .byte RED * 17, INK * 17, AQUA * 17, ORANGE * 17

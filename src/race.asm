@@ -41,21 +41,40 @@ on_the_line:            ; everything to the start
     bpl -
     sta lap
     sta half
+    sta wrong
+    sta wet
     ldx #5
 -   sta total,x
     dex
     bpl -
+    jsr items_new
     jmp grid
 
 step:
     lda #$35
     sta $01
+    lda $d419           ; fire 2 and 3
+    eor pot_rest
+    sta wa
+    lda $d41a
+    eor pot_rest+1
+    ora wa
+    asl                 ; pressed: carry
     lda $dc00
     ldx #$34
     stx $01
     eor #$ff
     and #31
     sta joy
+    and #1              ; or up
+    bcc +
+    lda #1
++   tax
+    eor use_old
+    stx use_old
+    and use_old
+    sta use_now
+    lda joy
     and #16
     tax
     eor fired
@@ -73,6 +92,7 @@ step:
     beq _race
     jsr drive           ; 3: finish, it rolls out
     jsr rivals
+    jsr items
     lda timer
     beq +
     dec timer
@@ -127,8 +147,13 @@ _beep:
 _race:
     jsr clock
     jsr drive
-    jmp rivals
+    jsr rivals
+    jsr guide
+    jmp items
 press .byte 0
+use_now .byte 0         ; the item, pressed just now
+use_old .byte 0
+pot_rest .byte 0, 0
 hop_in .byte 0           ; steps until it hops
 held  .byte 0           ; steps since fire is pressed
 
@@ -185,6 +210,15 @@ drive:
     inc held
     bne ++
 +   sta held
++
+; ---- hit
+    lda spun
+    beq +
+    lda speed+1
+    cmp #40
+    bcc +
+    lda #40
+    sta speed+1
 +
 ; ---- what is below
     jsr below

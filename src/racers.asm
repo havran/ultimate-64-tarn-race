@@ -40,36 +40,20 @@ _part:                  ; delta + x times sine (y = 0) or cosine (1), a = $80: n
     #neg res
 +   rts
 
-divide:                 ; wa / wb -> wa
-    lda #0
-    sta res
-    sta res+1
-    ldx #16
--   asl wa
-    rol wa+1
-    rol res
-    rol res+1
-    lda res
-    cmp wb
-    tay
-    lda res+1
-    sbc wb+1
-    bcc +
-    sta res+1
-    tya
-    sbc wb
-    sta res
-    inc wa
-+   dex
-    bne -
-    rts
+THINGS = 6 + OBJECTS    ; 0 to 3 hovercraft, 4 and 5 shots, then boxes and mines
 
 racers:
-    ldx #3
+    ldx #THINGS - 1
     stx who
-_where:                 ; how far are the rivals
+_where:                 ; how far are they
     ldx who
-    lda offset,x
+    cpx #6
+    bcs _object
+    cpx #4
+    bcc +
+    lda life - 4,x
+    beq _none
++   lda offset,x
     tax
     sec
     lda pos_x+1,x
@@ -84,33 +68,62 @@ _where:                 ; how far are the rivals
     sta delta+2
     lda pos_y+2,x
     sbc view_y+1
+    jmp _turn
+_none:
+    lda #0
+    beq _far            ; always
+_object:
+    lda obj_t - 6,x
+    bne _none
+    sec
+    sbc view_x
+    sta delta
+    lda obj_x - 6,x
+    sbc view_x+1
+    sta delta+1
+    sec
+    lda #0
+    sbc view_y
+    sta delta+2
+    lda obj_y - 6,x
+    sbc view_y+1
+_turn:
     sta delta+3
+    ldx who
+    clc                 ; far away: no need to turn it
+    adc #72
+    cmp #144
+    bcs _none
+    lda delta+1
+    adc #72
+    cmp #144
+    bcs _none
     jsr turn_in
     ldx who
-    lda ahead+1
-    cmp #6              ; too near or behind the camera, too far away
-    bcc +
-    cmp #$80
-    bcc ++
-+   lda #0
-+   sta far_h,x
     lda ahead
     sta far_l,x
     lda aside
     sta side_l,x
     lda aside+1
     sta side_h,x
+    lda ahead+1
+    cmp #6              ; too near or behind the camera, too far away
+    bcc _none
+    cmp #72
+    bcs _none
+_far:
+    sta far_h,x
     dec who
-    bne _where
-    lda #<OWN_FAR
-    sta far_l
+    beq +
+    jmp _where
++
     lda #>OWN_FAR
     sta far_h
 _again:                 ; the farthest that is left
     lda #0
     sta wa
     sta wa+1
-    ldx #3
+    ldx #THINGS - 1
 -   lda wa
     cmp far_l,x
     lda wa+1
@@ -129,13 +142,24 @@ _again:                 ; the farthest that is left
 +   ldx who
     lda #0
     sta far_h,x
-    sta far_l,x
-    jsr colours
+    cpx #4
+    bcc +
+    jsr project
+    jsr thing
+    jmp _again
++   jsr colours
     lda r_yaw_h,x       ; from which side -> picture 0 to 4, and turned round or not
     cpx #0
     bne +
     lda yaw+1
-+   sec
++   sta wb
+    lda spun,x          ; it was hit: it turns 2 times
+    asl
+    asl
+    adc spun,x
+    asl
+    adc wb
+    sec
     sbc look+1
     ldy #0
     cmp #$80
@@ -181,6 +205,49 @@ _again:                 ; the farthest that is left
     jsr sparks
     jmp _again
 _rival:
+    jsr project
+    lda wb              ; the upper line
+    pha
+    jsr size
+    lda d_wide
+    lsr
+    sta wa
+    sec
+    lda d_left
+    sbc wa
+    sta d_left
+    bcs +
+    dec d_left+1
++   lda d_high          ; 7 / 8 of it is above the ground
+    lsr
+    lsr
+    lsr
+    sta wa
+    clc
+    pla
+    sbc #7              ; and the carry: the horizon is at 8
+    clc
+    adc wa
+    sec
+    sbc d_high
+    bcs +
+    lda #0
++   sta d_top
+    cmp #LINES
+    bcs _hidden
+    clc                 ; not below the picture
+    adc d_high
+    cmp #LINES
+    bcc +
+    lda #LINES - 1
+    sbc d_top
+    sta d_high
++   jsr draw
+_hidden:
+    jmp _again
+_sides .byte 0, 4, 12, 34, 84
+
+project:                ; wa = distance, who -> wb = line of the ground, d_left = its middle on the screen
     ldy #4              ; line of the ground = 4608 / distance
     jsr halve
     lda wa
@@ -223,107 +290,4 @@ _rival:
     lda res+1
     adc #0
     sta d_left+1
-    lda wb              ; the upper line
-    pha
-    jsr size
-    lda d_wide
-    lsr
-    sta wa
-    sec
-    lda d_left
-    sbc wa
-    sta d_left
-    bcs +
-    dec d_left+1
-+   lda d_high          ; 7 / 8 of it is above the ground
-    lsr
-    lsr
-    lsr
-    sta wa
-    clc
-    pla
-    sbc #7              ; and the carry: the horizon is at 8
-    clc
-    adc wa
-    sec
-    sbc d_high
-    bcs +
-    lda #0
-+   sta d_top
-    cmp #LINES
-    bcs _hidden
-    clc                 ; not below the picture
-    adc d_high
-    cmp #LINES
-    bcc +
-    lda #LINES - 1
-    sbc d_top
-    sta d_high
-+   jsr draw
-_hidden:
-    jmp _again
-_sides .byte 0, 4, 12, 34, 84
-
-size:                   ; wb = line of the ground below the horizon -> d_step, rows, d_high (- 1), d_wide
-    lda #0
-    sta wb+1
-    lda #<29491
-    sta wa
-    lda #>29491
-    sta wa+1
-    jsr divide
-    mov d_step, wa
-    lsr wa+1
-    ror wa
-    ldx #0
--   lda wa+1
-    cmp #32
-    bcs +
-    ora #2 * LINES
-    sta rows,x
-    #add16 wa, d_step
-    inx
-    bne -               ; always
-+   txa
-    asl
-    sta d_wide
-    dex
-    stx d_high
     rts
-
-colours:                ; x = who -> tint_l, tint_r. x stays
-    ldy #15
--   tya
-    sta tint_l,y
-    dey
-    bpl -
-    lda _orange,x
-    sta tint_l + ORANGE
-    lda _yellow,x
-    sta tint_l + YELLOW
-    lda _blue,x
-    sta tint_l + BLUE
-    ldy #15
--   lda tint_l,y
-    asl
-    asl
-    asl
-    asl
-    sta tint_r,y
-    dey
-    bpl -
-    rts
-_orange .byte ORANGE, RED, TEAL, VIOLET
-_yellow .byte YELLOW, ORANGE, AQUA, PINK
-_blue   .byte BLUE, INK, BLUE, INK
-
-random:                 ; -> a
-    lda seed
-    asl
-    rol seed+1
-    bcc +
-    eor #$2d
-+   sta seed
-    eor seed+1
-    rts
-

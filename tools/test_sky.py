@@ -36,7 +36,7 @@ def pixels(name, points):
 ntsc = "--ntsc" in sys.argv
 seen = collections.Counter()
 name = os.path.join(emu.ROOT, "build", "sky_test%s.png" % ntsc)
-with emu.Ultimate(ntsc=ntsc, turbo=True, reu=False) as u:
+with emu.Ultimate(ntsc=ntsc, turbo=True, reu=True) as u:
     u.run("race_emu")
     u.cmd("wait 6500")
     for i in range(60):

@@ -3,7 +3,7 @@
 ; The whole screen, 320 x 200: 64 lines of sky (characters in multicolour, moved by $d016: nearly free), 112 lines of ground, where the CPU writes
 ; the colour of each pixel to $d021 (show.asm, the technique of the Upic format of Aleksi Eeben), 3 rows of text.
 ;
-; $0400 11 rows of text, then variables   $0800 characters, then the map of the sky   $1000 program   $2000 tiles, 256 bytes each: 16 x 16; $3600 their colours and types
+; $0400 11 rows of text, then variables   $0800 characters, then sound and items   $1000 program   $2000 tiles, 256 bytes each: 16 x 16; $3600 their colours and types
 ; $0200 and behind the variables: small parts of the program
 ; $3f00 small tables ($3fff must be 0: the VIC shows it between the characters)
 ; $4000 the ground: a page for 2 pixels side by side, 0 to 111 are the lines of picture A, 112 to 223 of B, 224 to 255 a column of a picture of the
@@ -15,8 +15,12 @@ TURBO = $d031
 C64_RASTER = 115        ; of the first line of the ground
 TEXT = $0400
 CHARS = $0800
-SKY_MAP = $0bb0         ; rows 0 to 5
-SKY_MAP_6 = $0700
+CHAR_BYTES = 1000
+STRIP_AT = [$0940, $09c0, $0a00]  ; three sprites, between the characters that we use: the left edge of the panorama
+STRIP_LINES = [3, 24, 35]       ; from this line of the sky on
+REU = $df00             ; bank 0: the panorama
+FETCH = $91
+STASH = $90
 TILES = $2000
 GROUND_A = $4000
 GROUND_B = $e000
@@ -119,7 +123,7 @@ joy     .byte ?
 fired   .byte ?
 pos_x   .fill 3         ; 1/256, then 1/64 of a texel (16 bits)
 pos_y   .fill 3
-rival_pos .fill 18      ; the same of the three rivals
+rival_pos .fill 30      ; the same of the three rivals and two shots
 speed   .word ?         ; high byte: 1/64 texel in a step
 yaw     .word ?         ; where it looks, where it moves, where the camera looks. 0 = north, to the right
 course  .word ?
@@ -143,12 +147,12 @@ sound   .byte ?         ; 0 nothing, 1 beep, 2 high beep, 3 boost
 sound_t .byte ?
 place   .byte ?         ; 1 to 4
 ; ---- all four: 0 is the player
-nxt     .fill 4         ; the next point of the way
-round   .fill 4         ; how often the last one was passed
+nxt     .fill 6         ; the next point of the way
+round   .fill 6         ; how often the last one was passed
 key_l   .fill 4         ; how far they are: round * WAY_N + nxt, and the part between two points
 key_h   .fill 4
-r_yaw_l .fill 4
-r_yaw_h .fill 4
+r_yaw_l .fill 6
+r_yaw_h .fill 6
 r_speed_l .fill 4
 r_speed_h .fill 4
 ; ---- projection and drawing
@@ -166,10 +170,18 @@ d_step  .word ?         ; 1/256 points of the original for one on the screen
 d_at    .word ?
 d_first .byte ?         ; first column of the original
 d_flip  .byte ?
-far_l   .fill 4         ; how far away, 0: do not draw
-far_h   .fill 4
-side_l  .fill 4
-side_h  .fill 4
+; ---- items.asm
+items_start
+item    .fill 4         ; what each of the four has
+wait    .fill 4         ; the rivals keep it so long
+spun    .fill 4         ; steps: it was hit
+shield  .fill 4
+rush    .fill 4         ; the boost of the rivals
+life    .fill 2         ; the shots are 4 and 5 in "offset", nxt, r_yaw
+items_end
+goal    .fill 2         ; to whom, GONE: nobody
+owner   .fill 2
+mine_n  .byte ?
 zp_end
     .endv
     .cerror zp_end > $ff
@@ -178,13 +190,20 @@ zp_end
 rows    .fill 56        ; draw.asm
 tint_l  .fill 16
 tint_r  .fill 16
+far_l   .fill THINGS    ; racers.asm: how far away, high byte 0: do not draw
+far_h   .fill THINGS
+side_l  .fill THINGS
+side_h  .fill THINGS
+obj_t   .fill OBJECTS   ; items.asm
+obj_x   .fill OBJECTS   ; 4 texels
+obj_y   .fill OBJECTS
+    .cerror * > $01cc
     .endv
     .virtual $05b8
 sky_x   .byte ?         ; for the next picture
 sky_fine .byte ?
 v_end
     .endv
-    .cerror v_end > SKY_MAP_6
 
     * = $0801
     .word _next, 2026
@@ -195,6 +214,12 @@ v_end
     .byte 0
 _next .word 0
 
+    * = CHARS + CHAR_BYTES
+    .include "sound.asm"
+    .include "items.asm"
+    .include "size.asm"
+first_end
+    .cerror * > $1000, "too long", * - $1000
     * = $1000
 main:
     cli
@@ -233,13 +258,14 @@ cnt_steps .byte 0
     .include "rivals.asm"
     .include "racers.asm"
     .include "sparks.asm"
+    .include "guide.asm"
 first_of .byte 0, LINES
 second_of .byte 50, 60
 no_bad: .for i = 0, i < 8, i += 1
         .byte $18 | (C64_RASTER + i + 4) & 7
     .endfor
 low_end
-    .cwarn * > $2000, "program too long", * - $2000
+    .cerror * > $2000, "program too long", * - $2000
 
     * = TILES
     .binary "../build/tiles.bin"
@@ -263,8 +289,9 @@ craft_data
 page_2_from             ; small places for the rest of the program
     .logical $0200
     .include "draw.asm"
-    .include "sound.asm"
     .include "clock.asm"
+    .include "random.asm"
+    .include "steer.asm"
 sky_end:                ; of two interrupts in show.asm
     sta $ffff
     lda #40             ; not earlier: at 64 MHz the VIC would set it again in the same microsecond, and the next one came at once
@@ -283,14 +310,18 @@ page_5_from
     .logical v_end
     .include "block.asm"
     .include "small.asm"
+    .include "things.asm"
 page_5_end
-    .cerror * > SKY_MAP_6, "too long", * - SKY_MAP_6
+    .cerror * > TEXT + $3fd, "too long", * - TEXT - $3fd
     .here
 high_from
     .logical $f000
     .include "show.asm"
     .include "hud.asm"
     .include "below.asm"
+    .include "colours.asm"
+    .include "divide.asm"
+    .include "edge.asm"
 high_end
     .cerror * > $fffa || * < $f000, "too long", * - $fffa
     .here

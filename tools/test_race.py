@@ -18,7 +18,7 @@ def turn_to(a, b):
     return (b - a + 32768) % 65536 - 32768
 
 
-with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=False) as u:
+with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
     def look():
         z = u.read(2, 250)
         n = lambda name, size=1: int.from_bytes(z[label[name] - 2:label[name] - 2 + size], "little")

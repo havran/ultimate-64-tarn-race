@@ -23,12 +23,15 @@ def texel(u, v):
 
 
 rnd, worst = random.Random(1), 0
-with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=False) as u:
+with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
     write = lambda name, data: u.ask("PUT", "machine:writemem?address=%04x&data=%s" % (label[name], bytes(data).hex()))
     u.run("race_emu")
     u.cmd("wait 6000")
     write("total", [0, 9])                 # or GO stands in the picture
     write("state", [3])
+    u.cmd("wait 300")
+    write("obj_x", [0] * 13)                # no boxes in the picture
+    write("obj_y", [0] * 13)
     for turn in range(9):
         angle = turn * 7919 % 65536
         for name in "course", "yaw", "look", "course", "look":

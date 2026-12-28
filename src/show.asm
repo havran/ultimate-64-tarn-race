@@ -118,23 +118,37 @@ sky_2:
     lda #>top
     jmp sky_end
 
-panorama:               ; 7 rows of the sky from column sky_x on; they are not on the screen now
+panorama:               ; 7 rows of the sky from column sky_x on, from the REU; they are not on the screen now
     lda sky_fine
     sta fine
-    ldy sky_x
+    lda #<TEXT
+    sta REU+2
+    lda #>TEXT
+    sta REU+3
     ldx #0
--   .for r = 0, r < 7, r += 1
-    lda [SKY_MAP, SKY_MAP + 160, SKY_MAP + 320, SKY_MAP + 480, SKY_MAP + 640, SKY_MAP + 800, SKY_MAP_6][r],y
-    sta TEXT + r * 40,x
-    .endfor
-    iny
-    cpy #160
-    bne +
-    ldy #0
-+   inx
-    cpx #40
+-   lda sky_x
+    sta REU+4
+    stx REU+5
+    lda #40
+    sta REU+7
+    lda #FETCH
+    sta REU+1
+    inx
+    cpx #7
     bne -
-    rts
+    lda #<(TEXT + 10 * 40 + 6)    ; and the message. Writing one half of an address also puts back the other one
+    sta REU+2
+    lda #>(TEXT + 10 * 40 + 6)
+    sta REU+3
+    lda message
+    sta REU+4
+    inx
+    stx REU+5
+    lda #28
+    sta REU+7
+    lda #FETCH
+    sta REU+1
+    jmp left_edge
 
 top:                    ; two lines before the picture
     #entry

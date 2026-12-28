@@ -22,21 +22,13 @@ boot:
     lda #$34
     sta $01
     ldx #0
--   .for i = 0, i < 4, i += 1
-    lda _chars + i * 256,x
-    sta CHARS + i * 256,x
+-   .for i in 0, 256, 512, CHAR_BYTES - 256
+    lda char_data + i,x
+    sta CHARS + i,x
     .endfor
-    lda _sky + 960,x
-    sta SKY_MAP_6,x
     lda #10
     .for i = 0, i < 2, i += 1
     sta TEXT + i * 220,x
-    .endfor
-    inx
-    bne -
--   .for i = 0, i < 4, i += 1     ; behind the characters
-    lda _sky + i * 240,x
-    sta SKY_MAP + i * 240,x
     .endfor
     inx
     bne -
@@ -72,7 +64,11 @@ _t2 sta $f000,x
 -   lda page_5_from + 256,x
     sta v_end + 256,x
     inx
-    cpx #SKY_MAP_6 - v_end - 256
+    bne -
+-   lda page_5_from + 512,x
+    sta v_end + 512,x
+    inx
+    cpx #<(CHARS - v_end)
     bne -
     lda #$35
     sta $01
@@ -115,6 +111,19 @@ _t2 sta $f000,x
     sta $d023
     jsr speed_test
     jsr palette_on
+    jsr sky_out
+    lda #$bf            ; the second and third button of port 2 are read as paddles
+    sta $dc00
+    ldx #0
+    ldy #0
+-   dex
+    bne -
+    dey
+    bne -
+    lda $d419
+    sta pot_rest
+    lda $d41a
+    sta pot_rest+1
     ldx #39
     lda #10
 -   sta TEXT + 9 * 40,x
@@ -173,17 +182,16 @@ _to sta $ff00 + 2 * LINES,y
     cmp #$ff
     bne _column
     jmp main
-    .cerror * > $1000, * - $1000
+    .cerror * > TEXT + 280, * - TEXT
     .here
 _holes_end
-HOLES = SKY_MAP + 960       ; behind the map of the sky
+HOLES = TEXT            ; the rows of the sky, the next picture writes them again
 
 _wait .text "       WAITING FOR THE 64 MHZ...        "
     .cerror * - _wait != 40
-_chars .binary "../build/chars.bin"
-    .cerror * - _chars > SKY_MAP - CHARS
-    .fill 1024 - (* - _chars)
-_sky .binary "../build/sky.bin"
+char_data .binary "../build/chars.bin"
+    .cerror * - char_data != CHAR_BYTES
+sky_data .binary "../build/sky.bin"
 _map .binary "../build/map.bin"
 
 hud_start:
@@ -374,4 +382,218 @@ is_ntsc:                ; the highest raster line: 311 or 262
     lda #1
     sta ntsc
 _pal rts
+
+sky_out:                ; the panorama into the REU, 256 bytes for a row: 160 columns and the first 40 again. Waits until there is an REU
+    lda #0
+    sta REU+6
+    sta REU+8
+    sta REU+9
+    sta REU+10
+    sta cnt
+_row:
+    ldx cnt
+    stx REU+5
+    lda #0
+    sta REU+4
+    lda #160
+    jsr _part
+    lda #40             ; its place in the REU goes on
+    jsr _part
+    inc cnt
+    lda cnt
+    cmp #7
+    bne _row
+    lda #<_test         ; the last one back
+    sta REU+2
+    lda #>_test
+    sta REU+3
+    lda #0
+    sta REU+4
+    lda #160
+    sta REU+7
+    lda #FETCH
+    sta REU+1
+    ldx #159
+-   lda _test,x
+    cmp sky_data + 960,x
+    bne _none
+    dex
+    cpx #$ff
+    bne -
+    lda #<_texts
+    sta REU+2
+    lda #>_texts
+    sta REU+3
+    ldx #0
+    stx REU+4
+    ldx #8
+    stx REU+5
+    lda #8 * 28
+    sta REU+7
+    lda #STASH
+    sta REU+1
+    jmp strips
+_none:
+    ldx #39
+-   lda _no_reu,x
+    sta TEXT + 9 * 40,x
+    dex
+    bpl -
+    jmp sky_out
+_part:                  ; a = how many
+    sta REU+7
+    ldx cnt
+    lda _from_l,x
+    sta REU+2
+    lda _from_h,x
+    sta REU+3
+    lda #STASH
+    sta REU+1
+    rts
+_from_l .byte <(sky_data + 160 * range(7))
+_from_h .byte >(sky_data + 160 * range(7))
+_no_reu .text "   SWITCH ON THE REU IN THE MENU        "
+_test .fill 160
+_texts                  ; hud.asm
+    .text " TARN RACE    FIRE - START  "
+    .text "HOLD FIRE AND STEER - DRIFT "
+    .text "  FINISH!    FIRE - AGAIN   "
+    .text "          NEW LAP!          "
+    .text "           BOOST!           "
+    .text "                            "
+    .text "   STICK UP - USE IT        "
+    .text "   WRONG WAY - TURN AROUND  "
+
+; The characters move by 0 to 7 pixels to the right, so at the left edge something is missing. Three sprites show the column before the first one:
+; the last 8 of their 24 points, the others are behind the border. For each column 3 x 64 bytes in bank 1 of the REU
+strips:
+    lda #0
+    sta li              ; the column that comes first on the screen
+_column:
+    lda li
+    sec
+    sbc #1
+    bcs +
+    lda #159
++   sta group
+    ldx #0
+    txa
+-   sta _data,x
+    inx
+    bne -
+    stx cnt             ; the sprite
+_sprite:
+    ldx cnt
+    lda _firsts,x
+    sta bw              ; the line
+    lda _places,x
+    sta bh
+    lda #21
+    sta bc
+_line:
+    lda bw              ; its row * 160 + column
+    lsr
+    lsr
+    lsr
+    tax
+    clc
+    lda _rows_l,x
+    adc group
+    sta ptr
+    lda _rows_h,x
+    adc #0
+    sta ptr+1
+    ldy #0
+    lda (ptr),y
+    sta ptr
+    sty ptr+1           ; the character * 8 + line
+    .for i = 0, i < 3, i += 1
+    asl ptr
+    rol ptr+1
+    .endfor
+    clc
+    lda ptr
+    adc #<char_data
+    sta ptr
+    lda ptr+1
+    adc #>char_data
+    sta ptr+1
+    lda bw
+    and #7
+    tay
+    lda (ptr),y         ; colours 2 and 3 change places: 3 is the one that differs from sprite to sprite
+    lsr
+    and #$55
+    eor (ptr),y
+    ldx bh
+    sta _data,x
+    inx
+    inx
+    inx
+    stx bh
+    inc bw
+    dec bc
+    bne _line
+    inc cnt
+    lda cnt
+    cmp #3
+    bne _sprite
+    lda #<_data
+    sta REU+2
+    lda #>_data
+    sta REU+3
+    lda #0
+    sta REU+4
+    sta REU+7
+    lda li
+    sta REU+5
+    lda #1
+    sta REU+6
+    sta REU+8
+    lda #STASH
+    sta REU+1
+    inc li
+    lda li
+    cmp #160
+    beq +
+    jmp _column
++
+    lda #0
+    sta REU+8
+    ldx #15
+-   lda _y,x
+    sta $d000,x
+    dex
+    bpl -
+    ldx #2
+-   lda _pointers,x
+    sta TEXT + $3fd,x
+    dex
+    bpl -
+    lda #$e0
+    sta $d01c
+    sta $d015
+    lda #0
+    sta $d010
+    sta $d017
+    sta $d01b
+    sta $d01d
+    lda #WHITE
+    sta $d025
+    lda #ROAD2
+    sta $d026
+    lda #YELLOW
+    sta $d027 + 5
+    lda #VIOLET
+    sta $d027 + 6
+    sta $d027 + 7
+    rts
+_firsts .byte STRIP_LINES
+_places .byte 2, 66, 130
+_rows_l .byte <(sky_data + 160 * range(7))
+_rows_h .byte >(sky_data + 160 * range(7))
+_pointers .byte STRIP_AT[0] / 64, STRIP_AT[1] / 64, STRIP_AT[2] / 64
+_y  .byte 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50 + STRIP_LINES[0], 0, 50 + STRIP_LINES[1], 0, 50 + STRIP_LINES[2]
+    .align 256
+_data .fill 256
     .cerror * > $a000

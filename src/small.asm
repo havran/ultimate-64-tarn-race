@@ -10,20 +10,6 @@ boost_on:               ; a: at least so many steps
     sta sound_t
 +   rts
 
-stage:                  ; -> x: 0 to 3
-    ldx #0
-    lda charge
-    cmp #STAGE_1
-    bcc +
-    inx
-    cmp #STAGE_2
-    bcc +
-    inx
-    cmp #STAGE_3
-    bcc +
-    inx
-+   rts
-
 direction:              ; ang -> sn, cs, sn_s, cs_s
     lda ang
     asl
@@ -56,4 +42,3 @@ _odd:
     lda sin_q,x
     sta cs
     rts
-

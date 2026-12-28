@@ -58,24 +58,18 @@ hud:
     lda boost
     bne +
     inx
-+   lda _at,x
-    tax
-    ldy #0
--   lda _texts,x
-    sta ROW_3 + 6,y
+    lda item
+    beq +
     inx
-    iny
-    cpy #28
-    bne -
++   lda wrong
+    cmp #WRONG_N
+    bcc +
+    ldx #7
++   lda message_at,x
+    sta message
     rts
-_at .byte 0, 28, 56, 84, 112, 140
-_texts
-    .text " TARN RACE    FIRE - START  "
-    .text "HOLD FIRE AND STEER - DRIFT "
-    .text "  FINISH!    FIRE - AGAIN   "
-    .text "          NEW LAP!          "
-    .text "           BOOST!           "
-    .text "                            "
+message_at .byte 28 * range(8)
+message .byte 0
 
 time:                   ; total + x, to column y of row 1
     lda total+2,x

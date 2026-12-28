@@ -9,7 +9,7 @@ import gen
 
 label = emu.labels("race_emu")
 way = gen.curve()
-with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=False) as u:
+with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
     u.run("race_emu")
     u.cmd("wait 7000")
     u.cmd("joy 2 fire 100")

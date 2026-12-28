@@ -7,10 +7,12 @@
 
 - Traja súperi (červený rýchly na rovinkách, tyrkysový, fialový rád naráža), poradie 1 až 4, strkanie sa, vedúci trochu spomalí a posledný zrýchli.
 - Drift: fire so smerom do strany začne drift hneď, bez výskoku; fire bez smeru je výskok.
-
-- Jazda bez súperov vyskúšaná na skutočnom Ultimate (PAL, 28. 12. 2026): obraz sedí, 25 obrázkov za sekundu.
+- Predmety z boxov: strela, mína, štít, zrýchlenie. Použitie: páka hore alebo druhé tlačidlo. Súperi ich používajú tiež.
+- Upozornenie na zlý smer; po 2 sekundách vo vode návrat na trať; ľavý okraj hôr už nebliká.
+- Hra teraz potrebuje zapnuté REU.
+- Súperi vyskúšaní na skutočnom Ultimate (PAL, 28. 12. 2026), predmety ešte nie.
 
 ## Ďalej
-1. Predmety (streľba, míny, štít), potom druhý hráč na rozdelenej obrazovke.
+1. Druhý hráč na rozdelenej obrazovke, alebo viac súperov.
 2. Hudba, samply cez Ultimate Audio, ďalšie trate z REU.
-- Drobnosť: ľavý okraj oblohy má pri otáčaní do 7 bodov bez hôr.
+3. NTSC: obrázok sa stíha len tesne (asi 31 z 33 ms), zrýchliť kreslenie.
