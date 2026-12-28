@@ -1,0 +1,263 @@
+; TARN RACE: a hovercraft race on a flat, turning track. For the Ultimate 64 at 64 MHz. Memory map and main loop.
+;
+; The whole screen, 320 x 200: 64 lines of sky (characters in multicolour, moved by $d016: nearly free), 112 lines of ground, where the CPU writes
+; the colour of each pixel to $d021 (show.asm, the technique of the Upic format of Aleksi Eeben), 3 rows of text.
+;
+; $0400 11 rows of text, then variables   $0800 characters, then the map of the sky   $1000 program   $2000 tiles, 256 bytes each: 16 x 16; $3600 their colours and types
+; $0200 and behind the variables: small parts of the program
+; $3f00 small tables ($3fff must be 0: the VIC shows it between the characters)
+; $4000 the ground: a page for 2 pixels side by side, 0 to 111 are the lines of picture A, 112 to 223 of B, 224 to 255 a column of a picture of the
+; hovercraft. 144 pages to $cfff, 16 from $e000 on   $d000 the map, 64 x 64 tiles, under the I/O: $01 = $34 while we calculate   $f000 show, tables
+
+COLUMNS = 160
+FAST = $8f
+TURBO = $d031
+C64_RASTER = 115        ; of the first line of the ground
+TEXT = $0400
+CHARS = $0800
+SKY_MAP = $0bb0         ; rows 0 to 5
+SKY_MAP_6 = $0700
+TILES = $2000
+GROUND_A = $4000
+GROUND_B = $e000
+MAP = $d000
+PER_PIC = 2             ; frames for a picture
+    .weak
+SHIFT = -47             ; cycles, 63 for 8 pixels to the right. In ue2emu 0.8.2: 140 (measured). For the real machine 187 less, the difference that was
+                        ; measured with MELTWATER on an Ultimate 64-II, core 1.50; it looks right there with core 1.51 too
+    .endweak
+BLACK = 0               ; the numbers of our colours, tools/gen.py
+WHITE = 1
+RED = 2
+AQUA = 3
+VIOLET = 4
+TEAL = 5
+BLUE = 6
+YELLOW = 7
+ORANGE = 8
+INK = 9
+PINK = 10
+ICE = 13
+SKY = 15
+ROAD2 = 12
+
+    .include "macros.asm"
+    .cpu "6502i"        ; LAX is needed to be fast enough
+    .include "../build/gen.inc"
+    .enc "race"
+    .cdef "09", 0
+    .cdef "  ", 10
+    .cdef "AZ", 11
+    .cdef "##", 48
+    .cdef "..", 49
+    .cdef "::", 50
+    .cdef "//", 51
+    .cdef "==", 52
+    .cdef "--", 53
+    .cdef "!!", 54
+
+page_of .function c     ; the page of a column
+    .endf (c < 144 ? $40 + c : $e0 + c - 144)
+
+    .virtual 2
+line_a  .byte ?         ; of the interrupts
+line_x  .byte ?
+line_y  .byte ?
+line_1  .byte ?
+row     .byte ?
+row_end .byte ?
+target  .byte ?
+steps   .byte ?
+period  .byte ?
+shown   .byte ?         ; 0 or 1: the picture on the screen
+pending .byte ?         ; the other one is ready
+due     .byte ?
+ticks   .byte ?
+skip    .byte ?
+frames  .byte ?
+pics    .byte ?
+rate    .byte ?
+ntsc    .byte ?
+slips   .byte ?
+buf_or  .byte ?         ; 0 or LINES: the picture we draw
+ul      .byte ?         ; place in the tile, 1/16 texel
+vl      .byte ?
+mp      .word ?         ; in the map
+tp      .word ?         ; the tile
+add     .byte ?
+pages   .word ?         ; tables of the types in this part of the map: tile, "add"
+adds    .word ?
+pu      .fill 16        ; steps of 16 points side by side
+pv      .fill 16
+du      .word ?
+dv      .word ?
+wa      .word ?
+wb      .word ?
+res     .word ?         ; mul
+fac     .byte ?
+arg     .word ?
+sn      .byte ?         ; sine and cosine without sign, 256 = 1
+cs      .byte ?
+sn_s    .byte ?         ; $80: negative
+cs_s    .byte ?
+ang     .word ?
+li      .byte ?
+group   .byte ?
+acc     .byte ?
+view_x  .word ?
+view_y  .word ?
+quad    .byte ?         ; for which directions "where" is made
+ptr     .word ?
+cnt     .byte ?
+bw      .byte ?
+bh      .byte ?
+bc      .byte ?
+seed    .word ?
+took    .fill 3
+; ---- the race
+joy     .byte ?
+fired   .byte ?
+pos_x   .fill 3         ; 1/256, then 1/64 of a texel (16 bits)
+pos_y   .fill 3
+speed   .word ?         ; high byte: 1/64 texel in a step
+yaw     .word ?         ; where it looks, where it moves, where the camera looks. 0 = north, to the right
+course  .word ?
+look    .word ?
+turn    .word ?
+lift    .word ?         ; lines above the ground
+lift_v  .word ?
+boost   .byte ?
+drift   .byte ?         ; 0, 1 right, $ff left
+charge  .byte ?
+surface .byte ?         ; 0 road, 1 snow, 2 water
+state   .byte ?         ; 0 title, 1 countdown, 2 race, 3 finish
+timer   .byte ?
+next    .byte ?         ; the next point of the way
+lap     .byte ?
+total   .fill 3         ; 1/100, seconds, minutes
+laptime .fill 3
+best    .fill 3
+lapmsg  .byte ?
+sound   .byte ?         ; 0 nothing, 1 beep, 2 high beep, 3 boost
+sound_t .byte ?
+dir     .byte ?
+zp_end
+    .endv
+    .cerror zp_end > $ff
+
+    .virtual $05b8
+sky_x   .byte ?         ; for the next picture
+sky_fine .byte ?
+v_end
+    .endv
+    .cerror v_end > SKY_MAP_6
+
+    * = $0801
+    .word _next, 2026
+    .byte $9e
+    .enc "none"
+    .text format("%d", boot)
+    .enc "race"
+    .byte 0
+_next .word 0
+
+    * = $1000
+main:
+    cli
+main_loop:
+-   lda pending
+    bne -
+    jsr clock_start
+    jsr steps_to_go
+    sta cnt_steps
+-   lda cnt_steps
+    beq +
+    dec cnt_steps
+    jsr step
+    jmp -
++   lda shown
+    beq +
+    lda #0
+    beq _a
++   lda #LINES
+_a  sta buf_or
+    jsr view
+    jsr ground
+    jsr big_text
+    jsr shadow
+    jsr craft
+    jsr sparks
+    jsr hud
+    jsr noises
+    jsr clock_stop
+    inc pics
+    lda #1
+    sta pending
+    bne main_loop
+cnt_steps .byte 0
+
+    .include "ground.asm"
+    .include "race.asm"
+    .include "sparks.asm"
+first_of .byte 0, LINES
+second_of .byte 50, 60
+no_bad: .for i = 0, i < 8, i += 1
+        .byte $18 | (C64_RASTER + i + 4) & 7
+    .endfor
+low_end
+    .cerror * > $2000, "program too long", * - $2000
+
+    * = TILES
+    .binary "../build/tiles.bin"
+    .cerror * > $3600
+    * = $3600
+ramp
+type_page = ramp + $100
+type_add = ramp + $500
+    .binary "../build/types.bin"
+    * = $3f00
+kind    .byte 0, 0, 0, 2, 0, 2, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0      ; of a colour: road, snow, water
+    .include "../build/scale.inc"
+    .cerror * > $3fff
+    * = $3fff
+    .byte 0
+
+    * = $4000           ; from here on: only until the race starts
+craft_data
+    .binary "../build/craft.bin"
+    .include "boot.asm"
+page_2_from             ; small places for the rest of the program
+    .logical $0200
+    .include "craft.asm"
+    .include "sound.asm"
+    .include "clock.asm"
+sky_end:                ; of two interrupts in show.asm
+    sta $ffff
+    lda #40             ; not earlier: at 64 MHz the VIC would set it again in the same microsecond, and the next one came at once
+-   sbc #1
+    bcs -
+    lda #1
+    sta $d019
+    pla
+    sta $01
+    pla
+    rti
+page_2_end
+    .cerror * > $0400, "too long", * - $0400
+    .here
+page_5_from
+    .logical v_end
+    .include "block.asm"
+    .include "small.asm"
+page_5_end
+    .cerror * > SKY_MAP_6, "too long", * - SKY_MAP_6
+    .here
+high_from
+    .logical $f000
+    .include "show.asm"
+    .include "hud.asm"
+    .include "below.asm"
+high_end
+    .cerror * > $fffa || * < $f000, "too long", * - $fffa
+    .here
+    .cerror * > $d000
