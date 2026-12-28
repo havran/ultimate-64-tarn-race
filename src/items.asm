@@ -8,26 +8,6 @@ SHOT_LIFE = 200         ; steps
 GONE = $ff              ; obj_t: 0 = it is there, else a box comes back after so many steps
 SPIN = 50
 
-items_new:
-    lda #0
-    ldx #items_end - items_start - 1
--   sta items_start,x
-    dex
-    bpl -
-    ldx #OBJECTS - 1
--   lda #GONE
-    cpx #BOXES
-    bcs +
-    lda box_x,x
-    sta obj_x,x
-    lda box_y,x
-    sta obj_y,x
-    lda #0
-+   sta obj_t,x
-    dex
-    bpl -
-    rts
-
 items:                  ; a step
     ldx #3
 -   lda shield,x
@@ -41,27 +21,29 @@ items:                  ; a step
     dec rush,x
 +   dex
     bpl -
-; ---- we
-    lda state
-    cmp #2
-    bne _rivals
-    lda use_now
-    beq _rivals
-    ldx #0
-    jsr use
-_rivals:
     lda #3
     sta who
--   ldx who
+_one:
+    ldx who
     lda item,x
-    beq +
+    beq _none
+    cpx split
+    beq _we
+    bcc _we
     dec wait,x
-    bne +
+    bne _none
     jsr use
     ldx who             ; no place for a shot: later
     inc wait,x
-+   dec who
-    bne -
+_none:
+    dec who
+    bpl _one
+    bmi _boxes          ; always
+_we lda using,x
+    beq _none
+    jsr use
+    jmp _none
+_boxes:
 ; ---- the boxes and mines
     ldx #OBJECTS - 1
 _object:
@@ -100,17 +82,16 @@ _there:
     and #127
     adc #30
     sta wait,y
-    cpy #0
-    bne +
+    cpy split
+    beq _ours
+    bcs +
+_ours:
     lda #2
     jsr sound_on
     bne +               ; always
 _mine:
-    cpy #0
-    bne _bang
-    lda lift+1          ; we jump over it
+    lda above,y          ; it jumps over it
     bne +
-_bang:
     lda #GONE
     sta obj_t,x
     tya
@@ -152,14 +133,7 @@ hit:                    ; x = who. y stays
     lda #40
     sta r_speed_h,x
     lda #4
-    jsr sound_on
-    txa
-    bne _r
-    sta drift
-    sta charge
-    sta boost
-    lda #40
-    sta speed+1
+    jmp sound_on
 _r  rts
 
 use:                    ; x = who
@@ -176,11 +150,7 @@ use:                    ; x = who
     dey
     beq _shield
     lda #80             ; the boost
-    cpx #0
-    beq +
     sta rush,x
-    rts
-+   jsr boost_on
 _r  rts
 _shield:
     lda #250
@@ -191,10 +161,7 @@ _mine:
     tya
     sta item,x
     lda r_yaw_h,x
-    cpx #0
-    bne +
-    lda yaw+1
-+   sta ang+1
+    sta ang+1
     ldy offset,x
     sty off
     jsr direction
@@ -252,10 +219,7 @@ _shot:
     lda r_yaw_l,x
     sta r_yaw_l,y
     lda r_yaw_h,x
-    cpx #0
-    bne +
-    lda yaw+1
-+   sta r_yaw_h,y
+    sta r_yaw_h,y
     lda #GONE           ; the nearest one in front
     sta goal - 4,y
     sta wa+1
@@ -325,25 +289,20 @@ _one:
     sbc nxt,x
     cmp #3
     bcs _steer
-    cpy #0              ; we are warned
-    bne +
+    cpy split           ; we are warned
+    beq _warn
+    bcs +
+_warn:
     lda life - 4,x
     and #7
     bne +
     lda #1
-    jsr sound_on
+    sta sound
     lda #4
     sta sound_t
 +   lda offset,y
     tay
-    lda pos_x+1,y
-    sta wa
-    lda pos_x+2,y
-    sta wa+1
-    lda pos_y+1,y
-    sta wb
-    lda pos_y+2,y
-    sta wb+1
+    jsr aim_at
 _steer:
     jsr steer_to
     lda #0
@@ -384,3 +343,17 @@ _next:
     bcc +
     jmp _one
 +   rts
+
+aim_at:                 ; the place y behind pos_x -> wa, wb. x stays
+    lda pos_x+1,y
+    sta wa
+    lda pos_x+2,y
+    sta wa+1
+    lda pos_y+1,y
+    sta wb
+    lda pos_y+2,y
+    sta wb+1
+    rts
+goal    .fill 2         ; of the shots: to whom, GONE: nobody
+owner   .fill 2
+mine_n  .byte 0

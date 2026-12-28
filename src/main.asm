@@ -18,14 +18,18 @@ CHARS = $0800
 CHAR_BYTES = 1000
 STRIP_AT = [$0940, $09c0, $0a00]  ; three sprites, between the characters that we use: the left edge of the panorama
 STRIP_LINES = [3, 24, 35]       ; from this line of the sky on
-REU = $df00             ; bank 0: the panorama
+REU = $df00             ; bank 0: the panorama, messages (page 8), rows of text (9), modes ($0a, $0c: OVER; $0e, $0f: scale). Bank 1: left edges
+OVER_SIZE = 480
+TWO_PLAYERS = 8 * 28    ; menu: its message
 FETCH = $91
 STASH = $90
-TILES = $2000
+TILES = $2200
 GROUND_A = $4000
 GROUND_B = $e000
 MAP = $d000
 PER_PIC = 2             ; frames for a picture
+LINES_2 = LINES / 2       ; lines for each of two players
+SCALE = $3f10           ; how big a step is on each line: another table with two players
     .weak
 SHIFT = -47             ; cycles, 63 for 8 pixels to the right. In ue2emu 0.8.2: 140 (measured). For the real machine 187 less, the difference that was
                         ; measured with MELTWATER on an Ultimate 64-II, core 1.50; it looks right there with core 1.51 too
@@ -77,9 +81,7 @@ shown   .byte ?         ; 0 or 1: the picture on the screen
 pending .byte ?         ; the other one is ready
 due     .byte ?
 ticks   .byte ?
-skip    .byte ?
 frames  .byte ?
-pics    .byte ?
 rate    .byte ?
 ntsc    .byte ?
 slips   .byte ?
@@ -117,10 +119,7 @@ bw      .byte ?
 bh      .byte ?
 bc      .byte ?
 seed    .word ?
-took    .fill 3
 ; ---- the race
-joy     .byte ?
-fired   .byte ?
 pos_x   .fill 3         ; 1/256, then 1/64 of a texel (16 bits)
 pos_y   .fill 3
 rival_pos .fill 30      ; the same of the three rivals and two shots
@@ -137,16 +136,31 @@ charge  .byte ?
 surface .byte ?         ; 0 road, 1 snow, 2 water
 state   .byte ?         ; 0 title, 1 countdown, 2 race, 3 finish
 timer   .byte ?
+joy     .byte ?
 lap     .byte ?
 half    .byte ?         ; half of the lap is done
 total   .fill 3         ; 1/100, seconds, minutes
 laptime .fill 3
-best    .fill 3
 lapmsg  .byte ?
-sound   .byte ?         ; 0 nothing, 1 beep, 2 high beep, 3 boost
-sound_t .byte ?
 place   .byte ?         ; 1 to 4
-; ---- all four: 0 is the player
+wrong   .byte ?         ; steps in the wrong direction, in the water
+wet     .byte ?
+hop_in  .byte ?         ; steps until it hops
+held    .byte ?         ; steps since fire is pressed
+press   .byte ?         ; pressed just now
+fired   .byte ?
+use_old .byte ?
+cleared_end
+best    .fill 3
+own_end                 ; from "speed" to here: what a player has. The second one: "other"
+sound   .byte ?         ; 0 nothing, 1 beep, 2 high beep, 3 boost, 4 hit
+sound_t .byte ?
+split   .byte ?         ; 1: two players
+menu    .byte ?         ; 0 or TWO_PLAYERS: what is chosen, the place of the message
+stick   .byte ?         ; up and down in the last step
+restore .byte ?         ; the key was pressed
+flip    .byte ?         ; 1: just now 0 is the second player, and 1 the first one
+; ---- all four: 0 is the player, 1 the second one
 nxt     .fill 6         ; the next point of the way
 round   .fill 6         ; how often the last one was passed
 key_l   .fill 4         ; how far they are: round * WAY_N + nxt, and the part between two points
@@ -176,15 +190,14 @@ item    .fill 4         ; what each of the four has
 wait    .fill 4         ; the rivals keep it so long
 spun    .fill 4         ; steps: it was hit
 shield  .fill 4
-rush    .fill 4         ; the boost of the rivals
+rush    .fill 4         ; boost
+above   .fill 4         ; above the ground
+using   .fill 2         ; the players: wants to use the item
 life    .fill 2         ; the shots are 4 and 5 in "offset", nxt, r_yaw
 items_end
-goal    .fill 2         ; to whom, GONE: nobody
-owner   .fill 2
-mine_n  .byte ?
 zp_end
     .endv
-    .cerror zp_end > $ff
+    .cerror zp_end > $100
 
     .virtual $0100         ; below the stack
 rows    .fill 56        ; draw.asm
@@ -199,11 +212,7 @@ obj_x   .fill OBJECTS   ; 4 texels
 obj_y   .fill OBJECTS
     .cerror * > $01cc
     .endv
-    .virtual $05b8
-sky_x   .byte ?         ; for the next picture
-sky_fine .byte ?
-v_end
-    .endv
+v_end = $05b8           ; behind the screen
 
     * = $0801
     .word _next, 2026
@@ -218,6 +227,9 @@ _next .word 0
     .include "sound.asm"
     .include "items.asm"
     .include "size.asm"
+    .include "stage.asm"
+first_of .byte 0, LINES
+second_of .byte 50, 60
 first_end
     .cerror * > $1000, "too long", * - $1000
     * = $1000
@@ -235,22 +247,33 @@ main_loop:
     jsr step
     jmp -
 +   lda shown
+    eor #1
     beq +
-    lda #0
-    beq _a
-+   lda #LINES
-_a  sta buf_or
-    jsr view
-    jsr ground
-    jsr big_text
-    jsr racers
-    jsr hud
+    lda #LINES
++   sta buf_or
+    jsr one_view
+    lda split
+    beq +
+    jsr swap
+    lda buf_or
+    clc
+    adc #LINES_2
+    sta buf_or
+    jsr one_view
+    jsr swap
++
     jsr noises
     jsr clock_stop
     inc pics
     lda #1
     sta pending
     bne main_loop
+one_view:
+    jsr view
+    jsr ground
+    jsr big_text
+    jsr racers
+    jmp OVER + 9        ; hud
 cnt_steps .byte 0
 
     .include "ground.asm"
@@ -259,13 +282,15 @@ cnt_steps .byte 0
     .include "racers.asm"
     .include "sparks.asm"
     .include "guide.asm"
-first_of .byte 0, LINES
-second_of .byte 50, 60
+    .include "two.asm"
+    .include "below.asm"
+    .include "colours.asm"
+    .include "divide.asm"
 no_bad: .for i = 0, i < 8, i += 1
         .byte $18 | (C64_RASTER + i + 4) & 7
     .endfor
 low_end
-    .cerror * > $2000, "program too long", * - $2000
+    .cerror * > TILES, "program too long", * - TILES
 
     * = TILES
     .binary "../build/tiles.bin"
@@ -277,6 +302,7 @@ type_add = ramp + $500
     .binary "../build/types.bin"
     * = $3f00
 kind    .byte 0, 0, 0, 2, 0, 2, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0      ; of a colour: road, snow, water
+    .cerror * != SCALE
     .include "../build/scale.inc"
     .cerror * > $3fff
     * = $3fff
@@ -317,12 +343,29 @@ page_5_end
 high_from
     .logical $f000
     .include "show.asm"
-    .include "hud.asm"
-    .include "below.asm"
-    .include "colours.asm"
-    .include "divide.asm"
-    .include "edge.asm"
+OVER                    ; what is different with two players; mode.asm loads it from the REU
+one .block
+    .include "one.asm"
+    .bend
+    .cerror * > OVER + OVER_SIZE, "too long", * - OVER - OVER_SIZE
+    .fill OVER + OVER_SIZE - *
+    .include "menu.asm"
 high_end
     .cerror * > $fffa || * < $f000, "too long", * - $fffa
     .here
+second_from
+    .logical OVER
+second .block
+    .include "second.asm"
+    .bend
+    .cerror * > OVER + OVER_SIZE, "too long", * - OVER - OVER_SIZE
+    .here
+    .fill second_from + OVER_SIZE - *
+cold_from
+    .logical TEXT
+    .include "cold.asm"
+COLD_SIZE = * - TEXT
+    .cerror COLD_SIZE > 280
+    .here
+scale_2 .binary "../build/scale_2.bin"
     .cerror * > $d000

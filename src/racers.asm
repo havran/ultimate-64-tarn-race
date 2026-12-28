@@ -117,7 +117,7 @@ _far:
     beq +
     jmp _where
 +
-    lda #>OWN_FAR
+    lda one.c_camera
     sta far_h
 _again:                 ; the farthest that is left
     lda #0
@@ -149,10 +149,7 @@ _again:                 ; the farthest that is left
     jmp _again
 +   jsr colours
     lda r_yaw_h,x       ; from which side -> picture 0 to 4, and turned round or not
-    cpx #0
-    bne +
-    lda yaw+1
-+   sta wb
+    sta wb
     lda spun,x          ; it was hit: it turns 2 times
     asl
     asl
@@ -182,15 +179,15 @@ _again:                 ; the farthest that is left
     lda who
     bne _rival
     jsr shadow
-    lda #115
+    lda one.c_own
     sta wb
     jsr size
-    lda #128
+    lda one.c_left
     sta d_left
     lda #0
     sta d_left+1
     sec
-    lda #CRAFT_LINE
+    lda one.c_craft
     sbc lift+1
     bcs +
     lda #0
@@ -223,9 +220,9 @@ _rival:
     lsr
     lsr
     sta wa
-    clc
     pla
-    sbc #7              ; and the carry: the horizon is at 8
+    sec
+    sbc one.c_horizon
     clc
     adc wa
     sec
@@ -233,13 +230,14 @@ _rival:
     bcs +
     lda #0
 +   sta d_top
-    cmp #LINES
+    cmp one.c_lines
     bcs _hidden
     clc                 ; not below the picture
     adc d_high
-    cmp #LINES
+    cmp one.c_lines
     bcc +
-    lda #LINES - 1
+    lda one.c_lines
+    clc
     sbc d_top
     sta d_high
 +   jsr draw
@@ -248,20 +246,20 @@ _hidden:
 _sides .byte 0, 4, 12, 34, 84
 
 project:                ; wa = distance, who -> wb = line of the ground, d_left = its middle on the screen
-    ldy #4              ; line of the ground = 4608 / distance
+    ldy #4              ; line of the ground = height * 192 / distance
     jsr halve
     lda wa
     sta wb
     lda wa+1
     sta wb+1
-    lda #>18432
+    lda one.c_eye
     sta wa+1
-    lda #<18432
+    lda #0
     sta wa
     jsr divide
     lda wa
     sta wb
-    ldx who             ; the middle: 160 + aside * line / 1536
+    ldx who             ; the middle: 160 + aside * line / (64 * height)
     lda side_l,x
     sta arg
     lda side_h,x
@@ -273,7 +271,7 @@ project:                ; wa = distance, who -> wb = line of the ground, d_left 
     sta fac
     jsr mul
     mov arg, res
-    lda #171
+    lda one.c_mid
     sta fac
     jsr mul
     lsr res+1

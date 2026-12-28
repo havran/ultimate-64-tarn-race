@@ -3,9 +3,9 @@
 size:                   ; wb = line of the ground below the horizon -> d_step, rows, d_high (- 1), d_wide
     lda #0
     sta wb+1
-    lda #<29491
+    lda one.c_size
     sta wa
-    lda #>29491
+    lda one.c_size+1
     sta wa+1
     jsr divide
     mov d_step, wa

@@ -1,0 +1,125 @@
+; Comes from the REU to TEXT, see set_mode
+
+    lda split
+    asl
+    adc #>$0a00         ; the program
+    ldx #<OVER
+    ldy #>OVER
+    jsr _to
+    lda #<OVER_SIZE
+    sta REU+7
+    lda #>OVER_SIZE
+    sta REU+8
+    lda #FETCH
+    sta REU+1
+    lda split           ; the steps of the lines
+    clc
+    adc #>$0e00
+    ldx #<SCALE
+    ldy #>SCALE
+    jsr _to
+    ldx #2 * LINES
+    stx REU+7
+    ldx #0
+    stx REU+8
+    lda #FETCH
+    sta REU+1
+    lda split           ; two rows of text
+    asl
+    asl
+    asl
+    asl
+    asl
+    asl
+    asl
+    pha
+    lda #>$0900
+    ldx #<ROW_1
+    ldy #>ROW_1
+    jsr _to
+    pla
+    sta REU+4
+    ldx #80
+    stx REU+7
+    lda #FETCH
+    sta REU+1
+    ldx #39             ; the first rows have planets, but not with two players
+-   lda #10
+    sta TEXT + 280,x
+    lda #8 + YELLOW
+    ldy split
+    beq +
+    lda #8 + VIOLET
++   sta $d800,x
+    sta $d800 + 40,x
+    sta $d800 + 80,x
+    dex
+    bpl -
+    lda #$e0            ; three sprites or two
+    ldy split
+    beq +
+    lda #$c0
+    ldx ntsc            ; that is too much for 30 pictures a second
+    beq +
+    inc one.c_per
++   sta $d015
+    ldx #STRIP_AT[1] / 64
+    stx TEXT + $3fe
+    ldx #50 + STRIP_LINES[1]
+    stx $d00d
+    ldx #50 + STRIP_LINES[2]
+    stx $d00f
+    jsr OVER
+; ---- everything to the start
+    ldx #0
+    txa
+-   sta pos_x,x
+    inx
+    cpx #cleared_end - pos_x
+    bne -
+    ldx #11
+-   sta nxt,x           ; and round
+    dex
+    bpl -
+    lda #0
+    ldx #items_end - items_start - 1
+-   sta items_start,x
+    dex
+    bpl -
+    ldx #OBJECTS - 1
+-   lda #GONE
+    cpx #BOXES
+    bcs +
+    lda box_x,x
+    sta obj_x,x
+    lda box_y,x
+    sta obj_y,x
+    lda #0
++   sta obj_t,x
+    dex
+    bpl -
+; ---- everybody behind the line
+    ldx #3
+-   ldy offset,x
+    lda _x,x
+    sta pos_x+2,y
+    lda _y,x
+    sta pos_y+2,y
+    lda #0
+    sta r_yaw_l,x
+    sta r_yaw_h,x
+    sta r_speed_l,x
+    sta r_speed_h,x
+    dex
+    bpl -
+    lda #4
+    sta place
+    rts
+_x  .byte 46, 34, 46, 34
+_y  .byte START_LINE + 20, START_LINE + 5, START_LINE + 10, START_LINE + 15
+_to stx REU+2
+    sty REU+3
+    sta REU+5
+    lda #0
+    sta REU+4
+    rts

@@ -60,17 +60,3 @@ _turn:
     adc wa+1
     sta r_yaw_h,x
     rts
-
-stage:                  ; -> x: 0 to 3
-    ldx #0
-    lda charge
-    cmp #STAGE_1
-    bcc +
-    inx
-    cmp #STAGE_2
-    bcc +
-    inx
-    cmp #STAGE_3
-    bcc +
-    inx
-+   rts

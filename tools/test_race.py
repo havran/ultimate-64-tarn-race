@@ -33,7 +33,7 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
         state = n("state")
         if state == 3 or state == 0 and step > 20:
             break
-        worst = max(worst, n("took", 3))
+        worst = max(worst, int.from_bytes(u.read(label["took"], 3), "little"))
         if state == 2:
             count += 1
             off += n("surface") > 0 and n("lift", 2) < 256

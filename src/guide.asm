@@ -3,9 +3,6 @@
 LOST = 100              ; steps in the water until we are put back
 WRONG_N = 45            ; steps away from the next point until we are told
 
-wrong   .byte 0         ; steps
-wet     .byte 0
-
 guide:                  ; a step
     ldx nxt
     lda #0

@@ -72,9 +72,9 @@ _t2 sta $f000,x
     bne -
     lda #$35
     sta $01
-    lda #<nothing
+    lda #<restore_key
     sta $fffa
-    lda #>nothing
+    lda #>restore_key
     sta $fffb
     ldx #0
 -   lda #WHITE
@@ -136,8 +136,8 @@ _t2 sta $f000,x
     bpl -
     lda #$34
     sta $01
-    jsr hud_start
     jsr to_title
+    sei
     lda #$35
     sta $01
     jsr start_show      ; the pictures of the hovercraft into the ends of the pages: over all this here, so from another place
@@ -194,18 +194,13 @@ char_data .binary "../build/chars.bin"
 sky_data .binary "../build/sky.bin"
 _map .binary "../build/map.bin"
 
-hud_start:
-    ldx #39
--   lda _row_1,x
-    sta ROW_1,x
-    lda _row_2,x
-    sta ROW_2,x
-    dex
-    bpl -
-    rts
-_row_1 .text " LAP 1/3   TIME 0:00.00   BEST -:--.--  "
-_row_2 .text " SPEED                    DRIFT         "
-    .cerror * - _row_1 != 80
+row_text
+    .text " LAP 1/3   TIME 0:00.00   BEST -:--.--  "
+    .text " SPEED                    DRIFT         "
+    .cerror * - row_text != 80
+    .fill 48
+    .text " 1 LAP 1/3  0:00.00  BEST -:--.--   --- "
+    .text " 2 LAP 1/3  0:00.00  BEST -:--.--   --- "
 
 ; The turbo comes some seconds after a reset. A CIA timer counts at 1 MHz: 39835 cycles are 623 to 632 ticks at 64 MHz
 speed_test:
@@ -428,11 +423,47 @@ _row:
     stx REU+4
     ldx #8
     stx REU+5
-    lda #8 * 28
+    lda #9 * 28
     sta REU+7
     lda #STASH
     sta REU+1
+    ldx #0              ; what the modes need
+-   ldy #0
+_c  lda _parts,x
+    sta REU+2,y
+    inx
+    iny
+    cpy #7
+    bne _c
+    lda #STASH
+    sta REU+1
+    cpx #6 * 7
+    bne -
+    ldx #79
+-   lda row_text,x
+    sta TEXT + 8 * 40,x
+    dex
+    bpl -
     jmp strips
+_parts:                 ; from, page, how many
+    .word row_text, $0900
+    .byte 0
+    .word 208
+    .word high_from + OVER - $f000, $0a00
+    .byte 0
+    .word OVER_SIZE
+    .word second_from, $0c00
+    .byte 0
+    .word OVER_SIZE
+    .word SCALE, $0e00
+    .byte 0
+    .word 2 * LINES
+    .word cold_from, $1000
+    .byte 0
+    .word COLD_SIZE
+    .word scale_2, $0f00
+    .byte 0
+    .word 2 * LINES
 _none:
     ldx #39
 -   lda _no_reu,x
@@ -455,14 +486,15 @@ _from_h .byte >(sky_data + 160 * range(7))
 _no_reu .text "   SWITCH ON THE REU IN THE MENU        "
 _test .fill 160
 _texts                  ; hud.asm
-    .text " TARN RACE    FIRE - START  "
+    .text "FIRE:  #1 PLAYER   2 PLAYERS"
     .text "HOLD FIRE AND STEER - DRIFT "
-    .text "  FINISH!    FIRE - AGAIN   "
+    .text " FIRE - AGAIN   DOWN - MENU "
     .text "          NEW LAP!          "
     .text "           BOOST!           "
     .text "                            "
     .text "   STICK UP - USE IT        "
     .text "   WRONG WAY - TURN AROUND  "
+    .text "FIRE:   1 PLAYER  #2 PLAYERS"     ; TWO_PLAYERS
 
 ; The characters move by 0 to 7 pixels to the right, so at the left edge something is missing. Three sprites show the column before the first one:
 ; the last 8 of their 24 points, the others are behind the border. For each column 3 x 64 bytes in bank 1 of the REU
@@ -559,6 +591,7 @@ _line:
     jmp _column
 +
     lda #0
+    sta REU+6
     sta REU+8
     ldx #15
 -   lda _y,x

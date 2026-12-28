@@ -11,8 +11,10 @@
 - Upozornenie na zlý smer; po 2 sekundách vo vode návrat na trať; ľavý okraj hôr už nebliká.
 - Hra teraz potrebuje zapnuté REU.
 - Súperi vyskúšaní na skutočnom Ultimate (PAL, 28. 12. 2026), predmety ešte nie.
+- Dvaja hráči na rozdelenej obrazovke (nad sebou), k tomu dvaja súperi. V menu páka hore alebo dole vyberá 1 alebo 2 hráčov, fire spustí hru. RUN/STOP + RESTORE = späť do menu. Hráč 1 má joystick v porte 2, hráč 2 v porte 1.
+  Každý má svoje kolá, časy, poradie, predmety a drift. PAL 25 obrázkov za sekundu, NTSC 20 (ue2emu).
 
 ## Ďalej
-1. Druhý hráč na rozdelenej obrazovke, alebo viac súperov.
+1. Viac súperov (až po zrýchlení kreslenia).
 2. Hudba, samply cez Ultimate Audio, ďalšie trate z REU.
 3. NTSC: obrázok sa stíha len tesne (asi 31 z 33 ms), zrýchliť kreslenie.

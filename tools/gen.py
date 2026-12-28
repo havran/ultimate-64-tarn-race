@@ -19,6 +19,7 @@ PALETTE = [(12, 8, 30), (255, 255, 255), (238, 36, 58), (44, 214, 232), (128, 66
 TRANSPARENT, WHITE, RED, AQUA, VIOLET, TEAL, BLUE, YELLOW, ORANGE, INK, PINK, ROAD, ROAD2, ICE, ICE2, SKY = range(16)
 LINES, HORIZON = 112, 8         # lines of the ground; the first one is so far below the horizon
 EYE, FOCUS = 24, 192            # height of the eye in texels; 192 points = 45 degrees. floor.asm counts with 192
+EYE_2, HORIZON_2, DOUBLE_2 = 16, 4, 40       # the same with two players: a lower camera, half of the lines for each
 DOUBLE = 48                     # from this line on two lines are the same
 
 
@@ -56,7 +57,7 @@ def curve():
 # ---- edges. A tile with an edge holds no colours, but how far each texel is along one of DIRS directions, STEP a texel. The type of a tile (the byte in
 # the map) says which of these tiles it is and what must be added; the sum is a place in "ramp", which has the colours: road, kerb, ice, shore, water,
 # and the same backwards. So an edge can have any place and nearly any direction, and curves are curves.
-DIRS, STEP, KERB = 15, 1.3, 4
+DIRS, STEP, KERB = 13, 1.3, 4
 PLAIN = ("pad", "ramp", "line", "water", "ice", "ice2", "road")
 
 
@@ -330,10 +331,10 @@ def main():
     os.makedirs(BUILD, exist_ok=True)
     write = lambda name, data: open(os.path.join(BUILD, name), "wb").write(bytes(data))
     tiles, rows, types, colours = tiles_and_map()
-    assert len(tiles) <= 22
+    assert len(tiles) <= 20
     write("tiles.bin", sum(tiles, []))
     write("map.bin", [t for r in rows for t in r])
-    write("types.bin", colours + [0x20 + t for r in types for t, _ in r] + [c for r in types for _, c in r])
+    write("types.bin", colours + [0x22 + t for r in types for t, _ in r] + [c for r in types for _, c in r])
     p, chars, cells = panorama()
     letters = font.data()
     assert len(letters) <= 48 * 8
@@ -359,9 +360,11 @@ def main():
         size = math.dist((ax, ay), (bx, by))
         boxes += [(ax - (by - ay) / size * side, ay + (bx - ax) / size * side) for side in (-1.8, 0, 1.8)]
     s = [min(65535, round(2 * EYE * 4096 / (y + HORIZON + (.5 if y >= DOUBLE else 0)))) for y in range(LINES)]
-    assert max(s) < 8 * 4096
+    s2 = [min(65535, round(2 * EYE_2 * 4096 / (y + HORIZON_2 + (1 if y >= DOUBLE_2 else .5)))) for y in range(LINES // 2)] + [0] * (LINES // 2)
+    assert max(s + s2) < 8 * 4096
+    write("scale_2.bin", [v & 255 for v in s2] + [v >> 8 for v in s2])
     with open(os.path.join(BUILD, "gen.inc"), "w") as f:
-        f.write("LINES = %d\nDOUBLE = %d\nWAY_N = %d\nSTART_LINE = %d\n" % (LINES, DOUBLE, WAY_N, START_ROW * 4 + 2))
+        f.write("LINES = %d\nDOUBLE = %d\nHORIZON_1 = %d\nEYE_1 = %d\nDOUBLE_2 = %d\nHORIZON_2 = %d\nEYE_2 = %d\nWAY_N = %d\nSTART_LINE = %d\n" % (LINES, DOUBLE, HORIZON, EYE, DOUBLE_2, HORIZON_2, EYE_2, WAY_N, START_ROW * 4 + 2))
         f.write("T_PAD = 0\nT_RAMP = 1\n")
     with open(os.path.join(BUILD, "scale.inc"), "w") as f:
         f.write(lines("scale_l", [v & 255 for v in s]) + lines("scale_h", [v >> 8 for v in s]))

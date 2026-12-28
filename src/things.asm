@@ -35,7 +35,7 @@ _r1 rts
 +   sta d_high
     lda wb
     sec
-    sbc #8
+    sbc one.c_horizon
     sec
     sbc d_high
     sta d_top
@@ -104,12 +104,13 @@ _rect:                  ; d_left, d_top can be a little below 0. y stays
     sta bh
     lda #0
 +   sta wa
-    cmp #LINES
+    cmp one.c_lines
     bcs _out
     adc bh
-    cmp #LINES + 1
+    cmp one.c_lines
     bcc +
-    lda #LINES
+    beq +
+    lda one.c_lines
     sbc wa
     sta bh
 +   lda wa

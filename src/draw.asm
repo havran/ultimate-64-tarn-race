@@ -1,8 +1,5 @@
 ; The four hovercraft. One routine draws them all: a picture of 64 x 32 points in any size, turned round, with other colours.
 
-CRAFT_LINE = 79         ; the upper line of ours when it stands
-OWN_FAR = $0a00         ; our distance from the camera
-
 draw:                   ; d_left, d_wide, d_high, d_top, d_step, d_first, d_flip, rows, tint_l, tint_r
     lda d_top
     clc
@@ -94,10 +91,12 @@ shadow:                 ; an ellipse of every other point
 _line:
     ldx cnt
     lda _from,x
+    clc
+    adc one.c_in
     sta bw
     lda cnt
-    clc
-    adc #CRAFT_LINE + 24
+    adc one.c_craft
+    adc one.c_below
     adc buf_or
     tay
 -   lda bw
@@ -118,6 +117,7 @@ _line:
     lda #159
     sec
     sbc _from,x
+    sbc one.c_in
     cmp bw
     bcs -
     dec cnt

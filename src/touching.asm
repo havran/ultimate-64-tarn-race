@@ -9,12 +9,16 @@ touching:               ; each pair. Those that are too near push each other awa
 _a  lda who
     sta cnt
 _b  dec cnt
-    bmi _next
-    bne +
-    lda lift+1          ; we are in the air
-    bne _next
-+   ldx who
+    bpl +
+    dec who
+    bne _a
+    rts
++
+    ldx who
     ldy cnt
+    lda above,x          ; one of them is in the air
+    ora above,y
+    bne _b
     lda offset,y
     tay
     lda offset,x
@@ -56,28 +60,26 @@ _b  dec cnt
     lda wb
     eor #$ff
     jsr push
-    lda cnt
-    bne _b
+    lda split
+    cmp cnt
+    bcc _c
     lda #1              ; one of them are we
     sta sound
     lda #4
     sta sound_t
     ldx who
-    lda boost
+    ldy cnt
+    lda rush,y
     beq +
     lsr r_speed_h,x     ; with the boost it is the other one who loses
-    bpl _b              ; always
-+   lda speed+1
+    jmp _b
++   ldx cnt
+    lda r_speed_h,x
     cmp #90
-    bcc _b
-    dec speed+1
-    dec speed+1
-    bne _b              ; always
-_next:
-    dec who
-    beq +
-    jmp _a
-+   rts
+    bcc _c
+    dec r_speed_h,x
+    dec r_speed_h,x
+_c  jmp _b
 push:                   ; the place x a little to where the sign of a says
     asl
     bcs +

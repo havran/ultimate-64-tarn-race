@@ -52,17 +52,23 @@ signed .macro           ; \1 = \2 + \3, or - when bit 7 of \4 (eor \5) is set
 +
     .endm
 
-view:                   ; the camera stands 40 texels behind the hovercraft
+view:                   ; the camera stands 40 texels (with two players 56) behind the hovercraft
     mov ang, look
     jsr direction
     mov view_x, pos_x+1
     mov view_y, pos_y+1
+    lda #0
+    sta arg
+    lda one.c_camera
+    sta arg+1
     lda sn
-    jsr _ten
-    #signed view_x, view_x, wa, sn_s, 1
+    sta fac
+    jsr mul
+    #signed view_x, view_x, res, sn_s, 1
     lda cs
-    jsr _ten
-    #signed view_y, view_y, wa, cs_s, 0
+    sta fac
+    jsr mul
+    #signed view_y, view_y, res, cs_s, 0
     lda look+1          ; the panorama: 1280 pixels around
     sta wa
     lda #0
@@ -96,7 +102,8 @@ view:                   ; the camera stands 40 texels behind the hovercraft
 +   lda wa
     and #7
     eor #$1f            ; multicolour, 40 columns, 7 - x
-    sta sky_fine
+    ldx flip
+    sta one.sky_fine,x
     lsr wa+1
     ror wa
     lsr wa+1
@@ -104,25 +111,8 @@ view:                   ; the camera stands 40 texels behind the hovercraft
     lsr wa+1
     ror wa
     lda wa
-    sta sky_x
+    sta one.sky_x,x
     rts
-_ten:                   ; 10 * a -> wa
-    sta wa
-    ldx #0
-    stx wa+1
-    asl
-    rol wa+1
-    asl
-    rol wa+1
-    clc
-    adc wa
-    bcc +
-    inc wa+1
-+   asl
-    rol wa+1
-    sta wa
-    rts
-
 cross_u:                ; carry set. One tile further
     lda mp
 _1  adc #0
@@ -265,7 +255,7 @@ _line:
     lda (adds),y
     sta add
     lda li
-    cmp #DOUBLE
+    cmp one.c_double
     bcs _two
     clc
     adc buf_or
@@ -283,7 +273,7 @@ _two:
     lda li
     adc #2              ; the carry is clear
     sta li
-    cmp #LINES
+    cmp one.c_lines
     bcs +
     jmp _line
 +   rts

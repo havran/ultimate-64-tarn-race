@@ -1,15 +1,5 @@
 ; Parts of the driving that stand where there is room
 
-boost_on:               ; a: at least so many steps
-    cmp boost
-    bcc +
-    sta boost
-    lda #3
-    sta sound
-    lda #24
-    sta sound_t
-+   rts
-
 direction:              ; ang -> sn, cs, sn_s, cs_s
     lda ang
     asl

@@ -54,7 +54,7 @@ _due:
     sta shown
     lda #0
     sta pending
-    jsr panorama
+    jsr OVER + 3
 +   inc frames
     ldx ntsc
     lda frames
@@ -78,15 +78,7 @@ _due:
 _step:
     inc ticks
 +
-fine = * + 1
-    lda #$1f
-    sta $d016
-    lda #BLUE
-    sta $d021
-    ldx #0              ; the same as in sky_end
--   dex
-    bne -
-    #irq_to 75, sky_1
+    jsr OVER
     jmp out
 
 sky_1:
@@ -118,38 +110,6 @@ sky_2:
     lda #>top
     jmp sky_end
 
-panorama:               ; 7 rows of the sky from column sky_x on, from the REU; they are not on the screen now
-    lda sky_fine
-    sta fine
-    lda #<TEXT
-    sta REU+2
-    lda #>TEXT
-    sta REU+3
-    ldx #0
--   lda sky_x
-    sta REU+4
-    stx REU+5
-    lda #40
-    sta REU+7
-    lda #FETCH
-    sta REU+1
-    inx
-    cpx #7
-    bne -
-    lda #<(TEXT + 10 * 40 + 6)    ; and the message. Writing one half of an address also puts back the other one
-    sta REU+2
-    lda #>(TEXT + 10 * 40 + 6)
-    sta REU+3
-    lda message
-    sta REU+4
-    inx
-    stx REU+5
-    lda #28
-    sta REU+7
-    lda #FETCH
-    sta REU+1
-    jmp left_edge
-
 top:                    ; two lines before the picture
     #entry
     lda $d019
@@ -157,13 +117,30 @@ top:                    ; two lines before the picture
     bcs +
     lda $dc0d           ; a late one of the timer
     jmp out
-+   ldx shown
-    lda first_of,x
-    sta row
-    clc
-    adc #LINES
-    sta row_end
++   lda split
+    bne _two
     lda #C64_RASTER - 1
+    ldx #0
+    beq +
+_two:
+    lda #138            ; the sprites of the second sky: the first ones have begun
+    sta $d00d
+    lda #149
+    sta $d00f
+    lda #82
+    ldx second.region
+    beq +
+    lda #170
+    ldx #LINES_2
++   pha
+    txa
+    ldx shown
+    clc
+    adc first_of,x
+    sta row
+    adc one.c_lines
+    sta row_end
+    pla
 -   cmp $d012
     bne -
     lda no_bad + 7
@@ -272,15 +249,15 @@ _end:
 _last:
     lda #$1b            ; the characters go on in the next line
     sta $d011
-    lda #$08
-    sta $d016
     lda #1              ; no more lines
     sta $dc0d
-    #irq_to 251, bottom
+    jsr OVER + 6
     jmp _end
 
     .include "../build/way.inc"
     .include "touching.asm"
+    .include "time.asm"
+    .include "keys.asm"
 before_tables
     .align $100
 high:   .for i = 0, i < 256, i += 1

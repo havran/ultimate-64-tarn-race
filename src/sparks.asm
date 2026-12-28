@@ -33,9 +33,10 @@ _some:
 +   adc wa
     sta wa
     jsr random
-    and #7
+    and #7              ; two lines each, in the last 9 of the picture: behind them are the pictures of the hovercraft
     clc
-    adc #CRAFT_LINE + 22
+    adc #256 - 9
+    adc one.c_lines
     sta wa+1
     lda #1
     sta bw
@@ -67,7 +68,9 @@ _flames:
     sta bh
     lda _f_at,x
     tax
-    lda #CRAFT_LINE + 18
+    lda one.c_craft
+    clc
+    adc one.c_flame
     jsr block
     dec cnt
     bpl -

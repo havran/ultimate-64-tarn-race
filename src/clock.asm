@@ -1,6 +1,6 @@
 steps_to_go:            ; -> a: steps of the world until the moment when this picture will be seen
     sei
-    lda #PER_PIC
+    lda one.c_per
     sta due
     lda ticks
     ldx #0

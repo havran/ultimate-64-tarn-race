@@ -7,39 +7,28 @@ RIVAL_TURN = $01c0
 
 offset .byte 0, 6, 12, 18, 24, 30       ; two shots, items.asm
 
-grid:                   ; everybody behind the line
-    ldx #3
--   ldy offset,x
-    lda _x,x
-    sta pos_x+2,y
-    lda _y,x
-    sta pos_y+2,y
-    lda #0
-    sta r_yaw_l,x
-    sta r_yaw_h,x
-    sta r_speed_l,x
-    sta r_speed_h,x
-    dex
-    bpl -
-    lda #4
-    sta place
-    rts
-_x  .byte 46, 34, 46, 34
-_y  .byte START_LINE + 20, START_LINE + 5, START_LINE + 10, START_LINE + 15
-
 rivals:                 ; a step
+    lda key_h           ; the first one of us
+    ldx split
+    beq +
+    cmp key_h+1
+    bcs +
+    lda key_h+1
++   sta lead
     lda #3
     sta who
 -   jsr advance
     ldx who
-    beq +
     jsr rival
     dec who
-    bpl -               ; always
-+   jsr touching
-; ---- the places
+    lda split
+    cmp who
+    bcc -
+    jsr touching
     ldx #3
--   ldy round,x         ; how far each is
+_far:
+    stx who             ; how far each is
+    ldy round,x
     lda nxt,x
     cpy #0
     beq _k
@@ -67,16 +56,14 @@ _k  sta key_h,x
     bcc +
     lda #$ff
 +   eor #$ff
-    ldx cnt_k
+    ldx who
     sta key_l,x
     dex
-    stx cnt_k
-    bpl -
-    lda #3
-    sta cnt_k
-    lda state           ; after the finish it stays
-    cmp #2
-    bne _r
+    bpl _far
+    rts
+lead .byte 0
+
+places:                 ; of 0
     ldy #1
     ldx #3
 -   lda key_l
@@ -88,8 +75,7 @@ _k  sta key_h,x
 +   dex
     bne -
     sty place
-_r  rts
-cnt_k .byte 3
+    rts
 
 rival:                  ; x = who
     ldy nxt,x
@@ -105,21 +91,27 @@ rival:                  ; x = who
     sta wa
     sta wb
     cpx #3              ; this one likes to push: it steers at us when we are near, on the road
+    bne _way
+    ldy split
+_try:
+    lda beside,y
     bne +
-    ldy surface
-    bne +
-    lda key_h
+    lda key_h,y
+    sec
     sbc key_h+3
     cmp #2
     bcs +
-    mov wa, pos_x+1
-    mov wb, pos_y+1
-+   jsr steer_to
-    jmp _speed
-_speed:
+    lda offset,y
+    tay
+    jsr aim_at
+    jmp _way
++   dey
+    bpl _try
+_way:
+    jsr steer_to
     sec                 ; who is far in front goes slower, who is far behind faster
     lda key_h,x
-    sbc key_h
+    sbc lead
     tay
     lda _speeds,x
     cpy #$80

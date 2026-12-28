@@ -6,11 +6,24 @@ colours:                ; x = who -> tint_l, tint_r. x stays
     sta tint_l,y
     dey
     bpl -
-    lda _orange,x
+    txa                 ; whose colours: the second player has those of the second rival
+    cpx #2
+    bcs +
+    eor flip
++   tay
+    beq +
+    cpy #3
+    beq +
+    ldy split
+    beq _one
+    eor #3
+_one:
+    tay
++   lda _orange,y
     sta tint_l + ORANGE
-    lda _yellow,x
+    lda _yellow,y
     sta tint_l + YELLOW
-    lda _blue,x
+    lda _blue,y
     sta tint_l + BLUE
     lda shield,x        ; a shield shines
     beq +

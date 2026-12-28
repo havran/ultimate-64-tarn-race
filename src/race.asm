@@ -18,49 +18,121 @@ STAGE_3 = 170
 EDGE = 6                ; of the world, 4 texels
 
 to_title:
-    lda #0
-    sta state
     lda #1
     sta seed
     lda #$ff
     sta quad
     sta best + 2        ; none
-    jsr on_the_line
-    rts
-
-on_the_line:            ; everything to the start
-    ldx #0
-    txa
--   sta pos_x,x         ; to the end of "surface"
-    inx
-    cpx #surface - pos_x + 1
-    bne -
-    ldx #7
--   sta nxt,x           ; and round
-    dex
-    bpl -
-    sta lap
-    sta half
-    sta wrong
-    sta wet
-    ldx #5
--   sta total,x
-    dex
-    bpl -
-    jsr items_new
-    jmp grid
+    lda #0
+    jmp set_mode
 
 step:
+    lda sound_t
+    beq +
+    dec sound_t
++   ldx #<read_joy
+    ldy #>read_joy
+    jsr both
+    jsr stop
+    bcc to_title
+    jsr choose
+    lda state
+    beq _title
+    cmp #1
+    beq _count
+    ldx #<player
+    ldy #>player
+    jsr both
+    jsr rivals
+    jsr items
+    lda state           ; all at the finish?
+    cmp #3
+    bne _r
+    lda split
+    beq +
+    lda other + state - speed
+    cmp #3
+    bne _r
++   lda timer
+    bne _r
+    lda press
+    bne _again
+    lda joy
+    and #2
+    bne to_title
+_r  rts
+_title:
+    lda look            ; the camera turns slowly
+    clc
+    adc #40
+    sta look
+    bcc +
+    inc look+1
++   lda press
+    beq _r
+    lda menu
+    cmp #1              ; -> 0 or 1
+    lda #0
+    rol
+    bpl _start          ; always
+_again:
+    lda split
+_start:                 ; a = 1: two players
+    jsr set_mode
+    lda #1
+    sta state
+    lda #180
+    sta timer
+    ldx #own_end - speed - 1
+-   lda speed,x         ; the same for both
+    sta other,x
+    dex
+    bpl -
+    rts
+_count:
+    dec timer
+    lda timer
+    sta other + timer - speed
+    beq _go
+    ldx #1
+    cmp #150
+    beq _beep
+    cmp #100
+    beq _beep
+    cmp #50
+    beq _beep
+    rts
+_go ldx #<_away
+    ldy #>_away
+    jsr both
+    ldx #2
+_beep:
+    txa
+    jmp sound_on
+_away:
+    lda #2
+    sta state
+    lda joy             ; fire: a start with a boost
+    and #16
+    beq +
+    lda #45
+    sta boost
++   rts
+
+read_joy:               ; port 2, for the second player port 1
     lda #$35
     sta $01
-    lda $d419           ; fire 2 and 3
+    lda $d419           ; fire 2 and 3, only of port 2
     eor pot_rest
     sta wa
     lda $d41a
     eor pot_rest+1
     ora wa
-    asl                 ; pressed: carry
-    lda $dc00
+    ldx flip
+    beq +
+    lda #0
++   asl                 ; pressed: carry
+    lda $dc00,x
     ldx #$34
     stx $01
     eor #$ff
@@ -73,89 +145,71 @@ step:
     eor use_old
     stx use_old
     and use_old
-    sta use_now
+    sta using
     lda joy
     and #16
     tax
     eor fired
     stx fired
-    and fired           ; pressed just now
+    and fired
     sta press
-    lda sound_t
-    beq +
-    dec sound_t
-+   lda state
-    beq _title
-    cmp #1
-    beq _count
-    cmp #2
-    beq _race
-    jsr drive           ; 3: finish, it rolls out
-    jsr rivals
-    jsr items
-    lda timer
-    beq +
-    dec timer
     rts
-+   lda press
-    bne _start
-    rts
-_title:
-    lda look            ; the camera turns slowly
-    clc
-    adc #40
-    sta look
-    bcc +
-    inc look+1
-+   lda press
-    bne _start
-    rts
-_start:
-    jsr on_the_line
-    lda #1
-    sta state
-    lda #180
-    sta timer
-    rts
-_count:
-    dec timer
-    lda timer
-    beq _go
-    ldx #1
-    cmp #150
-    beq _beep
-    cmp #100
-    beq _beep
-    cmp #50
-    beq _beep
-    rts
-_go ldx #2
-    stx state
-    lda joy             ; pressed fire not longer than half a second before: a start with a boost
-    and #16
-    beq _beep
-    lda held
-    cmp #25
-    bcs _beep
-    lda #45
-    sta boost
-_beep:
-    stx sound
-    lda #14
-    sta sound_t
-    rts
-_race:
-    jsr clock
-    jsr drive
-    jsr rivals
-    jsr guide
-    jmp items
-press .byte 0
-use_now .byte 0         ; the item, pressed just now
-use_old .byte 0
 pot_rest .byte 0, 0
-hop_in .byte 0           ; steps until it hops
-held  .byte 0           ; steps since fire is pressed
+
+player:                 ; a step of one of us
+    lda state
+    cmp #2
+    beq +
+    lda #0
+    sta using
+    lda timer
+    beq ++
+    dec timer
+    bpl ++              ; always
++   jsr clock
++   lda r_speed_l       ; others can change it
+    sta speed
+    lda r_speed_h
+    sta speed+1
+    lda rush
+    beq +
+    cmp boost
+    bcc +
+    beq +
+    jsr boost_on
++   lda spun
+    cmp #SPIN
+    bne +
+    lda #0
+    sta drift
+    sta charge
+    sta boost
++   jsr drive
+    lda #0
+    sta who
+    jsr advance
+    lda state
+    cmp #2
+    bne +               ; after the finish the place stays
+    jsr places
+    jsr guide
++   lda speed
+    sta r_speed_l
+    lda speed+1
+    sta r_speed_h
+    lda yaw
+    sta r_yaw_l
+    lda yaw+1
+    sta r_yaw_h
+    lda boost
+    sta rush
+    lda lift+1
+    sta above
+    ldx flip
+    lda surface
+    sta beside,x
+    rts
+beside  .fill 2
 
 clock:                  ; both times
     ldx #0
