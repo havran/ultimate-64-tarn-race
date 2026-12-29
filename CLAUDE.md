@@ -93,7 +93,7 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
   track with its colours. What it changes (8 sprites for the logo and its shadow, their pointers: there is program too, "first" at `OVER`) it puts back.
 - Small maps: 72 x 72 points, each the colour that most of 9 texels have, calculated at the start from the tracks (`_small` in `unpack.asm`, 0.4 s in ue2emu for unpacking and all four), so a new track needs nothing more.
   The cup is the fifth choice, behind track 4 (`cup` = 1): all four frames, and the dots go to the next track every 5 seconds.
-  Fire that is still held from the table must not start a race: `fired` = 16 at the start of the title.
+  Fire that is still held from the table must not start a race: `fired` = 16 at the start of the title. It silences the SID first: `noises` is only called by the main loop, and the engine hummed on in the menu (found by the user on the Ultimate).
   The title has its own palette (`title.PALETTE`); `land` in `tracks.py` = which numbers a track has there. In the sky it has 38 columns, so the left edge needs no sprites. Picture B has the maps without the dots.
 - Results: a rival at the line with 3 rounds (`arrivals.asm`) or one of us (`line.asm`) starts `arrive.asm`: `done` = its place (also what `place` shows then), its row of the table goes into the REU behind the
   rows of the sky (pages 0 to 7, from 200 on), with its time (`race_t`, a clock of its own that goes on). When all of us are there `step` calls `set_mode` with y = 2: the view of one player comes, but nothing starts

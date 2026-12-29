@@ -11,6 +11,12 @@ DOT_COUNT = 4
 REGS = 32
 
 title:                  ; -> a = 1: two players. No interrupts before and after
+    ldx #$18            ; silence: nobody calls "noises" here, the engine went on for ever (found by the user)
+    lda #0
+    sta sound_t
+-   sta $d400,x
+    dex
+    bpl -
     ldx #0
     stx shown
     stx pending

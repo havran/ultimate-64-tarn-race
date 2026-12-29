@@ -1,4 +1,4 @@
-"""python3 tools/test_menu.py [--ntsc] folder: the menu, and RUN/STOP with RESTORE from everywhere (ue2emu), with pictures."""
+"""python3 tools/test_menu.py [--ntsc] folder: the menu, its silence, and RUN/STOP with RESTORE from everywhere (ue2emu), with pictures."""
 import os
 import sys
 
@@ -17,8 +17,11 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
     def check(what, state, split, menu):
         global bad
         now = get("state"), get("split"), int(get("menu") > 0)
-        bad += now != (state, split, menu)
-        print("ok   " if now == (state, split, menu) else "WRONG", what, now, flush=True)
+        sid = u.sid()
+        sound = "the engine" if sid[4] == 0x21 and sid[24] == 15 else "silent" if not any(sid) else sid.hex(" ")       # it hummed on in the menu once
+        good = now == (state, split, menu) and sound in {0: ("silent",), 1: ("silent", "the engine"), 2: ("the engine",)}[state]
+        bad += not good
+        print("ok   " if good else "WRONG", what, now, sound, flush=True)
 
     def do(*lines):
         for c in lines:

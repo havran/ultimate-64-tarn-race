@@ -143,6 +143,19 @@ class Ultimate:
             if not answer or answer.startswith("error"):
                 raise RuntimeError("%s: %s" % (line, answer or "connection closed"))
 
+    def sid(self):
+        """What was written to the registers of the SID, $d400 to $d418: the monitor knows it, the C64 cannot read them"""
+        self.stream.write("monitor m io d400 d418\n")
+        self.stream.flush()
+        values = []
+        while True:
+            answer = self.stream.readline().strip()
+            if answer == "ok":
+                return bytes(values[:25])
+            if not answer or answer.startswith("error"):
+                raise RuntimeError("sid: %s" % (answer or "connection closed"))
+            values += [int(v, 16) for v in answer.split(None, 1)[1].split("   ")[0].split()]
+
 
 class Vice:
     """x64sc in warp mode, driven through its binary monitor."""

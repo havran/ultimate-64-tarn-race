@@ -172,6 +172,7 @@ with emu.Ultimate(ntsc=ntsc, turbo=True, reu=True) as u:
             shot("race_%d" % (race + 1))
     check("after the last one: the menu", until("state", 0))
     do("wait 800")
+    check("it is silent there", not any(u.sid()), u.sid().hex(" "))
     check("with the cup, from the first track on", get("cup") == [1] and get("track") == [0] and lap_row().rstrip().endswith("BEST %2d" % max(total[:players])), lap_row())
     shot("title_3")
 
