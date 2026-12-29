@@ -40,7 +40,7 @@ results:
     bpl -
     #print words_cup
     lda cup
-    sta SCREEN_A + 40 + 22
+    sta SCREEN_A + 40 + 25
     jmp _rows
 _single:
     #print words_race
@@ -78,7 +78,7 @@ _cup:                   ; the points until now
     beq cup_end
     #print words_after
     lda cup
-    sta SCREEN_A + 40 + 22
+    sta SCREEN_A + 40 + 25
     lda #0
     jsr table_rows
     jsr wait_fire

@@ -245,7 +245,8 @@ open_done:              ; (tools/test_edge.py)
     rti
 
 ; The timer A of CIA 1 has the length of a line. Its value is found out in cycle 6 of a line (0 = the first one that shows the new line in $d012).
-; $d011 is written in cycle 54: 6 + (value then - value now) + 11 for the instructions + 31 - n = 54, so n = value then - 6 - value now
+; $d011 is written in cycle 55 (in 54 the last pixel of line 75 was seen already): 6 + (value then - value now) + 11 for the instructions + 31 - n = 55,
+; so n = value then - 7 - value now
 start_timer:            ; the screen is off, no sprites
     ldx ntsc
     lda _lines,x
@@ -279,7 +280,7 @@ _one:
     bne _one
     lda seen
     sec
-    sbc #6
+    sbc #7
     sta seen
     rts
 _lines  .byte 63 - 1, 65 - 1

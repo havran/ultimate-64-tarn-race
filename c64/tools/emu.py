@@ -122,6 +122,10 @@ class Ultimate:
         with open(os.path.join(ROOT, "build", name + ".prg"), "rb") as f:
             self.ask("POST", "runners:run_prg", f.read())
 
+    def run_crt(self, name):
+        with open(os.path.join(ROOT, "build", name + ".crt"), "rb") as f:
+            self.ask("POST", "runners:run_crt", f.read())
+
     def read(self, address, count=1):
         return self.again("GET", "machine:readmem?address=%04x&length=%d" % (address, count))
 
@@ -175,7 +179,7 @@ class Vice:
         self.process = subprocess.Popen(
             [os.path.join(folder, "x64sc" + EXE), "-default", "-ntsc" if ntsc else "-pal", "-warp",
              *(["-minimized"] if os.name == "nt" else []), "-sounddev", "dummy", "-binarymonitor", "-binarymonitoraddress", "ip4://127.0.0.1:%d" % port,
-             "-limitcycles", str(cycles), "-autostartprgmode", "1", prg],
+             "-limitcycles", str(cycles), *(["-cartcrt", prg] if prg.endswith(".crt") else ["-autostartprgmode", "1", prg])],
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         try:
             self.socket = connect(port, self.process)
