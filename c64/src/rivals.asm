@@ -1,0 +1,488 @@
+; The rivals: they steer towards the next point of the way, push each other, and stay near the player. And who is where.
+
+NEAR_US = 20            ; a point of the way is passed so near, 4 texels
+NEAR_RIVAL = 13         ; they would cut the corners
+PILOT_SPEED = 150       ; our speed behind the finish
+TOUCH = 4               ; 4 texels
+PUSH_BY = 48
+RIVAL_TURN = 7          ; in 4 steps, 256 = a full turn
+
+shove .macro            ; axis; does x go up, does y go up
+    lda \1_l,x
+    .if \2
+    clc
+    adc #2 * PUSH_BY
+    sta \1_l,x
+    bcc +
+    inc \1_h,x
+    .else
+    sec
+    sbc #2 * PUSH_BY
+    sta \1_l,x
+    bcs +
+    dec \1_h,x
+    .endif
++   lda \1_l,y
+    .if \3
+    clc
+    adc #2 * PUSH_BY
+    sta \1_l,y
+    bcc +
+    lda \1_h,y
+    adc #0
+    sta \1_h,y
+    .else
+    sec
+    sbc #2 * PUSH_BY
+    sta \1_l,y
+    bcs +
+    lda \1_h,y
+    sbc #0
+    sta \1_h,y
+    .endif
++
+    .endm
+
+advance:                ; is one of the next points of racer x near? Then the one behind it is the next
+    lda #AHEAD_N
+    sta cnt
+    ldy nxt,x
+_try:
+    lda way_x,y
+    sec
+    sbc px_h,x
+    clc
+    adc #NEAR_US
+    cmp #2 * NEAR_US
+    bcs _no
+    lda way_y,y
+    sec
+    sbc py_h,x
+    clc
+    adc #NEAR_US
+    cmp #2 * NEAR_US
+    bcc _found
+_no iny
+    cpy #WAY_N
+    bne +
+    ldy #0
++   dec cnt
+    bne _try
+    rts
+_found:
+    iny
+    lda #0
+    sta late
+    tya
+    sec
+    sbc nxt,x
+    bcs +
+    adc #WAY_N
++   clc
+    adc key_h,x
+    sta key_h,x
+    cpy #WAY_N
+    bne +
+    ldy #0
+    inc round,x
+    bne _set            ; always
++   tya
+    cmp nxt,x
+    bcs _set
+    inc round,x
+_set:
+    tya
+    sta nxt,x
+    rts
+
+rivals:                 ; a step. x = 7 to 1, behind the finish we are one of them. Each steers in every 4th step, two in one
+    lda key_h
+    sta lead
+    lda parity
+    and #3
+    ora #4
+    tax
+    jsr steer_rival
+    lda parity
+    and #3
+    beq +               ; 0 is us
+    tax
+    jsr steer_rival
+    jmp _all
++   lda state
+    cmp #3
+    bne _all
+    ldx #0
+    jsr steer_rival
+_all:
+    ldx #CRAFTS - 1
+-   jsr one_step
+    dex
+    bne -
+    lda state
+    cmp #3
+    bne +
+    jsr one_step        ; we, x = 0
++   jmp touching
+
+one_step:               ; of racer x
+    clc
+    lda px_l,x
+    adc vx_l,x
+    sta px_l,x
+    lda px_h,x
+    adc vx_h,x
+    sta px_h,x
+    clc
+    lda py_l,x
+    adc vy_l,x
+    sta py_l,x
+    lda py_h,x
+    adc vy_h,x
+    sta py_h,x
+    rts
+
+steer_rival:            ; x: which
+    stx who
+    ldy nxt,x
+    lda way_x,y
+    sec
+    sbc px_h,x
+    clc
+    adc #NEAR_RIVAL
+    cmp #2 * NEAR_RIVAL
+    bcs _far
+    lda way_y,y
+    sec
+    sbc py_h,x
+    clc
+    adc #NEAR_RIVAL
+    cmp #2 * NEAR_RIVAL
+    bcs _far
+    inc key_h,x
+    iny
+    cpy #WAY_N
+    bne +
+    ldy #0
+    inc round,x
++   tya
+    sta nxt,x
+_far:
+    lda way_x,y
+    sec
+    sbc px_h,x
+    sta dx
+    bpl +
+    eor #$ff
+    clc
+    adc #1
++   sta wa
+    lda way_y,y
+    sec
+    sbc py_h,x
+    sta dy
+    bpl +
+    eor #$ff
+    clc
+    adc #1
++   clc                 ; how far it is
+    adc wa
+    eor #$ff
+    sta key_l,x
+    lda key_h,x         ; it drives on another lane now and then, in each lap on others
+    lsr
+    lsr
+    lsr
+    adc who
+    and #7
+    tay
+    clc
+    lda dx
+    adc _aside_x,y
+    sta dx
+    clc
+    lda dy
+    adc _aside_y,y
+    sta dy
+    jsr towards
+    sec
+    sbc yaw_h,x
+    ldy #0              ; slower in a sharp curve
+    clc
+    adc #RIVAL_TURN
+    cmp #2 * RIVAL_TURN + 1
+    bcc _little
+    bmi _left           ; from 128 + RIVAL_TURN on it is a little wrong: then it turns the other way
+    cmp #14 + RIVAL_TURN
+    bcc +
+    ldy #28
++   lda #2 * RIVAL_TURN
+    bne _little         ; always
+_left:
+    cmp #256 - 14 + RIVAL_TURN
+    bcs +
+    ldy #28
++   lda #0
+_little:
+    sec
+    sbc #RIVAL_TURN
+    clc
+    adc yaw_h,x
+    sta yaw_h,x
+    sty wb
+    ldy lap
+    lda slots,x         ; each has a place of its own in the field, so many points in front of (behind) us: faster behind it, slower in front of it
+    clc
+    adc lead
+    sec
+    sbc key_h,x
+    bmi _ahead          ; at most so much; in the last lap one can get away
+    cmp _limit,y
+    bcc _come
+    lda _limit,y
+_come:
+    asl                 ; those behind us come twice as fast as those in front wait
+    bpl +               ; always
+_ahead:
+    cmp _limit_2,y
+    bcs +
+    lda _limit_2,y
++   asl
+    asl
+    asl
+    clc
+    adc speeds,x
+    sec
+    sbc wb
+    sta wb
+    lda rush,x
+    beq _slow_one
+    sec
+    sbc #4
+    bcs +
+    lda #0
++   sta rush,x
+    lda wb
+    clc
+    adc #50
+    bcc +
+    lda #250
++   sta wb
+_slow_one:
+    lda spun,x
+    beq _new_speed
+    sec
+    sbc #4
+    bcs +
+    lda #0
++   sta spun,x
+    lda #40
+    sta wb
+_new_speed:
+    lda spd_h,x         ; up by 6, down by 4
+    cmp wb
+    beq _set
+    bcc _up
+    sbc #4
+    cmp wb
+    bcs _set
+    bcc _is             ; always
+_up adc #6
+    cmp wb
+    bcc _set
+_is lda wb
+_set:
+    sta spd_h,x
+; ---- a step of it
+    #times
+    ldy yaw_h,x
+    lda sine,y
+    tay
+    jsr mul_y
+    ldy yaw_h,x
+    bmi _west
+    lda wb
+    asl
+    lda wb+1
+    adc #0
+    sta vx_l,x
+    lda #0
+    beq +               ; always
+_west:
+    lda wb
+    eor #$ff
+    asl
+    lda wb+1
+    eor #$ff
+    adc #0
+    sta vx_l,x
+    lda #$ff
+    adc #0
++   sta vx_h,x
+    lda cosine,y
+    tay
+    jsr mul_y
+    lda yaw_h,x
+    clc
+    adc #$40
+    bpl _north
+    lda wb
+    asl
+    lda wb+1
+    adc #0
+    sta vy_l,x
+    lda #0
+    sta vy_h,x
+    rts
+_north:
+    lda wb
+    eor #$ff
+    asl
+    lda wb+1
+    eor #$ff
+    adc #0
+    sta vy_l,x
+    lda #$ff
+    adc #0
+    sta vy_h,x
+    rts
+_limit  .byte 3, 3, 3, 2                    ; of our laps
+_limit_2 .byte 256 - 5, 256 - 5, 256 - 5, 256 - 3
+speeds  .byte PILOT_SPEED, 170, 171, 172, 172, 173, 174, 174
+slots   .byte 0, 0, 0, 256 - 1, 256 - 1, 256 - 2, 256 - 2, 256 - 3
+_aside_y .byte 0, 4, 6, 4, 0, 256 - 4, 256 - 6, 256 - 4, 0, 4       ; the lanes: a circle around the point of the way, 4 texels
+_aside_x = _aside_y + 2
+
+places:                 ; of us
+    ldy nxt             ; how far we are, as for the rivals
+    lda way_x,y
+    sec
+    sbc px_h
+    bcs +
+    eor #$ff
++   sta wa
+    lda way_y,y
+    sec
+    sbc py_h
+    bcs +
+    eor #$ff
++   clc
+    adc wa
+    bcc +
+    lda #$ff
++   eor #$ff
+    sta key_l
+    ldy #1
+    ldx #CRAFTS - 1
+-   lda key_l
+    cmp key_l,x
+    lda key_h
+    sbc key_h,x
+    bcs +
+    iny
++   dex
+    bne -
+    sty place
+    rts
+
+touching:               ; pairs that are too near push each other away. Each second one of them in a step
+    lda parity
+    and #1
+    clc
+    adc #CRAFTS - 2
+    tax
+_a  stx who
+    txa
+    tay
+    lda px_h,x
+    clc
+    adc #TOUCH
+    sta wa
+    lda py_h,x
+    clc
+    adc #TOUCH
+    sta wb
+_b  dey
+    bmi _next
+    lda wa
+    sec
+    sbc px_h,y
+    cmp #2 * TOUCH
+    bcs _b
+    lda wb
+    sec
+    sbc py_h,y
+    cmp #2 * TOUCH
+    bcs _b
+    tya
+    bne +
+    lda lift+1          ; we are in the air
+    bne _b
+    lda #4              ; it is us
+    sta sound
+    lda #5
+    sta sound_t
++   jsr _push
+    jmp _b
+_next:
+    dex
+    dex
+    beq +
+    bpl _a
++   rts
+_push:                  ; both, with 2 * PUSH_BY because it is each second step
+    lda px_h,x
+    cmp px_h,y
+    bcc _x_less
+    bne _x_more
+    lda px_l,x
+    cmp px_l,y
+    bcc _x_less
+_x_more:
+    #shove px, 1, 0
+    jmp _in_y
+_x_less:
+    #shove px, 0, 1
+_in_y:
+    lda py_h,x
+    cmp py_h,y
+    bcc _y_less
+    bne _y_more
+    lda py_l,x
+    cmp py_l,y
+    bcc _y_less
+_y_more:
+    #shove py, 1, 0
+    jmp _slow
+_y_less:
+    #shove py, 0, 1
+_slow:
+    lda rush,y          ; with the boost it is the other one who loses
+    bne _x_loses
+    lda rush,x
+    bne _y_loses
+    lda spd_h,x
+    cmp #90
+    bcc +
+    sbc #2
+    sta spd_h,x
++   lda spd_h,y
+    cmp #90
+    bcc +
+    sbc #2
+    sta spd_h,y
++   rts
+_x_loses:
+    lda spd_h,x
+    cmp #100
+    bcc +
+    lsr
+    sta spd_h,x
++   rts
+_y_loses:
+    lda spd_h,y
+    cmp #100
+    bcc +
+    lsr
+    sta spd_h,y
++   rts

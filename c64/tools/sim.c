@@ -1,0 +1,148 @@
+/* sim race.prg out.prof pictures skill [name=address ...]: plays the race without a machine: runs the parts of a picture one after the other and counts their cycles.
+   A robot holds the joystick (skill: how far in front it looks, bit 7: it drifts too). No interrupts, no bad lines, so the real machine is slower by about a quarter.
+   The 6502 part is from MELTWATER (mercenary-remake/tools/sim.c). tools/profile.py calls it. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+typedef unsigned char u8; typedef unsigned short u16;
+static u8 m[65536], A, X, Y, SP = 0xff, C, Z, N, V; static u16 pc; static long cyc, spent[65536], times[65536];
+static u8 stick;
+static int io_on(u16 a) { return a >> 12 == 13 && (m[1] & 4) && (m[1] & 3); }
+static u8 rd(u16 a) { return io_on(a) ? (a == 0xdc00 ? 0x7f & ~stick : 0) : m[a]; }
+static void wr(u16 a, u8 v) { if (!io_on(a)) m[a] = v; }
+static u16 w(u16 a) { return m[a] | m[(u16)(a + 1)] << 8; }
+static u16 zw(u8 a) { return m[a] | m[(u8)(a + 1)] << 8; }
+static void nz(u8 v) { Z = v == 0; N = v >> 7; }
+static void adc(u8 v) { int r = A + v + C; V = (~(A ^ v) & (A ^ r)) >> 7 & 1; C = r > 255; A = r; nz(A); }
+static void cmp(u8 r, u8 v) { C = r >= v; nz(r - v); }
+static void push(u8 v) { m[0x100 + SP--] = v; }
+static u8 pull(void) { return m[0x100 + ++SP]; }
+static u8 rmw(int k, u8 v) {
+    int c = C;
+    switch (k) {
+    case 0: C = v >> 7; v <<= 1; break;            case 1: C = v >> 7; v = v << 1 | c; break;
+    case 2: C = v & 1; v >>= 1; break;             case 3: C = v & 1; v = v >> 1 | c << 7; break;
+    case 6: v--; break;                            case 7: v++; break;
+    }
+    nz(v); return v;
+}
+static void run(u16 entry) {
+    u16 last = entry; long before = cyc;
+    push(0xff); push(0xfe); pc = entry;            /* rts goes to $ffff */
+    while (pc != 0xffff) {
+        spent[last] += cyc - before; times[last]++; before = cyc; last = pc;
+        if (cyc > 30000000) { fprintf(stderr, "no end: pc %04x a %02x x %02x y %02x\n", pc, A, X, Y); if (cyc > 30000200) exit(1); }
+        u8 op = m[pc++]; u16 a = 0, b; int c = 2, cross = 0;
+        if ((op & 0x1f) == 0x10) {                  /* branches */
+            int f[4] = {N, V, C, Z}; signed char d = m[pc++];
+            if (f[op >> 6] == (op >> 5 & 1)) { c++; if ((pc ^ (u16)(pc + d)) & 0xff00) c++; pc += d; }
+            cyc += c; continue;
+        }
+        switch (op) {
+        case 0x20: a = w(pc); pc++; push(pc >> 8); push(pc); pc = a; cyc += 6; continue;
+        case 0x60: pc = pull(); pc |= pull() << 8; pc++; cyc += 6; continue;
+        case 0x4c: pc = w(pc); cyc += 3; continue;
+        case 0x6c: pc = w(w(pc)); cyc += 5; continue;
+        case 0x58: case 0x78: cyc += 2; continue;
+        case 0x48: push(A); cyc += 3; continue;      case 0x68: A = pull(); nz(A); cyc += 4; continue;
+        case 0x08: push(C | Z << 1 | V << 6 | N << 7); cyc += 3; continue;
+        case 0x28: a = pull(); C = a & 1; Z = a >> 1 & 1; V = a >> 6 & 1; N = a >> 7 & 1; cyc += 4; continue;
+        case 0x18: C = 0; goto two;  case 0x38: C = 1; goto two;  case 0xea: goto two;
+        case 0xaa: X = A; nz(X); goto two;  case 0xa8: Y = A; nz(Y); goto two;
+        case 0x8a: A = X; nz(A); goto two;  case 0x98: A = Y; nz(A); goto two;
+        case 0xe8: nz(++X); goto two;  case 0xca: nz(--X); goto two;
+        case 0xc8: nz(++Y); goto two;  case 0x88: nz(--Y); goto two;
+        case 0x0a: A = rmw(0, A); goto two;  case 0x2a: A = rmw(1, A); goto two;
+        case 0x4a: A = rmw(2, A); goto two;  case 0x6a: A = rmw(3, A);
+        two: cyc += 2; continue;
+        /* undocumented ones that the game uses */
+        case 0xcb: b = A & X; a = m[pc++]; C = b >= a; X = b - a; nz(X); cyc += 2; continue;                    /* sbx # */
+        case 0xa7: A = X = rd(m[pc++]); nz(A); cyc += 3; continue;                                              /* lax zp */
+        case 0xaf: A = X = rd(w(pc)); pc += 2; nz(A); cyc += 4; continue;                                       /* lax abs */
+        case 0xbf: b = w(pc); pc += 2; a = b + Y; A = X = rd(a); nz(A); cyc += 4 + ((a ^ b) >> 8 != 0); continue; /* lax abs,y */
+        case 0xb3: b = zw(m[pc++]); a = b + Y; A = X = rd(a); nz(A); cyc += 5 + ((a ^ b) >> 8 != 0); continue;  /* lax (zp),y */
+        case 0x4b: A &= m[pc++]; A = rmw(2, A); cyc += 2; continue;                                             /* alr # */
+        case 0x87: wr(m[pc++], A & X); cyc += 3; continue;                                                      /* sax zp */
+        case 0x8f: wr(w(pc), A & X); pc += 2; cyc += 4; continue;                                               /* sax abs */
+        }
+        int cc = op & 3, bbb = op >> 2 & 7, aaa = op >> 5, store, yidx = (cc == 2 && (aaa == 4 || aaa == 5));
+        store = aaa == 4;
+        if (cc == 3 || (cc == 1 && op == 0x89)) goto bad;
+        if (cc == 1 && bbb == 2) { a = pc++; c = 2; }
+        else if (cc != 1 && bbb == 0) { if (!(aaa >= 5) || (cc == 2 && aaa != 5)) goto bad; a = pc++; c = 2; }
+        else switch (bbb) {
+        case 0: if (cc != 1) goto bad; a = zw(m[pc++] + X); c = 6; break;
+        case 1: a = m[pc++]; c = 3; break;
+        case 3: a = w(pc); pc += 2; c = 4; break;
+        case 5: a = (u8)(m[pc++] + (yidx ? Y : X)); c = 4; break;
+        case 7: b = w(pc); pc += 2; a = b + (yidx ? Y : X); cross = (a ^ b) >> 8 != 0; c = 4; break;
+        case 6: if (cc != 1) goto bad; b = w(pc); pc += 2; a = b + Y; cross = (a ^ b) >> 8 != 0; c = 4; break;
+        case 4: if (cc != 1) goto bad; b = zw(m[pc++]); a = b + Y; cross = (a ^ b) >> 8 != 0; c = 5; break;
+        default: goto bad;
+        }
+        if (bbb == 4 || bbb == 6 || bbb == 7) c += store || (cc == 2 && aaa != 5) ? 1 : cross;
+        if (cc == 1) switch (aaa) {
+            case 0: A |= rd(a); nz(A); break;  case 1: A &= rd(a); nz(A); break;
+            case 2: A ^= rd(a); nz(A); break;  case 3: adc(rd(a)); break;
+            case 4: wr(a, A); break;           case 5: A = rd(a); nz(A); break;
+            case 6: cmp(A, rd(a)); break;      case 7: adc(~rd(a)); break;
+        } else if (cc == 2) switch (aaa) {
+            case 4: wr(a, X); break;           case 5: X = rd(a); nz(X); break;
+            default: wr(a, rmw(aaa, rd(a))); c += 2;
+        } else switch (aaa) {
+            case 1: b = rd(a); Z = !(A & b); N = b >> 7; V = b >> 6 & 1; break;
+            case 4: wr(a, Y); break;           case 5: Y = rd(a); nz(Y); break;
+            case 6: cmp(Y, rd(a)); break;      case 7: cmp(X, rd(a)); break;
+            default: goto bad;
+        }
+        cyc += c; continue;
+    bad: fprintf(stderr, "opcode %02x at %04x\n", op, pc - 1); exit(1);
+    }
+    spent[last] += cyc - before; times[last]++;
+}
+
+static int sym(int n, char **v, const char *name) {
+    size_t l = strlen(name);
+    for (int k = 5; k < n; k++) if (!strncmp(v[k], name, l) && v[k][l] == '=') return strtol(v[k] + l + 1, 0, 16);
+    fprintf(stderr, "no symbol %s\n", name); exit(1);
+}
+#define S(x) sym(n, v, #x)
+static const char *part[] = {"step", "camera", "sprites_on", "picture", "hud"};
+int main(int n, char **v) {
+    FILE *f = fopen(v[1], "rb"); int k, i, load, pictures = atoi(v[3]), skill = atoi(v[4]);
+    long sum[6] = {0}, most[6] = {0}, over[12] = {0}, best = 0;
+    srand(1); for (k = 0; k < 65536; k++) m[k] = rand();
+    load = fgetc(f); load |= fgetc(f) << 8; if (!fread(m + load, 1, 65536 - load, f)) return 2;
+    fclose(f);
+    for (k = 2; k < 0x600; k++) if (k < 0x100 || k > 0x1ff) m[k] = 0;
+    m[1] = 0x35;
+    int at[5], state = S(state), lap = S(lap), place = S(place), total = S(total), nxt = S(nxt), px = S(px_h), py = S(py_h), yaw = S(yaw), turn = S(turn), wx = S(way_x), wy = S(way_y), wn = S(WAY_N),
+        speed = S(speed), charge = S(charge), drift = S(drift), key = S(key_h), last = -1, tail = 0;
+    for (i = 0; i < 5; i++) at[i] = sym(n, v, part[i]);
+    m[S(seed)] = 1; run(S(make_tables)); run(S(begin_race)); m[S(front)] = 1; m[S(dirty)] = 1; memset(spent, 0, sizeof spent);
+    for (k = 0; k < pictures && tail < 100; k++) {
+        int p = m[nxt], x = m[px], y = m[py], dx = m[wx + p] - x, dy = m[wy + p] - y;
+        if (dx * dx + dy * dy < (skill & 127) * (skill & 127)) { p = (p + 1) % wn; dx = m[wx + p] - x; dy = m[wy + p] - y; }
+        int want = (int)(__builtin_atan2(dx, -dy) * 128 / 3.14159265358979 + 256.5), off = (signed char)(want - m[yaw + 1] - (short)w(turn) / 64);
+        stick = off > 4 ? 8 : off < -4 ? 4 : 0;
+        if (skill & 128) {                          /* a drift where the way turns, until there is a boost in it */
+            int q = (p + 3) % wn, far = (signed char)((int)(__builtin_atan2(m[wx + q] - x, y - m[wy + q]) * 128 / 3.14159265358979 + 256.5) - m[yaw + 1]);
+            if (m[drift] ? m[charge] < 170 && abs(far) > 6 : abs(far) > 24 && stick) stick |= 16;
+        }
+        long c, all = 0;
+        for (i = 0; i < 5; i++) { cyc = 0; run(at[i]); c = cyc; sum[i] += c; all += c; if (c > most[i]) most[i] = c; }
+        sum[5] += all; if (all > most[5]) most[5] = all;
+        for (i = 0; i < 12; i++) over[i] += all > 8000 + 1000 * i;
+        if (m[lap] != last) { printf("lap %d after %d:%02d.%02d place %d\n", m[lap], m[total + 2], m[total + 1], m[total], m[place]); last = m[lap]; }
+        if (m[state] == 3) tail++;
+    }
+    printf("end: place %d, %d:%02d.%02d, points", m[place], m[total + 2], m[total + 1], m[total]);
+    for (i = 0; i < 8; i++) printf(" %d", m[key + i]);
+    printf("\n%d pictures\n", k);
+    for (i = 0; i < 6; i++) printf("%-12s %6ld on average %6ld at most\n", i < 5 ? part[i] : "all", sum[i] / k, most[i]);
+    printf("pictures over"); for (i = 0; i < 12; i++) printf(" %dk: %.1f%%", 8 + i, 100.0 * over[i] / k); printf("\n");
+    f = fopen(v[2], "w");
+    for (i = 0; i < 65536; i++) if (spent[i]) fprintf(f, "%x %.1f\n", i, (double)spent[i] / k);
+    fclose(f);
+    return best;
+}
