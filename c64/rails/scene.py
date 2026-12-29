@@ -247,4 +247,5 @@ def main():
           "bytes. On the C64: views", n * W // 4 * H // 8 * 10, "maps as bitmaps", cells * 10, "as text", len(text), "packed about", len(zlib.compress(text, 9)), "; plain", sum(w // 4 * (h // 8) for w, h, _, _ in simple) + 2048)
 
 
-main()
+if __name__ == "__main__":
+    main()

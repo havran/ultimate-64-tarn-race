@@ -21,7 +21,7 @@ class Turn(emu.Ultimate):
         for n in range(200):
             self.cmd("wait 250")
             self.loading = 2 + n / 4
-            if self.read(0x0800, 1)[0] == 0x4c and self.word("pictures"):
+            if self.read(self.names["begin"], 1)[0] == 0x4c and self.word("pictures"):
                 return
         raise SystemExit("it does not start")
 

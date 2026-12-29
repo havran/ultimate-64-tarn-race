@@ -2,7 +2,7 @@
 ; RAM = 0: a REU has the whole island as characters for each of 64 angles, for a picture 640 bytes are copied from it (from_reu.asm).
 ; RAM = 1: no REU, the C64 finds each character itself (from_ram.asm).
 ;
-; $0800 program   $4000 screen: rows 0 to 15 the map, 17 to 23 the panel   $4400 the second one (RAM = 1)   $4800 characters of the map   $5000 letters and the small map   $5400 sprites
+; $0800 program (RAM = 1: tables, then the program)   $4000 screen: rows 0 to 15 the map, 17 to 23 the panel   $4400 the second one (RAM = 1)   $4800 characters of the map   $5000 letters and the small map   $5400 sprites
 ; Places: 1/32 texel from the middle of the world (512, 512), 16 bits with sign, and 8 bits below. Angles: 65536 = a full turn, 0 = to the right of the map, then clockwise.
 
     .weak
@@ -92,7 +92,16 @@ turn_of .byte ?         ; what the panel shows next
 zp_mine
     .endv
 
+    .if RAM
+WAY_AT = $0400             ; how far along the way: 32 x 32 places
+    .include "../build/turn/ram_consts.inc"
+* = TABLES
+    .binary "../build/turn/ram_tables.bin"
+    .cerror * != TABLES_END
+    .else
 * = $0800
+    .endif
+begin:
     jmp start
     .if RAM
     .include "from_ram.asm"
@@ -248,6 +257,7 @@ start:
 main:                   ; a picture has as many steps as frames went by
 -   lda ready
     bne -
+work:
     sei
     lda missed
     ldx #0
@@ -256,26 +266,27 @@ main:                   ; a picture has as many steps as frames went by
     cmp #4
     bcc +
     lda #3
-+   sta _steps
-    inc _steps
-_next:
++   sta steps
+    inc steps
+next_step:
     lda ntsc            ; 60 frames, 50 steps
     beq +
     dec fifth
     bpl +
     lda #5
     sta fifth
-    bne _left
+    bne step_left
 +   jsr step
-_left:
-    dec _steps
-    bne _next
+step_left:
+    dec steps
+    bne next_step
     jsr camera
     jsr panel
+worked:
     lda #1
     sta ready
     jmp main
-_steps .byte 0
+steps .byte 0
 
 ; ---- the interrupts
 black:                  ; line 174: below the picture black (a forbidden mode), or its lower edge would move with the scrolling
@@ -1037,16 +1048,28 @@ _speed:
     .align $100
 squares .binary "../build/turn/squares.bin"
 sine    .binary "../build/turn/sine.bin"
+    .if !RAM
     .include "../build/turn/angles.inc"
+    .endif
 program_end
     .cerror * > SCREEN, "the program is too long"
 
 * = CHARS
+    .if RAM
+    .binary "../build/turn/ram_chars.bin"
+    .else
     .binary "../build/turn/chars.bin"
+    .endif
 * = LETTERS
     .binary "../build/turn/letters.bin"
 * = SPRITES
     .binary "../build/turn/sprites.bin"
     .byte %11100000, 0, 0, %11100000, 0, 0, %11100000, 0, 0
     .fill 54, 0
+    .if RAM
+    .include "../build/turn/ram_tables.inc"
+row_code
+    #make_row
+    .cerror * > MAP_AT
+    .endif
 image_end

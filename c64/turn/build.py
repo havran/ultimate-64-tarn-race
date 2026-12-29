@@ -1,6 +1,7 @@
 """python3 turn/build.py [--ram]: build/turn.crt, a Magic Desk cartridge with the map that turns and what it needs in the REU; --ram: build/turn_ram.crt, without a REU"""
 import json
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -30,32 +31,36 @@ def read(name):
 
 asm("main.asm", "program.bin", "-D", "RAM=%d" % ram)
 program = read("program.bin")
-if len(program) > 4 * BANK:
-    sys.exit("the program: %d bytes" % len(program))
 banks = lambda data: [data[i:i + BANK].ljust(BANK, b"\0") for i in range(0, len(data), BANK)]
-stream, blocks = b"", 0
-if not ram:                                     # each block of the REU packed by itself
-    packer = os.path.join(OUT, "pack")
-    subprocess.run(["rustc", "-O", "-A", "warnings", "-o", packer, os.path.join(ROOT, "tools", "pack.rs")], check=True)
+# what goes to the REU, or into the memory: each block packed by itself
+packer = os.path.join(OUT, "pack")
+subprocess.run(["rustc", "-O", "-A", "warnings", "-o", packer, os.path.join(ROOT, "tools", "pack.rs")], check=True)
+if ram:
+    with open(os.path.join(OUT, "ram_map.json")) as f:
+        parts = [(first * 256, bytes.fromhex(data)) for first, data in json.load(f)] + [(0x400, read("ram_way.bin"))]
+    blocks = [(at + i, data[i:i + BANK]) for at, data in parts for i in range(0, len(data), BANK)]
+else:
     with open(os.path.join(OUT, "blocks.json")) as f:
         places = json.load(f)
     reu = read("reu.bin")
+    blocks = [(at, reu[at:at + size]) for at, size in places]
 
-    def pack(place):
-        at, size = place
-        path = os.path.join(OUT, "block_%06x" % at)
-        with open(path, "wb") as f:
-            f.write(reu[at:at + size])
-        subprocess.run([packer, "data", path, path + ".p"], check=True, stdout=subprocess.DEVNULL)
-        with open(path + ".p", "rb") as f:
-            return at.to_bytes(3, "little") + size.to_bytes(2, "little") + f.read()
-    with ThreadPoolExecutor(8) as e:
-        stream = b"".join(e.map(pack, places)) + b"\xff" * 5
-    blocks = len(places)
+def pack(block):
+    at, data = block
+    path = os.path.join(OUT, "block_%06x" % at)
+    with open(path, "wb") as f:
+        f.write(data)
+    subprocess.run([packer, "data", path, path + ".p"], check=True, stdout=subprocess.DEVNULL)
+    with open(path + ".p", "rb") as f:
+        return at.to_bytes(3, "little") + len(data).to_bytes(2, "little") + f.read()
+with ThreadPoolExecutor(8) as e:
+    stream = b"".join(e.map(pack, blocks)) + b"\xff" * 5
+labels = dict(re.findall(r"^(\w+)\s*=\s*(\$?[0-9a-f]+)\s*$", read("../%s.lbl" % name).decode(), re.M))
+image = banks(program)
 with open(os.path.join(OUT, "cart.inc"), "w") as f:
-    f.write("REU_BLOCKS = %d\nREU_FIRST = 5\n" % blocks)
+    f.write("RAM = %d\nBEGIN = %s\nPAGES = %d\nSTREAM = %d\n" % (ram, labels["begin"], (len(program) + 255) // 256, 1 + len(image)))
 asm("cart.asm", "cart.bin")
-rom = banks(read("cart.bin")) + (banks(program) + [bytes(BANK)] * 4)[:4] + banks(stream)
+rom = banks(read("cart.bin")) + image + banks(stream)
 size = next(s for s in (8, 16, 32, 64) if s >= len(rom))
 used = len(rom)
 rom += [b"\xff" * BANK] * (size - used)

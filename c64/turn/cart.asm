@@ -1,11 +1,16 @@
-; The cartridge of the map that turns (Magic Desk, 512 KB: the Ultimate has 6 bits for the bank): bank 0 this, 1 to 4 the program ($0800 to $87ff), then a stream of packed blocks for the REU:
-; where it goes (3 bytes), how long it is (2 bytes), the packed bytes (tools/pack.rs). The place $ff.... ends it.
-    .include "../build/turn/cart.inc"       ; REU_BLOCKS (0: it needs none), REU_FIRST
+; The cartridge of the map that turns (Magic Desk, up to 512 KB: the Ultimate has 6 bits for the bank): bank 0 this, from 1 on the program ($0800 ...), then a stream of packed blocks for the
+; REU or (RAM = 1) for the memory: where it goes (3 bytes), how long it is (2 bytes), the packed bytes (tools/pack.rs). The place $ff.... ends it.
+    .include "../build/turn/cart.inc"       ; RAM, BEGIN, PAGES (of the program), STREAM (its first bank)
 REU  = $df00
 TURBO = $d031           ; of an Ultimate 64, if its "Turbo Control" is "U64 Turbo Registers": only for loading
 LINE = $0400 + 11 * 40
 ptr  = $fb
 HERE = $2000            ; a block is unpacked here
+    .if RAM
+LOADER = $0200          ; this runs there
+    .else
+LOADER = $c000
+    .endif
 
 from    = $20           ; into the bank at $8000
 bank    = $22
@@ -70,17 +75,19 @@ cold:
     sta $da00,x
     sta $dae8,x
     lda copier,x
-    sta $c000,x
+    sta LOADER,x
     lda copier + $100,x
-    sta $c100,x
+    sta LOADER + $100,x
+    .if !RAM
     lda copier + $200,x
-    sta $c200,x
+    sta LOADER + $200,x
+    .endif
     inx
     bne -
     jmp run
 
 copier:
-    .logical $c000
+    .logical LOADER
 run:
     ldx #0
 -   lda wait_text,x
@@ -88,7 +95,7 @@ run:
     inx
     cpx #wait_end - wait_text
     bne -
-    .if REU_BLOCKS
+    .if !RAM
     lda #0
     sta REU + 9
     sta REU + 10
@@ -113,12 +120,13 @@ run:
     jmp _no_reu
 +   dex
     bpl -
+    .endif
     lda #0
     sta from
     sta done
     lda #$80
     sta from+1
-    ldx #REU_FIRST
+    ldx #STREAM
     stx bank
     stx $de00
 _block:
@@ -138,6 +146,22 @@ _block:
     lda #>HERE
     sta to+1
     jsr unpack
+    .if RAM
+    ldx size+1          ; whole pages
+    lda #<HERE
+    sta ptr
+    lda #>HERE
+    sta ptr+1
+    ldy #0
+-   lda (ptr),y
+    sta (place),y
+    iny
+    bne -
+    inc ptr+1
+    inc place+1
+    dex
+    bne -
+    .else
     ldx #2
 -   lda place,x
     sta REU + 4,x
@@ -153,6 +177,7 @@ _block:
     sta REU + 8
     lda #$90
     sta REU + 1
+    .endif
     lda done            ; a bar
     lsr
     tay
@@ -161,25 +186,28 @@ _block:
     inc done
     jmp _block
 _all:
-    .endif
     lda #$0b
     sta $d011
-    ldx #1
--   stx $de00
-    txa
-    asl
-    asl
-    asl
-    asl
-    asl
-    sec
-    sbc #$18
-    tay
+    ldx #1              ; the program
+    stx $de00
+    stx bank
+    ldy #0
+    sty from
+    sty to
     lda #$80
-    jsr copy
-    inx
-    cpx #5
-    bne -
+    sta from+1
+    lda #$08
+    sta to+1
+    ldx #PAGES
+_copy:
+    lda (from),y
+    sta (to),y
+    iny
+    bne _copy
+    jsr next_page
+    inc to+1
+    dex
+    bne _copy
     sei
     lda #$80            ; the cartridge off
     sta $de00
@@ -187,8 +215,9 @@ _all:
     sta $01
     ldx #0
     stx TURBO           ; the race itself is for 1 MHz
-    jmp $0800
+    jmp BEGIN
 
+    .if !RAM
 _byte:                  ; "ptr", and the last byte of the bank y
     lda #ptr
     sta REU + 2
@@ -212,24 +241,7 @@ _no_reu:
     bne -
 -   jmp -
 
-copy:                   ; 8 KB from page a to page y
-    sta ptr+1
-    sty ptr+3
-    stx _x+1
-    ldy #0
-    sty ptr
-    sty ptr+2
-    ldx #$20
--   lda (ptr),y
-    sta (ptr+2),y
-    iny
-    bne -
-    inc ptr+1
-    inc ptr+3
-    dex
-    bne -
-_x  ldx #0
-    rts
+    .endif
 
 next:                   ; the next byte of the stream -> a. x stays
     ldy #0
@@ -349,9 +361,13 @@ _gamma:
     .enc "screen"
 wait_text .text "loading lagoon loop"
 wait_end
+    .if !RAM
 none_text .text "this needs a reu of 1 mb or more"
 none_end
-    .cerror * > $c300
+    .cerror * > LOADER + $300
+    .else
+    .cerror * > LOADER + $200
+    .endif
     .here
     .cerror * > $a000
     .fill $a000 - *, $ff
