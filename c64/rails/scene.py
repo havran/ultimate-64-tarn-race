@@ -39,6 +39,12 @@ def png(path, rows):
                 + chunk(b"IDAT", zlib.compress(data, 9)) + chunk(b"IEND", b""))
 
 
+def on_way(t, name):
+    """The tiles of the pads or ramps of a track"""
+    curve = tracks.curve(t)
+    return gen.on_way(curve, gen.length(curve), t[name])
+
+
 def scene(t, turn_table):
     """turn_table: for the map that turns (seen from high above): lower things, nothing over the road"""
     rnd = random.Random(4)
@@ -154,7 +160,7 @@ def scene(t, turn_table):
         return tris, boards
     low, low_boards = scene(t, True)
     names = sorted({b[0] for b in boards + low_boards})
-    pads = [(p, "P") for p in t["pads"]] + [(p, "R") for p in t["ramps"]]
+    pads = [(p, "P") for p in on_way(t, "pads")] + [(p, "R") for p in on_way(t, "ramps")]
     out = ["path %d %r" % (len(curve), whole)] + ["%r %r" % p for p in curve]
     waves = random.Random(5)
     out += ["views %d %r" % (n, first)] + ["%r %r %r" % (x, y, w) for (x, y), w in zip(way, looks)]
@@ -232,7 +238,7 @@ def main():
                                                       for s in range(1 if which else SIZES) for y in range(CH)])
     with open(os.path.join(OUT, "track.json"), "w") as f:
         json.dump(dict(name=t["name"], n=n, whole=round(whole, 2), step=whole / n, sheets=sheets, across=ACROSS, down=DOWN, w=W, h=H, horizon=HORIZON, eye=EYE, fx=FX, fy=FY, near=NEAR, far=FAR,
-                       sizes=SIZES, dirs=DIRS, cw=CW, ch=CH, half=t["half"] * 16, pads=[[*p, 1] for p in t["pads"]] + [[*p, 2] for p in t["ramps"]], maps=maps, plain=simple, map_h=map_h, palette=["#" + p.hex() for p in PALETTE], x=[round(p[0], 2) for p in way], y=[round(p[1], 2) for p in way],
+                       sizes=SIZES, dirs=DIRS, cw=CW, ch=CH, half=t["half"] * 16, pads=[[*p, 1] for p in on_way(t, "pads")] + [[*p, 2] for p in on_way(t, "ramps")], maps=maps, plain=simple, map_h=map_h, palette=["#" + p.hex() for p in PALETTE], x=[round(p[0], 2) for p in way], y=[round(p[1], 2) for p in way],
                        look=[round(a, 4) for a in looks], seen=[int.from_bytes(seen[i * 2:i * 2 + 2], "little") for i in range(n)]), f, separators=(",", ":"))
     for a, b in ("page.html", "index.html"), ("demo.js", "demo.js"):
         shutil.copy(os.path.join(ROOT, "rails", a), os.path.join(OUT, b))

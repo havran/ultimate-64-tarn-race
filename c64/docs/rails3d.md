@@ -1,4 +1,4 @@
-# Study: 3D from the REU without turbo (a demo on the PC, nothing on the C64 yet)
+# Study: 3D from the REU without turbo (a demo on the PC; the plain map that turns runs on the C64: `docs/turn.md`)
 
 The idea of the user: a third mode for a normal C64 with an REU (Ultimate II+): views of the track are drawn in advance, the rivals are sprites. "Stated" = by the author, the rest is computed or estimated, nothing was tried.
 
@@ -33,7 +33,7 @@ The idea of the user: a third mode for a normal C64 with an REU (Ultimate II+): 
   drawn by k-means for the edges in all 128 angles (237,683 cells of 1,598,120 are mixed), 29 for things at whole cells (floes, rock, snowman, flag) and dots that show the speed. The edges are smoother than with a set for each 16 rows.
   A picture costs 640 cycles of DMA and 16 short transfers to set up, about 1500 cycles of 19,656 (estimate): any angle in any frame, 50 pictures a second. 32 angles would fit into the 512 KB of an old REU.
   What is lost: yellow boost pads (they are white and red now; sprites, or a colour RAM of their own), light blue, the stripes of the kerb.
-- Not tried: with a fixed set the CPU could look up each cell itself (map with direction and distance of the edge, a table for the angle), without any REU: 25 to 30 cycles a cell, so about a frame for the window (estimate), and rougher edges.
+- Both were built since then, also without a REU, and work: `docs/turn.md`.
 - In the memory of the C64: 2 sets x 2 KB, twice for changing without flicker = 8 KB, and two screens.
 - Packed (zlib) the last one is 882 KB, the first 510 KB: a track would fit into a cartridge of 1 MB (not built; unpacking on the C64 costs time).
 - Into the REU: the Ultimate loads a file straight into it (`DOS_CMD_LOAD_REU`, $21, of the Command Interface; and `CTRL_CMD_LOAD_REU`), the C64 only waits. How fast it is was not measured.

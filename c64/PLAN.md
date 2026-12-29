@@ -20,9 +20,12 @@
 ## Ďalej
 - Vyskúšať cartridge na Ultimate: raz s turbom a REU, raz bez nich.
 - Doladiť obťažnosť súperov v 2D podľa hrania.
-- Tretí režim „3D s REU bez turba" (tvoj nápad, pre C64 s Ultimate II+). Ukážka na PC je hotová (`rails/`, vyrobí ju `python3 rails/scene.py`) a má obe možnosti:
+- Tretí režim „otáčavá mapa" (pôvodne „3D s REU bez turba", tvoj nápad pre C64 s Ultimate II+). Ukážka na PC je hotová (`rails/`, vyrobí ju `python3 rails/scene.py`) a má obe možnosti:
   „koľajnice" (711 pohľadov pozdĺž trate, 5,9 MB, s horizontom, jazdí sa len dopredu a do strán) a „otočná mapa" (tvoj nápad: celý ostrov zo 64 uhlov, voľná jazda, bez horizontu).
   Mapa ako bitmapa zaberie 8,0 MB, zo znakov s dvoma sadami a rastrom 2,4 MB. **Zjednodušený ostrov so štyrmi farbami a jednou sadou znakov pre všetky uhly (tvoj nápad)** má pri 128 uhloch 1,6 MB, pri 32 len 0,4 MB,
   a otočiť sa dá v každom obrázku, 50-krát za sekundu (odhad). To je najlepší kandidát pre C64.
-  Treba vybrať, ktorá je lepšia; potom prvý pokus na C64. Podrobnosti sú v `docs/rails3d.md`.
+  Prvý pokus na C64 je hotový (`turn/`, jedno vznášadlo, bez súperov a zvuku, 1 MHz), v dvoch verziách (merané v ue2emu a VICE 29. 12. 2026):
+  - **z REU**: 50 obrázkov za sekundu (NTSC 60), zatiaľ jedna trať. Štyri trate by zbalené mali asi 0,9 MB, na 512 KB cartridge by sa zmestili len s 32 uhlami. Nahrávanie trate 44 s, s turbom Ultimate 64 5,5 s.
+  - **z RAM bez REU** (tvoj nápad): 25 obrázkov za sekundu (NTSC 28 až 29), hrany skoro rovnako pekné, všetky štyri trate sú už v jednej 128 KB cartridge a nahrajú sa asi za 3 s. Beží na každom C64.
+  Treba vyskúšať na Ultimate a vybrať jednu; potom súperi, boxy a zvuk. Podrobnosti sú v `docs/turn.md`.
 - Rozhodnúť, kam to dať na GitHub: do repozitára 3D verzie alebo samostatne.

@@ -1,4 +1,4 @@
-"""python3 turn/test_ram.py [--ntsc] [PLACES]: the map without a REU in VICE: at places and angles by lot (many near the road, some beyond the border) the screen is compared with the model
+"""python3 turn/test_ram.py [--ntsc] [PLACES [TRACK]]: the map without a REU in VICE: at places and angles by lot (many near the road, some beyond the border) the screen is compared with the model
 (gen_ram.py), also what ground_at says, and the cycles are counted"""
 import json
 import math
@@ -13,17 +13,17 @@ import tracks
 
 
 def main():
-    count = next((int(a) for a in sys.argv[1:] if a.isdigit()), 150)
+    count, track = ([int(a) for a in sys.argv[1:] if a.isdigit()] + [150, 1][len([a for a in sys.argv[1:] if a.isdigit()]):])[:2]
     rnd = random.Random(5)
-    what, far = gen_ram.world(tracks.TRACKS[0])
+    what, far = gen_ram.world(tracks.TRACKS[track - 1])
     _, table = gen_ram.characters()
-    with open(os.path.join(gen_ram.ROOT, "build", "rails", "track.json")) as f:
+    with open(os.path.join(gen_ram.ROOT, "build", "turn", "track_%d.json" % track)) as f:
         way = json.load(f)
     n = emu.labels("turn_ram")
     wrong = ground = 0
     same, turned, edges, most = [], [], [], 0
     with emu.Vice(os.path.join(gen_ram.ROOT, "build", "turn_ram.crt"), ntsc="--ntsc" in sys.argv, cycles=10 ** 9) as v:
-        v.run_to(n["work"])
+        choose(v, n, track)
         code = [0x78]                               # sei, the picture, the ground
         t = 0x02c0
         old = None
@@ -52,9 +52,10 @@ def main():
             u, w, sx, sy = gen_ram.anchor(px, py, a)
             want, e = gen_ram.picture(what, far, table, u, w, a)
             edges.append(e)
+            # beyond the left border another page than in the model can come before the row: also sea
             screen = 0x4400 if v.read(n["draw_to"])[0] >= 0x45 else 0x4000
             got = v.read(screen, 640)
-            bad = sum(p != q for r in range(16) for p, q in zip(got[r * 40:r * 40 + 39], want[r]))
+            bad = sum(p != q and max(p, q) >= gen_ram.ROAD for r in range(16) for p, q in zip(got[r * 40:r * 40 + 39], want[r]))
             if bad or (v.read(n["make_x"])[0] & 7, v.read(n["make_y"])[0]) != (sx, sy):
                 wrong += 1
                 if wrong < 4:
@@ -64,6 +65,15 @@ def main():
     print("%d places: %d pictures wrong, %d times another ground; edges %.0f, at most %d" % (count, wrong, ground, sum(edges) / count, max(edges)))
     for name, c in ("the same angle", same), ("a new angle", turned):
         print("%s: %.0f cycles, at most %d" % (name, sum(c) / len(c), max(c)))
+
+
+def choose(v, n, track):
+    """Past the list of the tracks"""
+    cart = emu.labels("turn_ram_cart")
+    v.run_to(cart["listed"])
+    v.write(cart["chosen"], [track - 1])
+    pc(v, cart["picked"])
+    v.run_to(n["work"])
 
 
 def below(what, far, px, py):

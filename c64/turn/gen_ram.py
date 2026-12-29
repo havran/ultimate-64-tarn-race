@@ -1,4 +1,4 @@
-"""python3 turn/gen_ram.py [TRACK]: what the map that turns needs without a REU (turn/from_ram.asm), into build/turn. Also the model of it: picture().
+"""python3 turn/gen_ram.py: what the map that turns needs without a REU (turn/from_ram.asm), into build/turn. track() makes the map of a track for build.py. Also the model of it: picture().
 
 The world is 128 x 128 entries of 8 texels, a page for each row: 128 bytes "what", 128 bytes "how far".
   what < 128: a character, the whole neighbourhood looks like this.  what >= 128: an edge: 1 kind(1) direction(6, 0 to 31): kind 0 road / kerb / snow, 1 snow / sea, and where it looks
@@ -15,6 +15,8 @@ OUT = os.path.join(ROOT, "build", "turn")
 sys.path.insert(0, os.path.join(ROOT, "..", "tarn-race", "tools"))      # "gen" is the one there
 import gen
 import tracks
+sys.path.append(os.path.join(ROOT, "rails"))
+import scene
 
 ANGLES, TILT, KERB = 64, .6, 6
 SEVENTHS, MIDDLE, BIAS, FIRST, PAGES = 7, 13, 13, 8, 24
@@ -40,8 +42,7 @@ def world(t):
     what, far = [[SEA] * 128 for _ in range(128)], [[0] * 128 for _ in range(128)]
     lines = min((at(t["line"][0], t["line"][1] + .5)[2] + k * 2 for k in (0,)), default=0)
     whole = max(at(x + .5, y + .5)[2] for y in range(64) for x in range(64))
-    pads = {tuple(p): PAD for p in t["pads"] if isinstance(p, tuple)}
-    pads.update({tuple(p): RAMP for p in t["ramps"] if isinstance(p, tuple)})
+    pads = {tuple(p): kind for kind, name in ((PAD, "pads"), (RAMP, "ramps")) for p in scene.on_way(t, name)}
     for y in range(128):
         for x in range(128):
             u, v = x / 2 + .25, y / 2 + .25
@@ -193,17 +194,55 @@ def picture(what, far, table, u, v, a):
     return [bytes(out[r * COLUMNS:(r + 1) * COLUMNS]) for r in range(ROWS)], edges
 
 
-SEGMENTS = [(0x75, 0xd0), (0xe0, 0xff)]         # pages for the map
+SEGMENTS = [(0x6f, 0xd0), (0xe0, 0xff)]         # pages for the map
+SMALL, SMALL_AT = 7, 44                         # the small map: characters across and down, behind the letters (gen.py)
+
+
+def write(name, data):
+    with open(os.path.join(OUT, name), "wb") as f:
+        f.write(bytes(data))
+
+
+def track(number):
+    """What only this track has -> [(name of the place in the program or an address, bytes)]"""
+    t = tracks.TRACKS[number]
+    what, far = world(t)
+    # the map: rows without anything are one page; before each group of pages must be one whose second half is sea
+    empty = bytes(256)
+    rows = [bytes(what[y]) + bytes(far[y]) for y in range(128)]
+    order = [y for y in range(128) if any(rows[y])]
+    count, where, segments, sea = len(order), [None] * 128, [], None
+    for first, end in SEGMENTS:
+        data = empty
+        if sea is None:                         # the first page of all is the sea
+            sea = first + 1
+            data = empty * 2
+        room = end - first - len(data) // 256
+        for y in order[:room]:
+            where[y] = first + len(data) // 256
+            data += rows[y]
+        order = order[room:]
+        segments.append((first * 256, data))
+    if order:
+        sys.exit("the map: %d rows too many" % len(order))
+    page_of = [sea if p is None else p for p in where]
+    _, way, looks, whole = scene.scene(t, False)
+    n = len(way)
+    with open(os.path.join(OUT, "track_%d.json" % (number + 1)), "w") as f:
+        json.dump(dict(name=t["name"], n=n, x=[p[0] for p in way], y=[p[1] for p in way], look=looks), f)
+    start = n - round(70 / whole * n)
+    fixed = lambda v: (round((v - 512) * 32) & 0xffff).to_bytes(2, "little")
+    begin = fixed(way[start][0]) + fixed(way[start][1]) + (round(looks[start] / 2 / math.pi * 65536) & 0xffff).to_bytes(2, "little")
+    along = bytes(min(range(0, n, 3), key=lambda i: (way[i][0] - x * 32 - 16) ** 2 + (way[i][1] - y * 32 - 16) ** 2) * 256 // n for y in range(32) for x in range(32))
+    at, side = gen.fields(t), SMALL * 8
+    points = [[sum(at((x + u) * 64 / side, (y + v) * 64 / side)[0] < 0 for u in (.25, .75) for v in (.25, .75)) > 1 for x in range(side)] for y in range(side)]
+    small = bytes(sum(points[r * 8 + j][c * 8 + i] << 7 - i for i in range(8)) for r in range(SMALL) for c in range(SMALL) for j in range(8))
+    print("%s: %d rows, %d edges in it" % (t["name"], count, sum(b > 127 for r in what for b in r)))
+    return dict(small=small, track_data=begin + bytes(page_of + [sea] * 128 + page_of[:COLUMNS]), way=along, segments=segments)
 
 
 def main():
-    t = tracks.TRACKS[int(sys.argv[1]) - 1 if len(sys.argv) > 1 and sys.argv[1].isdigit() else 0]
-    what, far = world(t)
     chars, table = characters()
-
-    def write(name, data):
-        with open(os.path.join(OUT, name), "wb") as f:
-            f.write(bytes(data))
     write("ram_chars.bin", [sum(c[y * 4 + x] << 6 - 2 * x for x in range(4)) for c in chars for y in range(8)])
     pages = bytearray(256 * (PAGES + 1))
     for p in range(PAGES):
@@ -215,49 +254,23 @@ def main():
             for d in range(32):
                 pages[(k >> 1) * 256 + (k & 1) * 32 + kind * 64 + d] = near[k][d]
     write("ram_tables.bin", pages[:256 * PAGES + 128])
-    # the map: rows without anything are one page; before each group of pages must be one whose second half is sea
-    empty = bytes(256)
-    rows = [bytes(what[y]) + bytes(far[y]) for y in range(128)]
-    order = [y for y in range(128) if any(rows[y])]
-    where, segments = [None] * 128, []
-    for first, end in SEGMENTS:
-        some, order = order[:end - first - 1], order[end - first - 1:]
-        if not segments:                        # the first page of all is the sea
-            sea = first + 1
-            some, order = some[:-1], some[-1:] + order
-            data = empty * 2
-        else:
-            data = empty
-        for y in some:
-            where[y] = first + len(data) // 256
-            data += rows[y]
-        segments.append((first, data))
-    if order:
-        sys.exit("the map: %d rows too many" % len(order))
-    page_of = [sea if p is None else p for p in where]
-    with open(os.path.join(OUT, "ram_map.json"), "w") as f:
-        json.dump([[first, data.hex()] for first, data in segments], f)
-    with open(os.path.join(ROOT, "build", "rails", "track.json")) as f:
-        way = json.load(f)
-    n = way["n"]
-    write("ram_way.bin", [min(range(0, n, 3), key=lambda i: (way["x"][i] - x * 32 - 16) ** 2 + (way["y"][i] - y * 32 - 16) ** 2) * 256 // n for y in range(32) for x in range(32)])
     byte = lambda k, v: "%s .byte %s\n" % (k, ",".join(str(b & 255) for b in v))
     all_steps = [steps(a) for a in range(ANGLES)]
-    with open(os.path.join(OUT, "ram_tables.inc"), "w") as f:
+    with open(os.path.join(OUT, "ram_angles.inc"), "w") as f:
         f.write("; made by turn/gen_ram.py\n")
-        f.write(byte("page_of", page_of + [sea] * 128 + page_of[:COLUMNS]))
         for name in "su", "sv", "tu", "tv":
             values = [t[name] * (-1 if name[0] == "t" else 1) for t in all_steps]
             f.write(byte(name + "_lo", values) + byte(name + "_hi", [v >> 8 for v in values]))
         for name in "cos", "sin", "lcos", "lsin", "rot":
             f.write(byte("t_" + name, [t[name] for t in all_steps]))
         f.write(byte("off_u", [abs(place(t["su"], COLUMN)[0]) for t in all_steps]) + byte("off_v", [abs(place(t["sv"], COLUMN)[0]) for t in all_steps]))
+    with open(os.path.join(OUT, "ram_classes.inc"), "w") as f:
+        f.write("; made by turn/gen_ram.py\n")
         f.write(byte("other_lo", [(48 - k & 1) * 32 + 128 for k in range(49)]) + byte("other_hi", [FIRST + (48 - k >> 1) - 1 for k in range(49)]))     # of the class on the other side
         f.write(byte("near_lo", [(k & 1) * 32 + 128 for k in range(49)]) + byte("near_hi", [FIRST + (k >> 1) - 1 for k in range(49)]))
         f.write(byte("ground_of", [GROUND[c] for c in range(EDGES)]))
     with open(os.path.join(OUT, "ram_consts.inc"), "w") as f:
         f.write("; made by turn/gen_ram.py\nTABLES = $%04x\nTABLES_END = $%04x\nROAD_TO = %d\nSNOW_TO = %d\nMAP_AT = $%04x\n" % (FIRST * 256, FIRST * 256 + 256 * PAGES + 128, MIDDLE + BIAS + 2, MIDDLE + BIAS, SEGMENTS[0][0] * 256))
-    print("map: %d rows, %d edges in it" % (sum(any(r) for r in rows), sum(b > 127 for r in what for b in r)))
 
 
 if __name__ == "__main__":

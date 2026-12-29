@@ -1,14 +1,15 @@
-; The cartridge of the map that turns (Magic Desk, up to 512 KB: the Ultimate has 6 bits for the bank): bank 0 this, from 1 on the program ($0800 ...), then a stream of packed blocks for the
+; The cartridge of the map that turns (Magic Desk, up to 512 KB: the Ultimate has 6 bits for the bank): bank 0 this, from 1 on the program ($0800 ...), then for each track a stream of packed blocks for the
 ; REU or (RAM = 1) for the memory: where it goes (3 bytes), how long it is (2 bytes), the packed bytes (tools/pack.rs). The place $ff.... ends it.
-    .include "../build/turn/cart.inc"       ; RAM, BEGIN, PAGES (of the program), STREAM (its first bank)
+    .include "../build/turn/cart.inc"       ; RAM, BEGIN, PAGES (of the program), TRACKS, their names and the first bank of each stream
 REU  = $df00
 TURBO = $d031           ; of an Ultimate 64, if its "Turbo Control" is "U64 Turbo Registers": only for loading
 LINE = $0400 + 11 * 40
 ptr  = $fb
-HERE = $2000            ; a block is unpacked here
     .if RAM
+HERE = $c000            ; a block is unpacked here, 4 KB at most. The last one stays there
 LOADER = $0200          ; this runs there
     .else
+HERE = $2000
 LOADER = $c000
     .endif
 
@@ -22,6 +23,8 @@ bits    = $2b
 place   = $2c           ; in the REU
 size    = $2f
 done    = $31
+chosen  = $32
+held    = $33
 
 get_bit .macro          ; -> carry. y stays 0
     asl bits
@@ -84,7 +87,84 @@ cold:
     .endif
     inx
     bne -
+    ldx #0
+    stx chosen
+    .if TRACKS > 1
+-
+    .for k = 0, k < TRACKS, k += 1
+    lda name_texts + 16 * k,x
+    sta LIST + 80 * k + 12,x
+    .endfor
+    inx
+    cpx #16
+    bne -
+    stx held
+show_list:
+    ldx chosen
+    ldy list_places,x
+    lda #">"
+    sta LIST + 9,y
+listed:
+    lda $d012           ; once a frame: a button bounces
+    cmp #$f0
+    bne listed
+-   cmp $d012
+    beq -
+    lda $dc00
+    and #$1f
+    cmp held
+    sta held
+    beq listed
+    lsr
+    bcc list_up
+    lsr
+    bcc list_down
+    lsr
+    lsr
+    lsr
+    bcs listed
+    lda #32             ; fire
+    ldx #79
+-   sta LIST,x
+    sta LIST + 80,x
+    sta LIST + 160,x
+    sta LIST + 240,x
+    dex
+    bpl -
+    bmi list_go
+list_up ldx chosen
+    dex
+    bpl list_set
+    ldx #TRACKS - 1
+    bne list_set
+list_down:
+    ldx chosen
+    inx
+    cpx #TRACKS
+    bne list_set
+    ldx #0
+list_set:
+    ldy chosen
+    stx chosen
+    lda list_places,y
+    tay
+    lda #32
+    sta LIST + 9,y
+    bne show_list
+list_places .byte 80 * range(TRACKS)
+list_go
+    .endif
+picked:
+    ldx chosen
+    lda first_bank,x
+    sta chosen          ; the first bank
     jmp run
+first_bank
+    #first_banks
+name_texts
+    .enc "screen"
+    #names
+LIST = $0400 + 8 * 40
 
 copier:
     .logical LOADER
@@ -95,7 +175,9 @@ run:
     inx
     cpx #wait_end - wait_text
     bne -
-    .if !RAM
+    .if RAM
+    jsr image
+    .else
     lda #0
     sta REU + 9
     sta REU + 10
@@ -126,7 +208,7 @@ run:
     sta done
     lda #$80
     sta from+1
-    ldx #STREAM
+    ldx chosen
     stx bank
     stx $de00
 _block:
@@ -147,8 +229,12 @@ _block:
     sta to+1
     jsr unpack
     .if RAM
-    ldx size+1          ; whole pages
-    lda #<HERE
+    lda place+1         ; into the screen
+    cmp #4
+    bne +
+    lda #$0b
+    sta $d011
++   lda #<HERE
     sta ptr
     lda #>HERE
     sta ptr+1
@@ -156,10 +242,15 @@ _block:
 -   lda (ptr),y
     sta (place),y
     iny
-    bne -
+    bne +
     inc ptr+1
     inc place+1
-    dex
++   lda size
+    bne +
+    dec size+1
++   dec size
+    lda size
+    ora size+1
     bne -
     .else
     ldx #2
@@ -188,26 +279,9 @@ _block:
 _all:
     lda #$0b
     sta $d011
-    ldx #1              ; the program
-    stx $de00
-    stx bank
-    ldy #0
-    sty from
-    sty to
-    lda #$80
-    sta from+1
-    lda #$08
-    sta to+1
-    ldx #PAGES
-_copy:
-    lda (from),y
-    sta (to),y
-    iny
-    bne _copy
-    jsr next_page
-    inc to+1
-    dex
-    bne _copy
+    .if !RAM
+    jsr image
+    .endif
     sei
     lda #$80            ; the cartridge off
     sta $de00
@@ -242,6 +316,29 @@ _no_reu:
 -   jmp -
 
     .endif
+
+image:                  ; the program
+    ldx #1
+    stx $de00
+    stx bank
+    ldy #0
+    sty from
+    sty to
+    lda #$80
+    sta from+1
+    lda #$08
+    sta to+1
+    ldx #PAGES
+_copy:
+    lda (from),y
+    sta (to),y
+    iny
+    bne _copy
+    jsr next_page
+    inc to+1
+    dex
+    bne _copy
+    rts
 
 next:                   ; the next byte of the stream -> a. x stays
     ldy #0
@@ -359,7 +456,7 @@ _gamma:
     jmp -
 +   rts
     .enc "screen"
-wait_text .text "loading lagoon loop"
+wait_text .text "loading ..."
 wait_end
     .if !RAM
 none_text .text "this needs a reu of 1 mb or more"

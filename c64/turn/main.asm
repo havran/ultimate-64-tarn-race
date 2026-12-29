@@ -207,22 +207,17 @@ start:
     sta SCREEN_2 + $3f9
     .endif
     jsr panel_on
-    lda #<START_X
-    sta px+1
-    lda #>START_X
-    sta px+2
-    lda #<START_Y
-    sta py+1
-    lda #>START_Y
-    sta py+2
-    lda #<START_YAW
-    sta yaw
-    sta way
-    sta view
-    lda #>START_YAW
-    sta yaw+1
-    sta way+1
-    sta view+1
+    ldx #1
+-   lda begin_x,x
+    sta px+1,x
+    lda begin_y,x
+    sta py+1,x
+    lda begin_yaw,x
+    sta yaw,x
+    sta way,x
+    sta view,x
+    dex
+    bpl -
     lda #250
     sta progress
     lda #$ff            ; nothing loaded yet
@@ -1048,8 +1043,18 @@ _speed:
     .align $100
 squares .binary "../build/turn/squares.bin"
 sine    .binary "../build/turn/sine.bin"
-    .if !RAM
+    .if RAM
+    .include "../build/turn/ram_angles.inc"
+track_data .fill 6      ; where one begins and looks to: written by the cartridge
+begin_x = track_data
+begin_y = track_data + 2
+begin_yaw = track_data + 4
+page_of .fill 256 + 39  ; the page of each row of the world
+    .else
     .include "../build/turn/angles.inc"
+begin_x .word START_X
+begin_y .word START_Y
+begin_yaw .word START_YAW
     .endif
 program_end
     .cerror * > SCREEN, "the program is too long"
@@ -1067,7 +1072,7 @@ program_end
     .byte %11100000, 0, 0, %11100000, 0, 0, %11100000, 0, 0
     .fill 54, 0
     .if RAM
-    .include "../build/turn/ram_tables.inc"
+    .include "../build/turn/ram_classes.inc"
 row_code
     #make_row
     .cerror * > MAP_AT

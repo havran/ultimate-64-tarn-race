@@ -1,4 +1,4 @@
-"""python3 turn/look.py [--ntsc] [--ram] "wait 3000; shot a; hold right; say": the map that turns in ue2emu with these commands of its control port; "shot x" saves build/turn_x.png,
+"""python3 turn/look.py [--ntsc] [--ram] [TRACK] "wait 3000; shot a; hold right; say": the map that turns in ue2emu with these commands of its control port; "shot x" saves build/turn_x.png,
 "hold DIRECTION" and "free" move the stick, "say" prints what happens"""
 import os
 import sys
@@ -15,13 +15,23 @@ class Turn(emu.Ultimate):
         if not ram:
             self.config("REU Size", "16 MB", "C64 and Cartridge Settings")
 
-    def go(self):
+    def go(self, track=1):
         self.run_crt(self.name)
         self.cmd("wait 2000")
+        if self.name == "turn_ram":     # the list of the tracks
+            for _ in range(track - 1):
+                self.cmd("joy-hold 2 down")
+                self.cmd("wait 100")
+                self.cmd("joy-release 2")
+                self.cmd("wait 100")
+            self.cmd("png " + os.path.join(emu.ROOT, "build", "turn_list.png"))
+            self.cmd("joy-hold 2 fire")
+            self.cmd("wait 100")
+            self.cmd("joy-release 2")
         for n in range(200):
             self.cmd("wait 250")
             self.loading = 2 + n / 4
-            if self.read(self.names["begin"], 1)[0] == 0x4c and self.word("pictures"):
+            if self.read(self.names["begin"], 1)[0] == 0x4c and 0 < self.word("pictures") < 1000 and self.word("frames") < 1000:
                 return
         raise SystemExit("it does not start")
 
@@ -56,6 +66,6 @@ def play(u, line, stick=[None]):
 
 if __name__ == "__main__":
     with Turn(ram="--ram" in sys.argv, ntsc="--ntsc" in sys.argv) as u:
-        u.go()
+        u.go(next((int(a) for a in sys.argv[1:-1] if a.isdigit()), 1))
         for line in sys.argv[-1].split(";"):
             play(u, line)

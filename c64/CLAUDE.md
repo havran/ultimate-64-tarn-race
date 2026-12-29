@@ -52,3 +52,4 @@ The map of memory is at the top of `main.asm`.
 - After `cmp` with a branch that was not taken the carry is known, but which way: `bcs` instead of `bcc` made each picture late.
 - `joy 2 right 100` and then a wait: the title sees a direction only when it is new. Up and down there change between race and cup.
 - `rails/`: a demo on the PC of a third way, 3D from the REU without turbo (`docs/rails3d.md`): `python3 rails/scene.py`, then `node rails/try_page.js FOLDER` and look at the pictures. It uses the tracks and crafts of `../tarn-race`.
+- `turn/`: a first try of the map that turns on the C64, from the REU or straight from the RAM (`docs/turn.md`). `python3 turn/build.py [--ram]`, then `turn/test_ram.py`, `turn/lap.py --ram TRACK`. `import gen` there is the one of `../tarn-race/tools`.
