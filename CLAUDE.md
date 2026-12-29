@@ -159,6 +159,7 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 
 - The registers of the VIC for a mode come from the program loaded for it: `sky_fine` was 0 there, and the first frame of each race had a wrong sky.
 - One player draws where two have the black gap between the views: `record.asm` clears it before each race of two.
+- `leave.asm` (page 2): RUN/STOP + RESTORE in the race and in the title go back to the first screen of the common cartridge of `../tarn-race-c64`, when it is there ("TA" at `$8009` after `$de00` = 0); otherwise to the title as before.
 - `boot.asm` is dark (`$d011` = `$0b`) until the title is there; the message is seen only when `speed_test` fails or the REU is missing. Before, the program could be seen as garbage below the message.
 - Two things in the same page of the REU: the end of the title had the pattern of the tiles. Look at the sizes after each change of `_parts` in `boot.asm`.
 

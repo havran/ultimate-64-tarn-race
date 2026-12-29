@@ -81,7 +81,10 @@ _loop:
     lda #0
     sta ticks
     jsr read_joy
-    lda #$35
+    jsr stop
+    bcs +
+    jsr leave
++   lda #$35
     sta $01
     lda press
     bne _start

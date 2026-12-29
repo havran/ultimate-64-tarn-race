@@ -41,7 +41,10 @@ step:
     ldy #>read_joy
     jsr both
     jsr stop
-    bcc to_title
+    bcs +
+    jsr leave
+    jmp to_title
++
     lda state
     cmp #1
     beq _count

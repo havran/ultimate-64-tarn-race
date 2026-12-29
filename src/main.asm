@@ -412,6 +412,7 @@ page_2_from             ; small places for the rest of the program
     .include "draw.asm"
     .include "steer.asm"
     .include "advance.asm"
+    .include "leave.asm"
 page_2_end
     .cerror * > $0400, "too long", * - $0400
     .here
