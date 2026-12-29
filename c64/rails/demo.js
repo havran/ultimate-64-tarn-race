@@ -23,8 +23,9 @@ const small_ctx = small.getContext("2d"), image = small_ctx.createImageData(WIDE
 const big = $("screen"), big_ctx = big.getContext("2d");
 
 let track, colours, craft, craft_flat, ground, small_map, sheets = [];
-const kinds = { tiled: [], maps: [] };                       // the map that turns: as text with 256 characters for each 16 rows, and as bitmaps
-let maps = kinds.tiled;
+// The map that turns: the plain island with one set of characters for all angles; text with a set for each 16 rows; bitmaps
+const kinds = { plain: { of: "plain", parts: 128, at: [] }, tiled: { of: "maps", parts: 64, at: [] }, maps: { of: "maps", parts: 64, at: [] } };
+let kind = kinds.plain;
 let way_a = true, by_robot = true, paused = matchMedia("(prefers-reduced-motion: reduce)").matches, saving = false;
 let me, others, clock = 0;
 
@@ -61,15 +62,15 @@ async function load() {
   await Promise.all(Array.from({ length: track.sheets }, (_, i) => picture("views_" + i + ".png").then(p => { sheets[i] = p; loading(++done / track.sheets); })));
   start();
   requestAnimationFrame(frame);
-  await turns("tiled");
+  await turns("plain");
 }
 async function turns(name) {
-  const to = kinds[name];
+  const to = kinds[name], per = to.parts / 8;
   if (to.asked) return;
   to.asked = true;
   for (const k of [0, 4, 2, 6, 1, 3, 5, 7]) {                // each file has every eighth angle
-    const p = await picture(name + "_" + k + ".png");
-    for (let i = 0; i < 8; i++) to[k + i * 8] = { w: p.w, at: p.at.subarray(i * track.map_h * p.w, (i + 1) * track.map_h * p.w) };
+    const p = await picture(name + "_" + k + ".png"), size = track.map_h * p.w;
+    for (let i = 0; i < per; i++) to.at[k + i * 8] = { w: p.w, at: p.at.subarray(i * size, (i + 1) * size) };
   }
 }
 
@@ -203,13 +204,13 @@ function rails() {
 }
 
 function turning() {
-  const parts = 64, by = saving ? 2 : 1;
+  const parts = kind.parts, by = saving ? 2 : 1;
   let a = ((Math.round(me.view / TURN * parts / by) * by) % parts + parts) % parts;
-  for (let k = 1; !maps[a] && k < 65; k++) a = (a + (k & 1 ? k : -k) + 64) % 64;           // not loaded yet: the nearest one
-  if (!maps[a]) { buf.fill(0, 0, VIEW * WIDE); text(120, 60, "LOADING", 1); return; }
-  const w = a * TURN / parts, dx = Math.cos(w), dy = Math.sin(w), [wide, high, mx, my] = track.maps[a], line = maps[a].w;
+  for (let k = 1; !kind.at[a] && k <= parts; k++) a = (a + (k & 1 ? k : -k) + parts) % parts;           // not loaded yet: the nearest one
+  if (!kind.at[a]) { buf.fill(0, 0, VIEW * WIDE); text(120, 60, "LOADING", 1); return; }
+  const w = a * TURN / parts, dx = Math.cos(w), dy = Math.sin(w), [wide, high, mx, my] = track[kind.of][a], line = kind.at[a].w, map = kind.at[a].at;
   const to = (x, y) => [-dy * (x - 512) + dx * (y - 512) + mx, -(dx * (x - 512) + dy * (y - 512)) * .6 + my];
-  const [px, py] = to(me.x, me.y), left = clamp(Math.round(px) - 160, 0, wide * 2 - WIDE), top = clamp(Math.round(py) - OWN_LINE, 0, high - VIEW), map = maps[a].at;
+  const [px, py] = to(me.x, me.y), left = clamp(Math.round(px) - 160, 0, wide * 2 - WIDE), top = clamp(Math.round(py) - OWN_LINE, 0, high - VIEW);
   for (let y = 0; y < VIEW; y++) for (let x = 0, from = (y + top) * line; x < WIDE; x++) buf[y * WIDE + x] = map[from + (x + left >> 1)];
   const list = [];
   for (const o of [me, ...others]) {
@@ -268,8 +269,9 @@ function frame(now) {
   if (!drawn) { draw(); drawn = true; }
   rest = paused ? 0 : Math.min(rest + now - last, 200);
   last = now;
-  if (rest < 40) return;
-  while (rest >= 40) { step(); step(); rest -= 40; }          // two steps to a picture: 25 pictures a second
+  const fast = !way_a && kind === kinds.plain, time = fast ? 20 : 40;         // the plain map: 50 pictures a second, the others 25
+  if (rest < time) return;
+  while (rest >= time) { step(); if (!fast) step(); rest -= time; }
   draw();
 }
 
@@ -288,16 +290,18 @@ $("turn").onclick = () => choose(false);
 $("pilot").onclick = () => { by_robot = !by_robot; pressed("pilot", by_robot); if (me) draw(); };
 $("pause").onclick = () => { paused = !paused; pressed("pause", paused); };
 const failed = e => { $("hint").textContent = "Obrázky trate sa nenačítali (" + e.message + "). Skús stránku otvoriť znova."; };
-$("half").onchange = $("tiles").onchange = () => {
+const ABOUT = { plain: ["1,6 MB", "0,8 MB", "640 taktov", "50"], tiled: ["2,4 MB", "1,2 MB", "najviac 5 376 taktov", "25"], maps: ["8,0 MB", "4,0 MB", "6 400 taktov", "25"] };
+$("half").onchange = $("kind").onchange = () => {
   saving = $("half").checked;
-  const tiles = $("tiles").checked;
-  maps = tiles ? kinds.tiled : kinds.maps;
-  if (!tiles) turns("maps").catch(failed);
+  const name = $("kind").value, [all, half, copy, rate] = ABOUT[name];
+  kind = kinds[name];
+  turns(name).catch(failed);
   $("views").textContent = saving ? Math.ceil(track.n / 2) : track.n;
-  $("angles").textContent = saving ? 32 : 64;
+  $("angles").textContent = saving ? kind.parts / 2 : kind.parts;
   $("mem_a").textContent = saving ? "3,0 MB" : "5,9 MB";
-  $("mem_b").textContent = tiles ? (saving ? "1,2 MB" : "2,4 MB") : saving ? "4,0 MB" : "8,0 MB";
-  $("copy_b").textContent = tiles ? "najviac 5 376 taktov" : "6 400 taktov";
+  $("mem_b").textContent = saving ? half : all;
+  $("copy_b").textContent = copy;
+  $("rate_b").textContent = rate;
   if (me) draw();
 };
 const NAMES = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowDown: "down", KeyS: "down" };

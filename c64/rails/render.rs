@@ -22,6 +22,8 @@ const ANGLES: usize = 64;
 const TILT: f64 = 0.6;
 const UP: f64 = 0.8;      // of the map that turns: a texel to the front, a texel up, in lines
 const BAND: usize = 16;                         // rows of the map that share 256 characters, when it is text
+const PLAIN_ANGLES: usize = 128;
+const RESERVED: usize = 32;                     // characters of the plain island for things that stand on it
 const G: usize = 2;                             // samples of the ground for a texel
 const GROUND: usize = 1024 * G;
 
@@ -174,7 +176,7 @@ fn characters(b: &Buffer, most: usize, labs: &[[f64; 3]; 16], from: usize, down:
     Text { points: out, set, cells: now.iter().map(|n| n.1 as u8).collect(), colours: own.iter().map(|&c| c as u8 | 8).collect(), wrong: now.iter().map(|n| n.0 as f64).sum() }
 }
 
-struct World { mips: Vec<Vec<[u8; 3]>>, kinds: Vec<u8> }
+struct World { mips: Vec<Vec<[u8; 3]>> }
 impl World {
     /// the ground at a place, middled over about "size" texels
     fn at(&self, x: f64, y: f64, size: f64) -> [u8; 3] {
@@ -196,6 +198,134 @@ fn hash(x: i64, y: i64) -> f64 {
 fn threads<F: Fn(usize) + Sync>(count: usize, f: F) {
     let next = AtomicUsize::new(0);
     std::thread::scope(|s| for _ in 0..8 { s.spawn(|| loop { let i = next.fetch_add(1, Ordering::Relaxed); if i >= count { break } f(i) }); });
+}
+
+/// What stands on the plain island, each at whole cells: G dark grey, W white, B blue, R red, a dot is the ground
+const STAMPS: [&[&str]; 5] = [
+    &[".....W......", "....WW......", "....WWG.....", "...WWWG.....", "...WWWGG..W.", "..WWWWGG.WW.", "..WWWWGG.WWG", "..WWWWWGGWWG", ".WWWWWWGGWWG", ".WWWWWWGGGWG", ".WWWWWWWGGGG", "WWWWWWWWGGGG", "WWWWWWWWGGGG", "WWWWWWWWWGGG", ".GGGGGGGGGG.", "............"],
+    &["........", "........", "...W....", "..WW....", "..WWG...", ".WWWG...", ".WWWGG..", ".WWWGG..", "WWWWGGG.", "WWWWGGG.", "WWWWWGGG", "WWWWWGGG", ".GGGGGG.", "........", "........", "........"],
+    &["...GG...", "..GGGG..", ".GGGGGG.", ".GGGGGGB", "GGGGGGBB", "GGGGGBBB", ".GGGBBBB", "..BBBB.."],
+    &["....", ".GG.", ".GG.", "GGGG", "BWWB", "BGWB", ".RR.", "BWWB", "BWWB", "B.GB", "B..B", "B.GB", "B..B", ".BB.", "....", "...."],
+    &["GRR.", "GRRR", "GRRR", "GRR.", "G...", "G...", "G...", "G...", "G...", "G...", "G...", "G...", "GBB.", "....", "....", "...."]];
+/// Dots that show how fast one moves: the ground, their colour, width and height, the places in a cell
+const DOTS: [(usize, usize, usize, usize, &[(usize, usize)]); 3] = [
+    (0, 1, 2, 2, &[(0, 0), (2, 0), (0, 3), (2, 3), (0, 6), (2, 6)]), (1, 2, 1, 1, &[(0, 1), (2, 1), (0, 5), (2, 5)]), (2, 1, 3, 1, &[(0, 1), (0, 4), (0, 6)])];
+
+/// The plain island: four colours for all cells and one set of 256 characters for all angles, so only the characters of the window (640 bytes) are copied for a picture.
+fn plain(folder: &str, path: &[[f64; 2]], ground: &World, labs: &[[f64; 3]; 16]) {
+    const SHARED: [usize; 4] = [11, 1, 6, 2];
+    const TIMES: usize = 4;                     // samples of a point: 4 x 4
+    type Need = [[f32; 4]; 32];
+    struct Map { across: usize, down: usize, x0: f64, y0: f64, text: String, needs: Vec<Need> }
+    let maps: Vec<std::sync::Mutex<Option<Map>>> = (0..PLAIN_ANGLES).map(|_| Default::default()).collect();
+    threads(PLAIN_ANGLES, |a| {
+        let look = a as f64 * 2. * std::f64::consts::PI / PLAIN_ANGLES as f64;
+        let (dx, dy) = (look.cos(), look.sin());
+        let (mut x0, mut x1, mut y0, mut y1) = (1e9f64, -1e9f64, 1e9f64, -1e9f64);
+        for p in path { let (rx, ry) = (p[0] - 512., p[1] - 512.); let q = [-dy * rx + dx * ry, -(dx * rx + dy * ry) * TILT]; x0 = x0.min(q[0]); x1 = x1.max(q[0]); y0 = y0.min(q[1]); y1 = y1.max(q[1]) }
+        let (x0, y0) = (((x0 - 176.) / 8.).floor() * 8., ((y0 - 112.) / 8.).floor() * 8.);
+        let (across, down) = (((x1 + 176. - x0) / 8.).ceil() as usize, ((y1 + 56. - y0) / 8.).ceil() as usize);
+        let needs = (0..across * down).map(|i| std::array::from_fn(|j| {
+            let (px, py) = ((i % across * 4 + j % 4) as f64, (i / across * 8 + j / 4) as f64);
+            let mut sum = [0f64; 3];
+            for k in 0..TIMES * TIMES {
+                let (u, v) = ((px + ((k % TIMES) as f64 + 0.5) / TIMES as f64) * 2. + x0, -(py + ((k / TIMES) as f64 + 0.5) / TIMES as f64 + y0) / TILT);
+                let c = ground.at(512. + dx * v - dy * u, 512. + dy * v + dx * u, 0.5);
+                for q in 0..3 { sum[q] += c[q] as f64 }
+            }
+            let c = lab(sum.map(|v| v / (TIMES * TIMES) as f64));
+            SHARED.map(|k| (0..3).map(|j| { let d = c[j] - labs[k][j]; if j == 0 { d * d } else { d * d * 1.6 } }).sum::<f64>() as f32)
+        })).collect();
+        *maps[a].lock().unwrap() = Some(Map { across, down, x0, y0, text: format!("{} {} {} {}\n", across * 4, down * 8, -x0, -y0), needs });
+    });
+    let maps: Vec<Map> = maps.into_iter().map(|m| m.into_inner().unwrap().unwrap()).collect();
+    let best = |n: &Need| -> [u8; 32] { std::array::from_fn(|i| (0..4).min_by(|&p, &q| n[i][p].total_cmp(&n[i][q])).unwrap() as u8) };
+    let wrong = |n: &Need, c: &[u8; 32]| (0..32).map(|i| n[i][c[i] as usize]).sum::<f32>();
+    // cells of one colour are done; the others share the rest of the characters
+    let mixed: Vec<&Need> = maps.iter().flat_map(|m| m.needs.iter()).filter(|n| { let c = best(n); c.iter().any(|&v| v != c[0]) }).collect();
+    let least: Vec<f32> = mixed.iter().map(|n| wrong(n, &best(n))).collect();
+    let parts = 64;
+    let of = |part: usize| part * mixed.len() / parts..(part + 1) * mixed.len() / parts;
+    let mut set: Vec<[u8; 32]> = (0..4).map(|c| [c; 32]).collect();
+    let nearest = |set: &[[u8; 32]], first: usize| -> Vec<(f32, usize)> {
+        let done: Vec<std::sync::Mutex<Vec<(f32, usize)>>> = (0..parts).map(|_| Default::default()).collect();
+        threads(parts, |p| { *done[p].lock().unwrap() = mixed[of(p)].iter().map(|n| (first..set.len()).map(|k| (wrong(n, &set[k]), k)).min_by(|a, b| a.0.total_cmp(&b.0)).unwrap()).collect() });
+        done.into_iter().flat_map(|d| d.into_inner().unwrap()).collect()
+    };
+    let mut now = nearest(&set, 0);
+    while set.len() < 256 - RESERVED {
+        // the next one: a cell taken by lot, the worse it is drawn the more likely
+        let all: f64 = now.iter().zip(&least).map(|(n, l)| (n.0 - l) as f64).sum();
+        let mut lot = hash(set.len() as i64, 99) * all;
+        let k = now.iter().zip(&least).position(|(n, l)| { lot -= (n.0 - l) as f64; lot <= 0. }).unwrap_or(0);
+        set.push(best(mixed[k]));
+        for (o, n) in now.iter_mut().zip(nearest(&set, set.len() - 1)) { if n.0 < o.0 { *o = n } }
+    }
+    for _ in 0..25 {
+        let mut sums = vec![[[0f32; 4]; 32]; set.len()];
+        for (n, &(_, k)) in mixed.iter().zip(&now) { for i in 0..32 { for j in 0..4 { sums[k][i][j] += n[i][j] } } }
+        for k in 4..set.len() { if sums[k][0] != [0.; 4] { set[k] = best(&sums[k]) } }
+        now = nearest(&set, 0);
+    }
+    println!("plain: {} cells, {} of them mixed, wrong {:.0}, at least {:.0}", maps.iter().map(|m| m.needs.len()).sum::<usize>(), mixed.len(), now.iter().map(|n| n.0 as f64).sum::<f64>(), least.iter().map(|&n| n as f64).sum::<f64>());
+    // the places of the things and dots: the ground around them is of one kind
+    let kind = |x: f64, y: f64| SHARED.iter().position(|&c| ground.at(x, y, 0.5) == PALETTE[c]);
+    let open = |x: f64, y: f64, r: f64, k: usize| (0..12).all(|i| { let w = i as f64 * 0.5236; kind(x + r * w.cos(), y + r * w.sin()) == Some(k) && kind(x + r * 0.5 * w.cos(), y + r * 0.5 * w.sin()) == Some(k) });
+    let mut things: Vec<(usize, f64, f64)> = vec![];
+    for (cell, dense, list, k, r, salt) in [(86., 0.75, &[0usize, 1, 1][..], 2usize, 28., 1000i64), (52., 0.5, &[2, 3, 4][..], 1, 17., 2000)] {
+        for i in -4..24 { for j in -4..24 {
+            let (x, y) = ((i as f64 + hash(i + salt, j) * 0.8) * cell, (j as f64 + hash(i, j + salt) * 0.8) * cell);
+            if hash(i + salt, j + salt) < dense && open(x, y, r, k) { things.push((list[(hash(i + 2 * salt, j) * list.len() as f64) as usize], x, y)) }
+        } }
+    }
+    let mut dots: Vec<(usize, f64, f64)> = vec![];
+    let mut way = 0.;
+    for (a, b) in path.iter().zip(path.iter().skip(1)) { let old = way; way += (a[0] - b[0]).hypot(a[1] - b[1]); if (old / 46.).floor() != (way / 46.).floor() { dots.push((0, b[0], b[1])) } }
+    for (k, cell) in [(1usize, 30.), (2, 38.)] { for i in -8..44 { for j in -8..44 {
+        let (x, y) = ((i as f64 + hash(i + 50, j + k as i64)) * cell, (j as f64 + hash(i, j + 70 + k as i64)) * cell);
+        if kind(x, y) == Some(k) { dots.push((k, x, y)) }
+    } } }
+    assert!(STAMPS.iter().map(|s| s.len() * s[0].len() / 32).sum::<usize>() + DOTS.iter().map(|d| d.4.len()).sum::<usize>() <= RESERVED);
+    let mut out: Vec<u8> = vec![];
+    let mut at = 0;
+    for (a, m) in maps.iter().enumerate() {
+        let start = out.len();
+        out.resize(start + m.needs.len() * 32, 0);
+        let mut cells: Vec<[u8; 32]> = m.needs.iter().map(|n| { let c = best(n); if c.iter().any(|&v| v != c[0]) { at += 1; set[now[at - 1].1] } else { c } }).collect();
+        let look = a as f64 * 2. * std::f64::consts::PI / PLAIN_ANGLES as f64;
+        let (dx, dy) = (look.cos(), look.sin());
+        let to = |x: f64, y: f64| { let (rx, ry) = (x - 512., y - 512.); (-dy * rx + dx * ry - m.x0, -(dx * rx + dy * ry) * TILT - m.y0) };
+        for &(k, x, y) in &dots {
+            let (u, v) = to(x, y);
+            let (ground, colour, w, h, places) = DOTS[k];
+            if u < 0. || v < 0. || u >= m.across as f64 * 8. || v >= m.down as f64 * 8. { continue }
+            let i = v as usize / 8 * m.across + u as usize / 8;
+            if cells[i] != [ground as u8; 32] { continue }
+            let (px, py) = (u.rem_euclid(8.) / 2. - w as f64 / 2., v.rem_euclid(8.) - h as f64 / 2.);
+            let p = places.iter().min_by(|p, q| (p.0 as f64 - px).hypot((p.1 as f64 - py) / 2.).total_cmp(&(q.0 as f64 - px).hypot((q.1 as f64 - py) / 2.))).unwrap();
+            for j in 0..h { for i_ in 0..w { cells[i][(p.1 + j) * 4 + p.0 + i_] = colour as u8 } }
+        }
+        for &(k, x, y) in &things {
+            let (u, v) = to(x, y);
+            let art = STAMPS[k];
+            let (w, h, ground) = (art[0].len() / 4, art.len() / 8, if k < 2 { 2 } else { 1 });
+            let (column, row) = ((u / 8. - w as f64 / 2.).round(), (v / 8. - h as f64).round());
+            if column < 0. || row < 0. || column as usize + w > m.across || row as usize + h > m.down { continue }
+            for j in 0..h * 8 { for i in 0..w * 4 {
+                cells[(row as usize + j / 8) * m.across + column as usize + i / 4][j % 8 * 4 + i % 4] = match art[j].as_bytes()[i] { b'G' => 0, b'W' => 1, b'B' => 2, b'R' => 3, _ => ground };
+            } }
+        }
+        for (i, shape) in cells.iter().enumerate() {
+            for j in 0..32 { out[start + (i / m.across * 8 + j / 4) * m.across * 4 + i % m.across * 4 + j % 4] = SHARED[shape[j] as usize] as u8 }
+        }
+        if a == 0 { println!("plain: {} things, {} dots, {} different characters at angle 0", things.len(), dots.len(), cells.iter().collect::<std::collections::HashSet<_>>().len()) }
+    }
+    let every: std::collections::HashSet<Vec<u8>> = { let mut all = std::collections::HashSet::new(); let mut start = 0; for m in &maps { for i in 0..m.needs.len() {
+        all.insert((0..32).map(|j| out[start + (i / m.across * 8 + j / 4) * m.across * 4 + i % m.across * 4 + j % 4]).collect()); } start += m.needs.len() * 32 } all };
+    println!("plain: {} different characters in all angles", every.len());
+    assert!(every.len() <= 256);
+    fs::write(format!("{folder}/plain.raw"), out).unwrap();
+    fs::write(format!("{folder}/plain.txt"), maps.iter().map(|m| m.text.clone()).collect::<String>()).unwrap();
 }
 
 fn main() {
@@ -231,11 +361,11 @@ fn main() {
     // ---- the ground. The rules are those of fields() in ../tarn-race/tools/gen.py: the distance to the way tells road, kerb and snow; shore and lakes
     let mut along = vec![0f64];
     for i in 0..n { let (a, b) = (path[i], path[(i + 1) % n]); along.push(along[i] + (a[0] - b[0]).hypot(a[1] - b[1])) }
-    let mut rows: Vec<(Vec<[u8; 3]>, Vec<u8>)> = (0..GROUND).map(|_| (vec![], vec![])).collect();
+    let mut rows: Vec<(Vec<[u8; 3]>, Vec<u8>, Vec<[u8; 3]>)> = (0..GROUND).map(|_| (vec![], vec![], vec![])).collect();
     {
-        let cells: Vec<std::sync::Mutex<&mut (Vec<[u8; 3]>, Vec<u8>)>> = rows.iter_mut().map(std::sync::Mutex::new).collect();
+        let cells: Vec<std::sync::Mutex<&mut (Vec<[u8; 3]>, Vec<u8>, Vec<[u8; 3]>)>> = rows.iter_mut().map(std::sync::Mutex::new).collect();
         threads(GROUND, |j| {
-            let (mut line, mut kinds) = (Vec::with_capacity(GROUND), Vec::with_capacity(GROUND));
+            let (mut line, mut kinds, mut simple) = (Vec::with_capacity(GROUND), Vec::with_capacity(GROUND), Vec::with_capacity(GROUND));
             for i in 0..GROUND {
                 let (x, y) = ((i as f64 + 0.5) / G as f64, (j as f64 + 0.5) / G as f64);
                 let near = (0..n).step_by(8).min_by(|&a, &b| { let d = |k: usize| (path[k][0] - x).powi(2) + (path[k][1] - y).powi(2); d(a).total_cmp(&d(b)) }).unwrap();
@@ -285,24 +415,30 @@ fn main() {
                     c = if pad { if (v + (2 * u - 15).abs() / 2) % 8 < 4 { 7 } else { 8 } } else if v % 8 < 3 { 1 } else if v % 8 < 6 { 10 } else { 4 };
                 } }
                 line.push(PALETTE[c]);
+                // the plain island: four colours, no grain
+                let pad = road < 0. && pads.iter().any(|p| tile_x == p.0 && tile_y == p.1);
+                simple.push(PALETTE[if pad { if (cy % 16 + (2 * (cx % 16) - 15).abs() / 2) % 8 < 4 { 1 } else { 2 } } else if road < 0. { if from_line < 10. { 1 } else { 11 } } else if road < 6. { 2 } else if water < 1. { 1 } else { 6 }]);
                 kinds.push(if road < 5. { 0 } else if water < 1. { 1 } else { 6 });
             }
-            **cells[j].lock().unwrap() = (line, kinds);
+            **cells[j].lock().unwrap() = (line, kinds, simple);
         });
     }
-    let mut mips = vec![rows.iter().flat_map(|r| r.0.iter().copied()).collect::<Vec<_>>()];
-    let mut size = GROUND;
-    while size > 32 {
-        let old = mips.last().unwrap();
-        let half = size / 2;
-        mips.push((0..half * half).map(|i| { let (x, y) = (i % half * 2, i / half * 2);
-            std::array::from_fn(|k| ([(0, 0), (1, 0), (0, 1), (1, 1)].iter().map(|(a, b)| old[(y + b) * size + x + a][k] as u32).sum::<u32>() / 4) as u8) }).collect());
-        size = half;
-    }
+    let smaller = |all: Vec<[u8; 3]>| {
+        let mut mips = vec![all];
+        let mut size = GROUND;
+        while size > 32 {
+            let old = mips.last().unwrap();
+            let half = size / 2;
+            mips.push((0..half * half).map(|i| { let (x, y) = (i % half * 2, i / half * 2);
+                std::array::from_fn(|k| ([(0, 0), (1, 0), (0, 1), (1, 1)].iter().map(|(a, b)| old[(y + b) * size + x + a][k] as u32).sum::<u32>() / 4) as u8) }).collect());
+            size = half;
+        }
+        mips
+    };
     let small: Vec<u8> = (0..256 * 256).map(|i| rows[(i / 256) * 4 * G + 2 * G].1[(i % 256) * 4 * G + 2 * G]).collect();
     fs::write(format!("{folder}/ground.raw"), small).unwrap();
-    let world = World { mips, kinds: vec![] };
-    let _ = &world.kinds;
+    let world = World { mips: smaller(rows.iter().flat_map(|r| r.0.iter().copied()).collect()) };
+    let simple = World { mips: smaller(rows.iter().flat_map(|r| r.2.iter().copied()).collect()) };
     let labs: [[f64; 3]; 16] = std::array::from_fn(|i| lab(PALETTE[i].map(|v| v as f64)));
 
     // ---- the sky: a panorama, 1005 points of 320 for a full turn
@@ -411,6 +547,8 @@ fn main() {
     println!("text with bands of {band}: {:.0} wrong", tiled.iter().map(|d| d.lock().unwrap().2).sum::<f64>());
     fs::write(format!("{folder}/tiled.bin"), tiled.iter().flat_map(|d| d.lock().unwrap().1.clone()).collect::<Vec<u8>>()).unwrap();
     fs::write(format!("{folder}/maps.txt"), flat.iter().map(|d| d.lock().unwrap().1.clone()).collect::<String>()).unwrap();
+
+    plain(&folder, &path, &simple, &labs);
 
     // ---- the hovercraft as sprites: for each distance and direction, 32 x 32 points, its place on the ground is the point 16, 26. 0 nothing, 1 black, 2 white, 3 its colour, 4 the second one
     let mut all = vec![];

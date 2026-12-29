@@ -31,7 +31,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, "demo.js"), "utf8"), world)
 const run = code => vm.runInContext(code, world);
 
 (async () => {
-  while (!run("maps.filter(Boolean).length === 64")) await new Promise(r => setTimeout(r, 50));
+  while (!run("kind.at.filter(Boolean).length === 128")) await new Promise(r => setTimeout(r, 50));
   console.log("loaded; hint:", things.hint && things.hint.textContent);
   for (const a of [true, false]) {
     run(`start(); way_a = ${a}; by_robot = true; free();`);
@@ -40,10 +40,13 @@ const run = code => vm.runInContext(code, world);
       const t = performance.now(); for (let i = 0; i < 50; i++) draw(); return { off_the_road: snow / 6000, laps, place, ms_to_draw: (performance.now() - t) / 50 }; })()`)));
     for (const [k, n] of [[60, 0], [330, 1], [620, 2], [900, 3], [1180, 4], [1420, 5]]) { run(`start(); free(); for (let i = 0; i < ${k}; i++) step(); draw();`); save(`${a ? "rails" : "turn"}_${n}.png`, shown, 2); }
   }
-  run('$("tiles").checked = false; $("half").checked = false; $("tiles").onchange()');
-  while (!run("maps.filter(Boolean).length === 64")) await new Promise(r => setTimeout(r, 50));
-  run("way_a = false; start(); free(); for (let i = 0; i < 900; i++) step(); draw();"); save("turn_bitmap.png", shown, 2);
-  console.log("bitmaps:", things.mem_b.textContent, things.copy_b.textContent);
+  for (const name of ["tiled", "maps", "plain"]) {
+    things.kind.value = name;
+    run('$("kind").onchange()');
+    while (!run("kind.at.filter(Boolean).length === kind.parts")) await new Promise(r => setTimeout(r, 50));
+    run("way_a = false; start(); free(); for (let i = 0; i < 900; i++) step(); draw();"); save(`kind_${name}.png`, shown, 2);
+    console.log(name, things.mem_b.textContent, things.copy_b.textContent, things.angles.textContent);
+  }
   // by hand: the keys, the wall of water, the way back
   keys.keydown({ code: "ArrowLeft", preventDefault() {} });
   console.log("by hand:", run("start(); free(); for (let i = 0; i < 400; i++) step(); JSON.stringify([by_robot, me.v, under(me.x, me.y), me.lap, Math.round(me.s)])"), things.pilot.attributes);

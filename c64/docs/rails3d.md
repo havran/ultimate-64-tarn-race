@@ -27,13 +27,20 @@ The idea of the user: a third mode for a normal C64 with an REU (Ultimate II+): 
 | two sets for an angle, upper and lower half | 1,875,708 | 0.94 MB | 1280 + 4096 | 142,331 |
 | **a set for each 16 rows** (in the demo) | 2,354,940 | 1.2 MB | 1280 + 4096 | 114,425 |
 
+| **plain island, one set for all angles**, 4 colours (in the demo) | 0.8 MB, 128 angles 1,600,168 | 0.4 MB | 640 | |
+
+- The plain island (the idea of the user, `plain` in `render.rs`): road, snow, sea and a kerb in one colour each, the same four colours in all cells, so the colour RAM is never touched and one byte is a cell. 224 characters
+  drawn by k-means for the edges in all 128 angles (237,683 cells of 1,598,120 are mixed), 29 for things at whole cells (floes, rock, snowman, flag) and dots that show the speed. The edges are smoother than with a set for each 16 rows.
+  A picture costs 640 cycles of DMA and 16 short transfers to set up, about 1500 cycles of 19,656 (estimate): any angle in any frame, 50 pictures a second. 32 angles would fit into the 512 KB of an old REU.
+  What is lost: yellow boost pads (they are white and red now; sprites, or a colour RAM of their own), light blue, the stripes of the kerb.
+- Not tried: with a fixed set the CPU could look up each cell itself (map with direction and distance of the edge, a table for the angle), without any REU: 25 to 30 cycles a cell, so about a frame for the window (estimate), and rougher edges.
 - In the memory of the C64: 2 sets x 2 KB, twice for changing without flicker = 8 KB, and two screens.
 - Packed (zlib) the last one is 882 KB, the first 510 KB: a track would fit into a cartridge of 1 MB (not built; unpacking on the C64 costs time).
 - Into the REU: the Ultimate loads a file straight into it (`DOS_CMD_LOAD_REU`, $21, of the Command Interface; and `CTRL_CMD_LOAD_REU`), the C64 only waits. How fast it is was not measured.
 - One drives freely, also back and over the snow; `$d016` and `$d011` move the last points, so 38 columns and 120 of the 128 lines are seen. No horizon, no hills or tunnels.
 
 ## The demo (`rails/`)
-- `python3 rails/scene.py` renders everything (17 s) and puts the page into `build/rails` (`index.html`, `demo.js`, 31 pictures, `track.json`; it needs a web server). `node rails/try_page.js [FOLDER]` drives both ways without a browser and saves pictures.
+- `python3 rails/scene.py` renders everything (17 s) and puts the page into `build/rails` (`index.html`, `demo.js`, 39 pictures, `track.json`; it needs a web server). `node rails/try_page.js [FOLDER]` drives both ways without a browser and saves pictures.
 - `render.rs`: triangles and ground with a z-buffer, then for each cell the best 3 colours + 1 common one, with a pattern in Oklab. Views have 52 columns (6 spare cells at each side for the step to the side): 711 x 8320 bytes = 5.9 MB.
 - The step to the side is drawn as the C64 could do it: whole cells for a row, 0 to 7 points for a line. Posts and arches near the road lean visibly when one drives at the edge.
 - Not in the demo: the limit of 8 sprites in a line. The page was not seen in a browser here (there is none), only its screen.

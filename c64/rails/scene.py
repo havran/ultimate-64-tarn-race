@@ -208,18 +208,21 @@ def main():
             rows += [b"".join(g[y] for g in group) for y in range(H)]
         png(os.path.join(OUT, "views_%d.png" % sheets), rows)
         sheets += 1
-    with open(os.path.join(OUT, "maps.txt")) as f:      # the map that turns: a picture for each angle: its points, and where the middle of the world is on it (points of 320, lines)
-        maps = [list(map(int, l.split())) for l in f]
-    map_w, map_h = max(m[0] for m in maps), max(m[1] for m in maps)
-    for name in "maps", "tiled":                        # as a bitmap, and as text with 256 characters for each angle
+    def places(name):                                   # for each angle: its points, and where the middle of the world is on it (points of 320, lines)
+        with open(os.path.join(OUT, name)) as f:
+            return [list(map(int, l.split())) for l in f]
+    maps, simple = places("maps.txt"), places("plain.txt")
+    map_w, map_h = max(m[0] for m in maps + simple), max(m[1] for m in maps + simple)
+    # the map that turns: as a bitmap; as text with a set of characters for 16 rows; the plain island with one set for all angles
+    for name, some in ("maps", maps), ("tiled", maps), ("plain", simple):
         pictures, at = [], 0
         with open(os.path.join(OUT, name + ".raw"), "rb") as f:
             flat = f.read()
-        for w, h, _, _ in maps:
+        for w, h, _, _ in some:
             pictures.append([flat[at + k * w:at + (k + 1) * w] for k in range(h)])
             at += w * h
-        for k in range(8):                              # eight in one file: angle k, k + 8, k + 16 ..., so each file is a rough turn
-            png(os.path.join(OUT, "%s_%d.png" % (name, k)), [r + bytes(map_w - len(r)) for i in range(k, len(maps), 8) for r in pictures[i] + [bytes(map_w)] * (map_h - len(pictures[i]))])
+        for k in range(8):                              # angle k, k + 8, k + 16 ... in one file, so each file is a rough turn
+            png(os.path.join(OUT, "%s_%d.png" % (name, k)), [r + bytes(map_w - len(r)) for i in range(k, len(some), 8) for r in pictures[i] + [bytes(map_w)] * (map_h - len(pictures[i]))])
     with open(os.path.join(OUT, "ground.raw"), "rb") as f:
         ground = f.read()
     png(os.path.join(OUT, "ground.png"), [ground[i * 256:(i + 1) * 256] for i in range(256)])
@@ -229,7 +232,7 @@ def main():
                                                       for s in range(1 if which else SIZES) for y in range(CH)])
     with open(os.path.join(OUT, "track.json"), "w") as f:
         json.dump(dict(name=t["name"], n=n, whole=round(whole, 2), step=whole / n, sheets=sheets, across=ACROSS, down=DOWN, w=W, h=H, horizon=HORIZON, eye=EYE, fx=FX, fy=FY, near=NEAR, far=FAR,
-                       sizes=SIZES, dirs=DIRS, cw=CW, ch=CH, half=t["half"] * 16, pads=[[*p, 1] for p in t["pads"]] + [[*p, 2] for p in t["ramps"]], maps=maps, map_h=map_h, palette=["#" + p.hex() for p in PALETTE], x=[round(p[0], 2) for p in way], y=[round(p[1], 2) for p in way],
+                       sizes=SIZES, dirs=DIRS, cw=CW, ch=CH, half=t["half"] * 16, pads=[[*p, 1] for p in t["pads"]] + [[*p, 2] for p in t["ramps"]], maps=maps, plain=simple, map_h=map_h, palette=["#" + p.hex() for p in PALETTE], x=[round(p[0], 2) for p in way], y=[round(p[1], 2) for p in way],
                        look=[round(a, 4) for a in looks], seen=[int.from_bytes(seen[i * 2:i * 2 + 2], "little") for i in range(n)]), f, separators=(",", ":"))
     for a, b in ("page.html", "index.html"), ("demo.js", "demo.js"):
         shutil.copy(os.path.join(ROOT, "rails", a), os.path.join(OUT, b))
@@ -240,8 +243,8 @@ def main():
     cells = sum(w // 4 * (h // 8) for w, h, _, _ in maps)
     with open(os.path.join(OUT, "tiled.bin"), "rb") as f:
         text = f.read()
-    print(n, "views,", sheets, "sheets,", size("views_%d.png", sheets), "bytes;", len(maps), "maps", maps[0], maps[len(maps) // 8], size("maps_%d.png", 8), "and", size("tiled_%d.png", 8),
-          "bytes. On the C64: views", n * W // 4 * H // 8 * 10, "maps as bitmaps", cells * 10, "as text", len(text), "packed about", len(zlib.compress(text, 9)))
+    print(n, "views,", sheets, "sheets,", size("views_%d.png", sheets), "bytes;", len(maps), "maps", maps[0], maps[len(maps) // 8], size("maps_%d.png", 8), "and", size("tiled_%d.png", 8), "and", size("plain_%d.png", 8),
+          "bytes. On the C64: views", n * W // 4 * H // 8 * 10, "maps as bitmaps", cells * 10, "as text", len(text), "packed about", len(zlib.compress(text, 9)), "; plain", sum(w // 4 * (h // 8) for w, h, _, _ in simple) + 2048)
 
 
 main()
