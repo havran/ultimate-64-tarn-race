@@ -1,4 +1,4 @@
-# Study: 3D from the REU without turbo (not built)
+# Study: 3D from the REU without turbo (a demo on the PC, nothing on the C64 yet)
 
 The idea of the user: a third mode for a normal C64 with an REU (Ultimate II+): views of the track are drawn in advance, the rivals are sprites. "Stated" = by the author, the rest is computed or estimated, nothing was tried.
 
@@ -14,9 +14,20 @@ The idea of the user: a third mode for a normal C64 with an REU (Ultimate II+): 
 - Rivals: a table for each view (16 distances: x of the road, x for a texel to the side, y, size; about 80 bytes), shapes from the REU, two or three zones of sprites.
 - One drives on rails: how far along the track and how far to the side. No free turning, no way back, short cuts need views of their own. Hills, tunnels and bridges cost nothing.
 
+## The other way: a map that turns (the idea of the user, after BX3D)
+- The whole island as one big multicolour bitmap for each of 64 angles, seen from high above without perspective; a window of 40 x 16 cells is copied from it.
+- LAGOON LOOP: 7,985,900 bytes for 64 angles, half of it for 32 (computed by `rails/scene.py`). 16 rows x (bitmap, screen, colours) = 48 transfers, 6400 cycles without setting them up.
+- One drives freely, also back and over the snow; `$d016` and `$d011` move the last points, so 38 columns and 120 of the 128 lines are seen. No horizon, no hills or tunnels.
+
+## The demo (`rails/`)
+- `python3 rails/scene.py` renders everything (17 s) and puts the page into `build/rails` (`index.html`, `demo.js`, 24 pictures, `track.json`; it needs a web server). `node rails/try_page.js [FOLDER]` drives both ways without a browser and saves pictures.
+- `render.rs`: triangles and ground with a z-buffer, then for each cell the best 3 colours + 1 common one, with a pattern in Oklab. Views have 52 columns (6 spare cells at each side for the step to the side): 711 x 8320 bytes = 5.9 MB.
+- The step to the side is drawn as the C64 could do it: whole cells for a row, 0 to 7 points for a line. Posts and arches near the road lean visibly when one drives at the edge.
+- Not in the demo: the limit of 8 sprites in a line. The page was not seen in a browser here (there is none), only its screen.
+
 ## Steps
-1. On the PC only: the views of LAGOON LOOP in the colours of the C64 as a moving picture. Does it look good?
-2. C64 with 4.3 MB: speed, the craft moves sideways over the views, two rivals. Is it fun?
+1. (done) On the PC only: both ways with LAGOON LOOP in the colours of the C64. Does it look good, which one is more fun?
+2. C64 with an REU: speed, the craft moves sideways over the views, two rivals. Is it fun?
 3. The shift of the lines. 4. Seven rivals, NTSC.
 
 Risks, the biggest first: fun on rails; a view is 5.2 texels, slow driving steps; `$d016` in each line with bad lines and 8 sprites; time on NTSC; colours of the cells.

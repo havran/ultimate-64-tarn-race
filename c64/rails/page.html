@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<title>Tarn Race z pamäte REU</title>
+<meta name="claude:search" content="Hrateľná ukážka pretekov vznášadiel vo farbách Commodore 64: dva spôsoby, ako kresliť 3D trať bez výpočtu, z obrázkov pripravených vopred v pamäti REU. Prepína sa medzi jazdou po koľajniciach s pohľadom zozadu a mapou, ktorá sa otáča ako v štýle Mode 7. Retro kart racer, C64, REU, porovnanie techník.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+/* one column: the screen of the C64 on top, its controls below it, then the two ways side by side in a table */
+:root {
+  --paper: #eef2f7; --card: #ffffff; --ink: #161d3a; --soft: #56607f; --line: #cbd4e3; --kerb: #97242c; --on-kerb: #ffffff;
+  --display: "Barlow Condensed", "Arial Narrow", sans-serif; --body: "Barlow", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #10142a; --card: #1a2040; --ink: #e9eefb; --soft: #a3aed0; --line: #323b66; --kerb: #f08a90; --on-kerb: #24090c; color-scheme: dark;
+} }
+:root[data-theme="dark"] { --paper: #10142a; --card: #1a2040; --ink: #e9eefb; --soft: #a3aed0; --line: #323b66; --kerb: #f08a90; --on-kerb: #24090c; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.5 var(--body); }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; display: grid; gap: 20px; }
+h1, h2 { font-family: var(--display); font-weight: 700; line-height: 1.1; margin: 0; text-wrap: balance; }
+h1 { font-size: 40px; }
+h2 { font-size: 26px; }
+p { margin: 0; max-width: 65ch; }
+.head { display: grid; gap: 8px; }
+.play { display: grid; gap: 12px; }
+.ways { display: grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--kerb); border-radius: 6px; overflow: hidden; }
+.ways button { font: 600 21px/1.2 var(--display); padding: 10px 12px; border: 0; background: var(--card); color: var(--ink); cursor: pointer; }
+.ways button[aria-pressed="true"] { background: var(--kerb); color: var(--on-kerb); }
+canvas { display: block; width: 100%; aspect-ratio: 300 / 200; background: #000; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.row { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; }
+.row button { font: 600 16px/1.2 var(--body); padding: 10px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); cursor: pointer; }
+.row button[aria-pressed="true"] { border-color: var(--kerb); color: var(--kerb); }
+label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+input { width: 18px; height: 18px; accent-color: var(--kerb); }
+:focus-visible { outline: 3px solid var(--kerb); outline-offset: 2px; }
+.ways :focus-visible { outline-color: var(--ink); outline-offset: -5px; }
+.soft { color: var(--soft); }
+.wide { overflow-x: auto; }
+table { width: 100%; min-width: 520px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--line); }
+thead th { font: 700 20px/1.2 var(--display); }
+tbody th { font-weight: 600; width: 27%; }
+section { display: grid; gap: 10px; }
+@media (max-width: 480px) { h1 { font-size: 32px; } body { font-size: 16px; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="head">
+    <h1>Tarn Race z pamäte REU</h1>
+    <p>Tak by mohla vyzerať 3D verzia pre obyčajný C64 s Ultimate II+. Trať je nakreslená vopred, C64 ju iba kopíruje na obrazovku. Skús oba spôsoby.</p>
+  </div>
+  <div class="play">
+    <div class="ways" role="group" aria-label="Spôsob kreslenia">
+      <button id="rails" aria-pressed="true">Koľajnice</button>
+      <button id="turn" aria-pressed="false">Otočná mapa</button>
+    </div>
+    <canvas id="screen" width="1280" height="800" role="img" aria-label="Obrazovka C64 s pretekmi"></canvas>
+    <div class="row">
+      <button id="pilot" aria-pressed="true">Jazdí počítač</button>
+      <button id="pause" aria-pressed="false">Pauza</button>
+      <label for="half"><input type="checkbox" id="half"> Polovica pamäte, hrubšie kroky</label>
+    </div>
+    <p class="soft" id="hint">Šípky vľavo a vpravo zatáčajú, šípka dole brzdí, plyn je stále stlačený. Na dotykovej obrazovke drž ľavú alebo pravú polovicu obrazu.</p>
+  </div>
+  <section>
+    <h2>V čom sa líšia</h2>
+    <div class="wide">
+      <table>
+        <thead><tr><td></td><th scope="col">Koľajnice</th><th scope="col">Otočná mapa</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Čo je v pamäti</th><td><span id="views">711</span> pohľadov pozdĺž trate</td><td>celý ostrov z <span id="angles">64</span> uhlov</td></tr>
+          <tr><th scope="row">Pamäť pre túto trať</th><td id="mem_a">5,9 MB</td><td id="mem_b">8,0 MB</td></tr>
+          <tr><th scope="row">Jazda</th><td>dopredu a do strán, nedá sa otočiť ani odbočiť</td><td>voľná, aj naspäť a cez sneh</td></tr>
+          <tr><th scope="row">Pohľad</th><td>zozadu, s horizontom; pri jazde do strany sa blízke stĺpy trochu nakláňajú</td><td>zhora šikmo, bez horizontu</td></tr>
+          <tr><th scope="row">Kopce, tunely, mosty</th><td>áno, nič nestoja</td><td>nie, trať je plochá</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section>
+    <h2>Čo je na tom pravda</h2>
+    <p>Obraz má body, farby a obmedzenia C64: v každom políčku 4 × 8 bodov sú najviac štyri farby. REU skopíruje jeden obraz za 6 400 taktov, to je tretina jednej snímky PAL, preto 25 obrázkov za sekundu. Obidve verzie sa zmestia do 16 MB, ktoré Ultimate II+ ponúka.</p>
+    <p>Čísla sú vypočítané, na C64 zatiaľ nič z toho nebežalo. Vznášadlá by boli sprity. C64 ich ukáže najviac osem v jednom riadku, takže tesne vedľa seba by sa ich zmestilo menej ako tu.</p>
+  </section>
+</main>
+<script src="demo.js"></script>
+</body>
+</html>
