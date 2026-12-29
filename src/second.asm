@@ -193,10 +193,23 @@ offs = * + 1
     tay
     ldx #best - total
     jsr time
-+   lda #28
++   lda #BLANK
     ldx state
     dex
-    beq +
-    lda #BLANK
-+   sta message
-    rts
+    bne _race
+    lda #8 * 28
+    bne _set            ; always
+_race:
+    ldx lapmsg
+    beq _none
+    ldx lap
+    cpx #LAP_COUNT
+    bne _none
+    lda #2 * 28
+    bne _set            ; always
+_none:
+    ldx flip            ; what the first one has said stays
+    bne _r
+_set:
+    sta message
+_r  rts

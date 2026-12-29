@@ -43,7 +43,7 @@ def table(u, longest=60):
         if u.read(LABEL["home_n"])[0] == CRAFTS:
             break
         u.cmd("wait 500")
-    u.cmd("wait 200")
+    u.cmd("wait 2000")              # before that it does not take the stick
     rows = text(u, 0, 11)
     return rows, [seconds(r[17:24]) for r in rows[:8]]
 

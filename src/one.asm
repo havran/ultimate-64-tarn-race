@@ -148,8 +148,19 @@ hud:
     ldx #1
     lda state
     cmp #1
-    beq +
-    ldx #3
+    bne _race
+    lda timer
+    cmp #100
+    bcs +
+    ldx #8
+    bne +               ; always
+_race:
+    ldx #2
+    lda lap
+    cmp #LAP_COUNT
+    beq _lap
+    inx
+_lap:
     lda lapmsg
     bne +
     ldx #4
@@ -167,4 +178,4 @@ hud:
 _message:
     sta message
     rts
-message_at .byte 28 * range(8)
+message_at .byte 28 * range(9)

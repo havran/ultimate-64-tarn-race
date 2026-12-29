@@ -360,7 +360,7 @@ def info(i, t, k):
             out[INFO[name] + a] = v
     n, (x, row) = t["points"], t["line"]
     assert n <= 48 and n % 2 == 0
-    put("numbers", [n, n // 2, row * 4 + 2, row * 4 + 2 - 20, (x + 8) * 4, t["ahead"]])
+    put("numbers", [n, row * 4 + 2, row * 4 + 2 - 20, (x + 8) * 4, t["ahead"]])
     road = lambda y: min((p for p in tracks.curve(t) if abs(p[0] - x) < 4), key=lambda p: abs(p[1] - y))[0]
     side = 6 if t["half"] > 3 else 5
     put("start_x", [round(road(row + .5 + b / 4) * 4) + s * side for b, s in zip(BEHIND, (1, -1) * 4)])

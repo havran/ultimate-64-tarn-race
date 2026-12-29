@@ -19,7 +19,10 @@ _r  rts
 _shield:
     lda #250
     sta shield,x
-    lda #1
+    cpx split           ; not for the others: this sound warns us of a shot
+    beq +
+    bcs _r2
++   lda #1
     jmp sound_on
 _mine:
     tya

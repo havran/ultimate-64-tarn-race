@@ -1,6 +1,7 @@
 ; We in the wrong direction, and out of the water
 
 LOST = 100              ; steps in the water until we are put back
+TOO_LATE = 250          ; steps without a new point of the way until the same
 WRONG_N = 45            ; steps away from the next point until we are told
 
 guide:                  ; a step
@@ -20,7 +21,11 @@ guide:                  ; a step
 _right:
     lda #0
     sta wrong
-+   lda surface
++   inc late            ; a cut to another part of the road, or stuck: back to the point that is missing
+    lda late
+    cmp #TOO_LATE
+    bcs _back
+    lda surface
     cmp #2
     bne _dry
     lda lift+1
@@ -29,6 +34,9 @@ _right:
     lda wet
     cmp #LOST
     bne _r
+_back:
+    lda #0
+    sta late
     lda #$3a            ; rescue.asm
     jmp event
 _dry:

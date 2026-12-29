@@ -1,8 +1,6 @@
 ; Comes from the REU to TEXT, see event: number 0 drives over the line and has been at the other end of the track
 
 over_line:
-    lda #0
-    sta half
     inc lap
     lda lap
     cmp #1

@@ -94,6 +94,10 @@ _roll:
     tax
     bne _good
     lda place           ; a shot, but nobody is in front of us
+    cpy #1
+    bne _its
+    lda other + place - speed
+_its:
     cmp #1
     beq _roll
 _good:
@@ -116,7 +120,7 @@ _mine:
 +   dey
     bpl -
     ldx cnt
-    bpl _next           ; always
+    jmp _next
 
 near:                   ; x: a place behind pos_x, wa, wb: another one, 4 texels -> carry clear: near
     sec

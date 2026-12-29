@@ -10,6 +10,7 @@ DRIFT_TURN = 330
 DRIFT_STEER = 170
 HOP = $0190
 HOP_WAIT = 4
+START_IN = 20           ; steps before GO
 JUMP = $03a0
 GRAVITY = $0028
 STAGE_1 = 60            ; charge
@@ -62,21 +63,25 @@ step:
 +   lda begin
     cmp #2
     beq _table
-    lda #30             ; the table
+    lda #75             ; the table
     sta timer
     lda #0
     ldy #2
     jmp set_mode
 _table:
-    lda timer
+    lda joy             ; what is pressed just now: he still steers when it comes
+    tax
+    eor stick
+    stx stick
+    and stick
+    ldx timer
     bne _r
-    lda press
+    ldx press
     bne _again
-    lda joy
-    and #2
-    bne to_title
-    lda joy
-    and #8
+    lsr
+    lsr
+    bcs to_title        ; down
+    and #2              ; right
     beq _r
     ldx track           ; the next track
     inx
@@ -110,9 +115,10 @@ _beep:
 _away:
     lda #2
     sta state
-    lda joy             ; fire: a start with a boost
-    and #16
+    lda held            ; fire just before it, not all the time: a start with a boost
     beq +
+    cmp #START_IN
+    bcs +
     lda #45
     sta boost
 +   rts
@@ -151,6 +157,11 @@ read_joy:               ; port 2, for the second player port 1
     stx fired
     and fired
     sta press
+    txa
+    beq +
+    ldx held
+    inx
++   stx held
     rts
 pot_rest .byte 0, 0
 
@@ -207,6 +218,7 @@ player:                 ; a step of one of us
     jsr places
     jsr guide
     jsr bump
+    jsr behind
 +   lda speed
     sta r_speed_l
     lda speed+1
@@ -288,16 +300,6 @@ halve:                  ; wa / 2 ** y, with sign, y > 0
     rts
 
 drive:
-    lda joy
-    and #16
-    beq +
-    lda held
-    cmp #255
-    beq ++
-    inc held
-    bne ++
-+   sta held
-+
 ; ---- hit
     lda spun
     beq +
@@ -665,18 +667,10 @@ laps:
     lda lapmsg
     beq +
     dec lapmsg
-+   lda nxt             ; one of the points behind the half: who cuts a corner leaves some out
-    sec
-    sbc way_half
-    cmp #8
-    bcs +
-    lda #1
-    sta half
-+   lda lap             ; the first time: only the start
-    beq +
-    lda half
-    beq _r
-+   ldy #0
++   lda round           ; all points of the way (advance.asm), as for the rivals: or one could turn round behind the line
+    cmp lap
+    bcc _r
+    ldy #0
     jsr at_line
     bcs _r
     lda #$3c            ; line.asm

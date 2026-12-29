@@ -41,7 +41,9 @@ _found:
     bne +
     ldy #0
 +   ldx who
-    tya
+    bne +
+    stx late
++   tya
     cmp nxt,x
     sta nxt,x
     bcs +

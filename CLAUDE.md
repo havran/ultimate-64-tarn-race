@@ -19,6 +19,7 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - `python3 tools/test_menu.py [--ntsc] folder` the title (small maps against the model, records, what a race finds after it) and RUN/STOP + RESTORE; `tools/test_craft.py` does the drawing write over the pictures of the hovercraft (4 minutes)?
 - `python3 tools/test_push.py` puts a rival onto us: they must push each other away.
 - `python3 tools/test_rivals.py [--ntsc]` how the rivals drive: laps, distance from the middle of the road (3 minutes).
+- `python3 tools/test_rules.py` the small rules: start with a boost, no lap without the whole way, slipstream, the table that stays while one still steers, another favourite after each race, boost of both players (1 minute).
 - `python3 tools/test_results.py [--players 2] [--place 1] folder` the table after a race, against the times in it, then next track, again, menu; the race is only its last line (1 minute).
 - `python3 tools/test_items.py [--ntsc] folder` each item, mines, shield, water, wrong way, with pictures.
 - `gcc -O2 -o build/sim tools/sim.c`, then after a build `python3 tools/profile.py make` (100 s: copies of the memory) and `python3 tools/profile.py [1a]`: where the
@@ -28,11 +29,11 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - `python3 tools/gen.py --look` pictures of the map, panorama and hovercraft in `build/look_*.png`.
 
 ## How it works
-- Memory map: at the top of `src/main.asm`. Free: about 25 bytes behind the program (`vars_end` up to `SCENE`), 190 before `$1000` (`first_end`), 45 in page 2, 0 to 30 in the other parts: what is rare belongs into the REU (`event`). An REU with 256 KB or more is needed: bank 0 the panorama (pages 0 to 6, one for each
+- Memory map: at the top of `src/main.asm`. Free: about 30 bytes behind the program (`vars_end` up to `SCENE`), 80 before `$1000` (`first_end`), 45 in page 2, 0 to 30 in the other parts: what is rare belongs into the REU (`event`). An REU with 256 KB or more is needed: bank 0 the panorama (pages 0 to 6, one for each
   row), messages (8), rows of text (9), the two modes (`$0a`, `$0c`; steps of the lines `$0e`, `$0f`), `cold.asm` (`$10`), `load.asm` (`$12`), `record.asm` (`$14`), `enter.asm` (`$16`), `title.asm` (`$18` to `$27`), a copy of the tiles (`$28`), the events `use.asm` (`$38`), `rescue.asm` (`$3a`), `line.asm` (`$3c`), `arrive.asm` (`$3e`), `result.asm` (`$40`), `words.asm` (`$42`; what lies behind its first 280 bytes, texts, stays in the REU); bank 1 the left edge; bank 2 the tracks; bank 3 their small maps. The start waits until there is one.
 - The last two lines (`DARK`) of each view are black, a gap before the text and between the two views (the wish of the user): `c_lines` = 110 or 54 are drawn, `c_shown` = 112 or 56 shown.
   Nobody draws there: the title makes both pictures black before each race.
-- The file: `tools/pack.rs` packs it to about half (24 KB), `src/unpacker.asm` puts it back to `$0801` at the start. Unpacked it may reach to `FILE_END`: about 550 bytes are left. Buffers for the start belong to `$e000`, not into the file; behind it `unpack.asm` works on the tracks.
+- The file: `tools/pack.rs` packs it to about half (24 KB), `src/unpacker.asm` puts it back to `$0801` at the start. Unpacked it may reach to `FILE_END`: about 400 bytes are left. Buffers for the start belong to `$e000`, not into the file; behind it `unpack.asm` works on the tracks.
 - Events (`event` in `two.asm`, a = page): a small program for something rare, up to 280 bytes, comes to the place of the sky and runs there, only from a step (just after line 251). `sky_lost` tells the main loop
   to bring the sky back after the steps. It must be over soon: at line 50 the sky is shown (3.9 ms on NTSC for all steps). `rescue.asm` once took 5 ms: the sky was broken for a frame.
 - Small routines (`stage.asm`, `time.asm`, `small.asm` ...) stand where there is room; `.cerror` in `main.asm` tells which part is full.
@@ -56,12 +57,16 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - Colours of a track are only other RGB values for the same 16 numbers, so the surface (`kind`) stays right; the hovercraft share them.
 - Roads may cross (track 2): nobody can leave out so many points of the way that they would jump to the other road there.
 - The way has `way_n` points, all as far from each other. Rivals steer to the next one (`nxt`); one may leave out `ahead_n` - 1, so the jump over the lagoon is a
-  short cut. Our lap counts at the line, when we were at half of the way. Place = who has more points (`key_h`), then who is nearer to the next.
+  short cut. A lap counts at the line when all points were passed (`round` at least `lap`), for us as for the rivals. Before, being at half of the way was enough: one could turn round there and win with laps of 0.02 s (found by the consultant). Place = who has more points (`key_h`), then who is nearer to the next.
 - Eight racers (`CRAFTS`): 0 = we, 1 to 7 = rivals; places `pos_x` + 6 * number, behind them the two shots (`ACTORS`). What each one has is in `tables`, behind the program (`low_end`), not in the zero page.
 - `rivals.asm`: each rival has a speed (`_speeds`) and a place of its own in the field (`_slot`, points in front of the first of us); for each point beside it 8 faster or slower, at most `_limit`.
   In the last lap the limits are small, so one can get away. So a slow driver has company and a good one can win. Lanes: a circle around the point of the way, another one after each 8 points.
+  After each finished race (`record.asm`) speeds and places in the field move on by one rival, so another one is the favourite, and all get 3 faster when we were 1st or 2nd, 3 slower after 6th to 8th, at most 12.
+  `speeds` 0 is our own behind the finish and tells how far they have moved.
   Rival 4 steers at us when we are near and on the road (`_wild`). What each one finds in a box is fixed (`gifts` in `items.asm`): 1 and 7 boost, 2 and 4 shield, 3 and 6 shot, 5 mine.
 - `touching.asm`: pairs nearer than 12 texels push each other away and both lose a little; with a boost the other one loses its speed.
+- `behind.asm`: the slipstream. Each step looks at one other racer (`timer` counts, it has nothing else to do in the race): 16 to 56 texels in front and less than 8 to the side for about a second gives a boost of 30 steps.
+- The boost at the start: fire pressed in the last `START_IN` = 20 steps before GO (`held`), not all the time.
 - `racers.asm`: everybody in front of the camera goes into a list (`far_l` ..., at most `IN_SIGHT`), then the farthest one is drawn first. `thing` draws what is no hovercraft.
 - Driving (`race.asm`): 50 steps a second on PAL and NTSC. `yaw` = where it looks, `course` = where it moves, `look` = the camera; the grip is how fast `course`
   follows. Holding fire and steering drifts; `STAGE_1` to `STAGE_3` give a longer and longer boost.
@@ -85,7 +90,7 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - Results: a rival at the line with 3 rounds (`arrivals.asm`) or one of us (`line.asm`) starts `arrive.asm`: `done` = its place (also what `place` shows then), its row of the table goes into the REU behind the
   rows of the sky (pages 0 to 7, from 200 on), with its time (`race_t`, a clock of its own that goes on). When all of us are there `step` calls `set_mode` with y = 2: the view of one player comes, but nothing starts
   again; then `result.asm` changes the program at OVER: the sky is no picture any more but column 200, characters in two colours, eight rows for eight racers. `words.asm` writes the rows below. With each one more that comes
-  both run again. The race goes on below: state 3 = `pilot` in `race.asm`, we drive like a rival. `record.asm` puts back what `result.asm` changed outside of OVER.
+  both run again. It takes the stick and fire only after 1.5 s, and only what is pressed newly: one still steers when it comes. The race goes on below: state 3 = `pilot` in `race.asm`, we drive like a rival. `record.asm` puts back what `result.asm` changed outside of OVER.
 - The names of the rivals belong to their colours (`_names` in `arrive.asm`, `colours.asm`): with two players number 1 is the second player in the colours of BRINE, so number 2 is CINDER then.
 - RUN/STOP + RESTORE (`keys.asm`): the NMI only sets `restore`, the next step looks at RUN/STOP and calls `to_title`.
 - Items (`items.asm`): 1 shot, 2 mine, 3 shield, 4 boost; stick up, or the second or third button (POT X, POT Y), uses one. Shots are 8 and 9 in all tables of the
@@ -93,7 +98,7 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - Beside the road (`tools/scenery.py`): 7 pictures for each track: arrows to both sides outside of sharp bends, flags at the line, three of its own (`THEMES`); at most `MOST` = 48 places, the rest at random beside the road.
   They follow the boxes in `obj_x`, `obj_y` and come with the track (`SCENE`, pages `$1a` to `$1c` of its 32). `things.asm` draws all pictures, columns of runs (length * 16 + colour); a cell is as many lines high as wide.
   Seen up to `c_far`: 400 texels, with two players 240. `bump.asm`: they are solid, one loses speed and is pushed away, a jump goes over them. The rivals do not feel them (they stay on the road).
-- `guide.asm`: 45 steps away from the next point: "wrong way". 100 steps in the water: back onto the way.
+- `guide.asm`: 45 steps away from the next point: "wrong way". 100 steps in the water: back onto the way. The same after 250 steps without a new point of the way (`late`): pushed over to another part of the road, a robot drove a whole lap for nothing.
 - Left edge of the panorama: `$d016` moves the characters by 0 to 7 pixels, three sprites show what is missing there; their last 8 points are seen, the rest is behind
   the border. Their blocks lie between the characters (`STRIP_AT`), their pictures for all 160 columns are made at the start.
 - Pictures of the hovercraft: 5 angles to the right, a column in the 32 bytes behind the lines of each page of the ground. `racers.asm` sorts all by distance and
@@ -115,7 +120,7 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - Writing variables of a player over REST: `pause`, and only when `flip` is 0, or the other one gets them (`last_lap` in `test_results.py`).
 - `time` uses `wa` and `wb`: the place of the player was lost ("8TH PLACE" for the sixth).
 - 64tass does not tell upper from lower case.
-- An anonymous label (`-`) put into a loop takes over the `-` of that loop: name it. The items changed in each step.
+- An anonymous label (`-`, `+`) put between a branch and its label takes over that branch: name new ones. The items changed in each step, twice: with a `-` and later with a `+`.
 - `ldy lap` before `bmi`: the branch looked at `lap`, not at the difference, and the rivals drove away. Load before calculating.
 - The registers of the REU are shared with the interrupts (the left edge, two players): `event` left `REU+8` = 1 while its program ran, and an interrupt copied 320 bytes instead of 64: over the characters of the
   sky, for good. Now `sei` until it is 0 again; `play.letters` looks at the characters after each race.
@@ -123,6 +128,7 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - A width of 0 is 256 columns: things that are far away wrote over the zero page.
 
 - The registers of the VIC for a mode come from the program loaded for it: `sky_fine` was 0 there, and the first frame of each race had a wrong sky.
+- One player draws where two have the black gap between the views: `record.asm` clears it before each race of two.
 - Two things in the same page of the REU: the end of the title had the pattern of the tiles. Look at the sizes after each change of `_parts` in `boot.asm`.
 
 ## Measured (ue2emu)

@@ -150,15 +150,16 @@ state   .byte ?         ; 0 title (title.asm), 1 countdown, 2 race, 3 finish
 timer   .byte ?
 joy     .byte ?
 lap     .byte ?
-half    .byte ?         ; half of the lap is done
+draft   .byte ?         ; how long it was close behind somebody, behind.asm
 total   .fill 3         ; 1/100, seconds, minutes
 laptime .fill 3
 lapmsg  .byte ?
 place   .byte ?         ; 1 to CRAFTS
 wrong   .byte ?         ; steps in the wrong direction, in the water
 wet     .byte ?
+late    .byte ?         ; steps since the last point of the way was passed
 hop_in  .byte ?         ; steps until it hops
-held    .byte ?         ; steps since fire is pressed
+held    .byte ?         ; steps since fire is pressed, 256 = 0
 press   .byte ?         ; pressed just now
 fired   .byte ?
 use_old .byte ?
@@ -173,9 +174,8 @@ menu    .byte ?         ; what is chosen in the title: 1 for two players
 stick   .byte ?         ; in the last step
 track   .byte ?         ; 0 to TRACKS - 1
 loaded  .byte ?         ; which one is in the memory, + 1
-begin   .byte ?         ; set_mode: 0 to the title, 1 to the race
-way_n   .byte ?         ; six numbers of the track, load.asm: points of the way,
-way_half .byte ?        ; half of them,
+begin   .byte ?         ; set_mode: 0 to the title, 1 to the race, 2: the table
+way_n   .byte ?         ; five numbers of the track, load.asm: points of the way,
 fin_y   .byte ?         ; where one drives over the line: between these two
 fin_y2  .byte ?
 fin_x2  .byte ?         ; and left of this one,
@@ -229,6 +229,8 @@ _next .word 0
     .include "items.asm"
     .include "arrivals.asm"
     .include "stage.asm"
+    .include "keys.asm"
+    .include "behind.asm"
     .include "size.asm"
 sky_end:                ; of two interrupts in show.asm
     sta $ffff

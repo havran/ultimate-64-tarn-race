@@ -260,7 +260,6 @@ way_x   .fill WAY_MAX   ; of the track, load.asm
 way_y   .fill WAY_MAX
     .include "touching.asm"
     .include "time.asm"
-    .include "keys.asm"
 before_tables
     .align $100
 high:   .for i = 0, i < 256, i += 1

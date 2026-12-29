@@ -111,6 +111,7 @@ def places(t, way, field):
         x, y = way[i][0] - dy * side * off, way[i][1] + dx * side * off
         road, sea, _ = field(x, y)
         good = road > FAR_FROM_ROAD - 1 and (sea > 8 if water else sea < -5) and .8 < x < 63 and .8 < y < 63
+        good = good and all(math.dist((x, y), q[:2]) > q[2] for q in t.get("clear", ()))
         if good and all(math.dist((x, y), q) > apart for q in taken):
             taken.append((x, y))
             return [(x, y)]

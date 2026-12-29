@@ -361,7 +361,7 @@ _row:
     stx REU+4
     ldx #8
     stx REU+5
-    lda #8 * 28
+    lda #9 * 28
     sta REU+7
     lda #STASH
     sta REU+1
@@ -466,12 +466,13 @@ _test = $e000           ; 160 bytes: free until unpack.asm
 _texts                  ; hud.asm
     .text "        FIRE - START        "
     .text "HOLD FIRE AND STEER - DRIFT "
-    .text " FIRE - AGAIN   DOWN - MENU "
+    .text "          LAST LAP!         "
     .text "          NEW LAP!          "
     .text "           BOOST!           "
     .text "                            "
     .text "   STICK UP - USE IT        "
     .text "   WRONG WAY - TURN AROUND  "
+    .text "FIRE JUST BEFORE GO - BOOST "
 
 ; The characters move by 0 to 7 pixels to the right, so at the left edge something is missing. Three sprites show the column before the first one:
 ; the last 8 of their 24 points, the others are behind the border. For each column 3 x 64 bytes in bank 1 of the REU

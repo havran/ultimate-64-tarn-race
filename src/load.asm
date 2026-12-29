@@ -59,7 +59,7 @@ _numbers:
     sta way_x,x
     dex
     bpl -
-    ldx #5
+    ldx #4
 -   lda where + I_numbers,x
     sta way_n,x
     dex

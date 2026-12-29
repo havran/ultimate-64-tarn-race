@@ -69,10 +69,19 @@ _b  dec cnt
     sta sound_t
     ldx who
     ldy cnt
-    lda rush,y
+    lda rush,y          ; with the boost it is the other one who loses
+    bne _ram
+    cpx split
+    bne +
+    lda rush,x
     beq +
-    lsr r_speed_h,x     ; with the boost it is the other one who loses
-    jmp _b
+    ldx cnt
+_ram:
+    lda r_speed_h,x     ; in each step, so not below a half of this
+    cmp #100
+    bcc _c
+    lsr r_speed_h,x
+    bne _c              ; always
 +   jsr _slow           ; else both, a little
     ldx cnt
     jsr _slow

@@ -2,7 +2,7 @@
 
 way: the middle of the road goes through these points (a closed curve). At the line one drives north, and the road is straight for 6 tiles before it.
 half: of the road's width. border: so far from the edge of the world the water begins. inner: water inside of the track, so far from the middle of the road (none: only the lakes).
-line: x and row of the line. pads, ramps: tiles, or how far along the way (0 to 1; two tiles side by side), with how much to the side.
+line: x and row of the line. clear: x, y, how far around it nothing may stand (scenery.py). pads, ramps: tiles, or how far along the way (0 to 1; two tiles side by side), with how much to the side.
 lakes: middle and radii. fill: where two shores would meet: ice (middle, radius, how much). boxes: where on the way: 3 boxes side by side.
 points: of the way, for the rivals and the laps. ahead - 1 of them may be left out: enough for the short cuts, too few to change to the road beside this one.
 colours: what differs from gen.PALETTE. land: the numbers of the colours of its ice and its water in the title (title.PALETTE)."""
@@ -13,6 +13,7 @@ TRACKS = [
               (36, 54), (20, 56), (11, 50)],
          pads=[(9, 27), (10, 27), (27, 8), (27, 9), (24, 35), (55, 27), (56, 27), (40, 53), (40, 54)],
          ramps=[(27, 33), (27, 34), (55, 32), (56, 32)],        # the first two lie on the shore: a short cut over the lagoon
+         clear=[(35.5, 36.5, 4.5)],                             # where one comes down after it: nothing stands there
          lakes=[(23, 18, 7, 3.8), (16.6, 34, 2, 8), (33, 35, 3.7, 2.4), (19.3, 47.5, 3.2, 2.6), (49.8, 34, 2, 5.5)],
          fill=[(41.5, 11, 6, 5)], boxes=(.13, .45, .78), colours={}),
     dict(name="NIGHT CROSSING", land=(14, 6), half=2.75, border=2.5, inner=None, line=(8, 41), points=44, ahead=4,

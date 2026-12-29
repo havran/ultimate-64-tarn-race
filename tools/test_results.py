@@ -41,10 +41,9 @@ with emu.Ultimate(ntsc=ntsc, turbo=True, reu=True) as u:
         while get("flip")[0]:           # just now they have changed places
             u.again("PUT", "machine:resume")
             u.again("PUT", "machine:pause")
-        write("round", [0] + [3] * 7)
+        write("round", [3] * 8)
         for more in (0, other)[:players]:
             write("lap", [3], more)
-            write("half", [1], more)
         u.again("PUT", "machine:resume")
         if wanted == 1:                 # all others wait
             write("spun", [0] + [255] * 7)
@@ -83,18 +82,22 @@ with emu.Ultimate(ntsc=ntsc, turbo=True, reu=True) as u:
     u.cmd("wait 700")
     shot("next")
     last_lap()
-    while get("begin")[0] != 2:
+    for _ in range(100):
+        if get("begin")[0] == 2:
+            break
         u.cmd("wait 200")
-    u.cmd("wait 1000")
+    u.cmd("wait 2000")
     shot("second")
     u.cmd("joy 2 fire 100")
     u.cmd("wait 700")
     check("fire: again", get("track")[0] == (track + 1) % 4 and get("state")[0] == 1 and get("split")[0] == players - 1)
     shot("again")
     last_lap()
-    while get("begin")[0] != 2:
+    for _ in range(100):
+        if get("begin")[0] == 2:
+            break
         u.cmd("wait 200")
-    u.cmd("wait 1000")
+    u.cmd("wait 2000")
     u.cmd("joy 2 down 100")
     u.cmd("wait 700")
     check("down: the menu", get("state")[0] == 0)

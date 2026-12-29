@@ -1,5 +1,74 @@
 ; Comes from the REU to TEXT, see set_mode, before load.asm. The best lap on each track: with the track in the REU, "best" for the one that we have
 
+    lda split           ; two players: the gaps between the views, one player has the ground there
+    beq _no_gaps
+    ldx #COLUMNS - 1
+    lda #0
+    sta ptr
+-   txa
+    jsr page
+    sta ptr+1
+    lda #0
+    .for y in LINES_2 - 2, LINES_2 - 1, LINES + LINES_2 - 2, LINES + LINES_2 - 1
+    ldy #y
+    sta (ptr),y
+    .endfor
+    dex
+    cpx #$ff
+    bne -
+_no_gaps:
+; ---- after a race: another favourite, and all a little faster or slower
+    lda begin
+    cmp #2
+    beq _stay
+    lda done            ; the better one of us
+    ldx menu
+    beq +
+    cmp done + 1
+    bcc +
+    lda done + 1
++   tax
+    beq _stay           ; it was not finished
+    ldy #LEVEL_BY
+    cmp #3
+    bcc +
+    ldy #256 - LEVEL_BY
+    cmp #6
+    bcs +
+    ldy #0
++   sty wa
+    lda speeds          ; our own behind the finish changes too: so it tells how much it is
+    clc
+    adc wa
+    cmp #PILOT_SPEED - LEVEL_MOST
+    bcc _turn
+    cmp #PILOT_SPEED + LEVEL_MOST + 1
+    bcs _turn
+    ldx #CRAFTS - 1
+-   lda speeds,x
+    clc
+    adc wa
+    sta speeds,x
+    dex
+    bpl -
+_turn:                  ; each gets the speed and the place in the field of the next one
+    lda speeds + 1
+    pha
+    lda slots + 1
+    pha
+    ldx #1
+-   lda speeds + 1,x
+    sta speeds,x
+    lda slots + 1,x
+    sta slots,x
+    inx
+    cpx #CRAFTS - 1
+    bne -
+    pla
+    sta slots,x
+    pla
+    sta speeds,x
+_stay:
     lda #SKY            ; what result.asm has changed
     sta sky_1_is + 1
     lda #AQUA
