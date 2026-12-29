@@ -81,7 +81,7 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
     for key, want in ("right", 1), ("right", 2), ("right", 3), ("right", 4), ("right", 0), ("left", 4), ("left", 3), ("left", 2):
         do("joy 2 %s 100" % key, "wait 200")
         if want == 4:                               # behind the last track: the cup
-            name = gen.code(" CUP  ALL FOUR TRACKS")
+            name = gen.code(" CUP  ALL 4 TRACKS")
             say(get("track") == 0 and get("cup") == 1 and list(row()[:len(name)]) == name, "%s: the cup and its name" % key)
         else:
             name = gen.code(tracks.TRACKS[want]["name"])

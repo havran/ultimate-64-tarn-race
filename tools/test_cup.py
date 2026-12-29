@@ -78,7 +78,7 @@ with emu.Ultimate(ntsc=ntsc, turbo=True, reu=True) as u:
         do("joy 2 up 100", "wait 200")
     do("joy 2 left 100", "wait 200")
     check("left of track 1: the cup", get("cup") == [1] and get("track") == [0], lap_row())
-    check("its text", lap_row().startswith(" CUP  ALL FOUR TRACKS"))
+    check("its text", lap_row().rstrip() == " CUP  ALL 4 TRACKS 18.2 KM BEST --", lap_row())
     shot("title")
     seen = set()
     for _ in range(60):
@@ -96,13 +96,20 @@ with emu.Ultimate(ntsc=ntsc, turbo=True, reu=True) as u:
     do("joy 2 left 100", "wait 200", "joy 2 fire 100")
     check("fire: the first race", until("state", 1) and get("cup") == [1] and get("points", 8) == [0] * 8 and get("split") == [players - 1])
 
-    total, speeds = [0] * 8, None
+    total, speeds, fast = [0] * 8, None, [174, 170, 170, 166, 164, 160, 158]
+    now = get("speeds", 8)[1:]
+    check("one of them is the favourite", any(now == fast[k:] + fast[:k] for k in range(7)), now)
     for race in range(1, 5):
         check("race %d: its track" % race, get("cup") == [race] and get("track") == [race - 1] and get("loaded") == [race])
         now = get("speeds", 8)
         if speeds:
             more = 3 if best < 3 else -3 if best > 5 else 0
-            check("another favourite, all %+d" % more, now == [v + more for v in speeds[:1] + speeds[2:] + speeds[1:2]], now)
+            want = [v + more for v in speeds[:1] + speeds[2:] + speeds[1:2]]
+            if race == 4:               # the best of the others is the favourite of the last race
+                k, top = rival, max(range(1, 8), key=lambda k: want[k])
+                check("the best of the others is the favourite", now[k] == max(now[1:]) and get("slots", 8)[k] == 0, NAMES[k])
+                want[k], want[top] = want[top], want[k]
+            check("another favourite, all %+d" % more, now == want, now)
         speeds = now
         if race == 4 and wanted == 1:   # nobody can catch us
             total[0] = 60
@@ -111,9 +118,10 @@ with emu.Ultimate(ntsc=ntsc, turbo=True, reu=True) as u:
         check("the table", until("begin", 2, 800))
         do("wait 1700")
         rows = play.text(u, 8, 3)
-        check("what fire does", rows[2] == " FIRE - POINTS OF THE CUP    DOWN - MENU", rows[2])
+        check("what fire does", rows[2] == " FIRE - POINTS OF THE CUP               ", rows[2])
         do("joy 2 right 100", "wait 200")
-        check("right does nothing", get("begin") == [2] and get("track") == [race - 1])
+        do("joy 2 down 100", "wait 200")
+        check("right and down do nothing", get("state") == [3] and get("begin") == [2] and get("track") == [race - 1])
         if race == 2:                   # wait for all
             play.table(u)
         done, home = get("done", 8), get("home_n")[0]
@@ -135,6 +143,9 @@ with emu.Ultimate(ntsc=ntsc, turbo=True, reu=True) as u:
         print("\n".join("|%s|" % r for r in table), flush=True)
         shot("cup_%d" % race)
         best = min(after[:players])
+        rival = next(k for k in order if k >= players)
+        do("joy 2 down 100", "wait 200")
+        check("down does nothing", get("state") == [3] and get("begin") == [3])
         if race < 4:
             check("the rows below", table[8].startswith(" CUP - AFTER %d OF 4 TRACKS" % race) and table[9].strip() == "NEXT - " + tracks.TRACKS[race]["name"], table[9].strip())
         else:
@@ -155,15 +166,20 @@ with emu.Ultimate(ntsc=ntsc, turbo=True, reu=True) as u:
         if race < 4:
             u.cmd("wait 300")
             check("fire: the next race", until("state", 1))
+            row, more = play.text(u, 10, 1)[0].strip(), total[0] - total[rival]
+            want = "YOU ARE " + ("%d AHEAD OF " % more if more > 0 else "%d BEHIND " % -more if more else "EVEN WITH ") + NAMES[rival]
+            check("who must be beaten", get("timer")[0] > 100 and row == (want if players == 1 else "FIRE JUST BEFORE GO - BOOST"), row)      # second.asm has no other text
             shot("race_%d" % (race + 1))
     check("after the last one: the menu", until("state", 0))
     do("wait 800")
-    check("with the cup, from the first track on", get("cup") == [1] and get("track") == [0], lap_row())
+    check("with the cup, from the first track on", get("cup") == [1] and get("track") == [0] and lap_row().rstrip().endswith("BEST %2d" % max(total[:players])), lap_row())
     shot("title_3")
 
     # ---- once more: no points from before; the menu from the table; then a race alone
     do("joy 2 fire 100")
     check("once more, no points", until("state", 1) and get("points", 8) == [0] * 8 and get("track") == [0])
+    row = play.text(u, 10, 1)[0].strip()
+    check("the old text", row == ("HOLD FIRE AND STEER - DRIFT" if players == 1 else "FIRE JUST BEFORE GO - BOOST"), row)
     last_lap()
     until("begin", 2, 800)
     do("wait 1700", "joy 2 fire 100", "wait 900", "joy 2 fire 100", "wait 400")

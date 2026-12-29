@@ -364,7 +364,7 @@ def info(i, t, k):
     road = lambda y: min((p for p in tracks.curve(t) if abs(p[0] - x) < 4), key=lambda p: abs(p[1] - y))[0]
     side = 6 if t["half"] > 3 else 5
     put("start_x", [round(road(row + .5 + b / 4) * 4) + s * side for b, s in zip(BEHIND, (1, -1) * 4)])
-    rows = " %d/%d %-14s %.1f KM BEST -:--.--" % (i + 1, len(tracks.TRACKS), t["name"], k["length"] / 1000), " LEFT RIGHT - TRACK   UP DOWN - PLAYERS"
+    rows = " %d/%d %-14s %.1f KM BEST -:--.--" % (i + 1, len(tracks.TRACKS), t["name"], k["length"] / 1000), " LEFT RIGHT - TRACK/CUP   UP - PLAYERS"
     assert max(map(len, rows)) <= 39                    # one.asm writes the record to column 32
     put("text", code(rows[0].ljust(40)) + code(rows[1].ljust(40)))
     put("way", [round(p[c] * 4) for c in (0, 1) for p in (k["points"] + [(0, 0)] * 48)[:48]])
@@ -532,7 +532,7 @@ def main():
         f.write("CRAFT_TOP = %d\nLINES = %d\nDOUBLE = %d\nHORIZON_1 = %d\nEYE_1 = %d\nDOUBLE_2 = %d\nHORIZON_2 = %d\nEYE_2 = %d\nTRACKS = %d\nTILE_PAGE = %d\nPLAIN = %d\n" % (CRAFT_TOP, LINES, DOUBLE, HORIZON, EYE, DOUBLE_2, HORIZON_2, EYE_2, len(tracks.TRACKS), TILE_PAGE, len(PLAIN)))
         f.write("SCENE_SIZE = %d\nMOST = %d\nKINDS = %d\n" % (size, scenery.MOST, len(scenery.FIRST) + 3))
         f.write("TEXTURES = %d\nTILES_SIZE = %d\nSTART_BEHIND = [%s]\n" % (len(TEXTURES), 256 * len(TILES), ", ".join(map(str, BEHIND))))
-        row = " CUP  ALL FOUR TRACKS   %.1f KM" % (sum(track(t)["length"] for t in tracks.TRACKS) / 1000)
+        row = " CUP  ALL 4 TRACKS %.1f KM BEST --" % (sum(track(t)["length"] for t in tracks.TRACKS) / 1000)
         f.write("CUP_ROW = [%s]\n" % ", ".join(map(str, code(row.ljust(40)))))
         f.write("".join("I_%s = %d\n" % (a, v) for a, v in INFO.items()))
         f.write("PLAIN_TILES = [%s]\nPLAIN_ADDS = [%s]\n" % (", ".join(str(TILE_PAGE + t) for t, _ in PLAIN_TYPES), ", ".join(str(a) for _, a in PLAIN_TYPES)))

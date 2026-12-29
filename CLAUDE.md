@@ -31,14 +31,17 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - `python3 tools/gen.py --look` pictures of the map, panorama and hovercraft in `build/look_*.png`.
 
 ## How it works
-- Memory map: at the top of `src/main.asm`. Free: about 55 bytes behind the program (`vars_end` up to `SCENE`), 15 before `$1000` (`first_end`), 45 in page 2, 0 to 30 in the other parts: what is rare belongs into the REU (`event`). An REU with 256 KB or more is needed: bank 0 the panorama (pages 0 to 6, one for each
-  row), messages (8), rows of text (9), the two modes (`$0a`, `$0c`; steps of the lines `$0e`, `$0f`), `cold.asm` (`$10`), `load.asm` (`$12`), `record.asm` (`$14`), `enter.asm` (`$16`), `title.asm` (`$18` to `$27`), a copy of the tiles (`$28`), the events `use.asm` (`$38`), `rescue.asm` (`$3a`), `line.asm` (`$3c`), `arrive.asm` (`$3e`), `result.asm` (`$40`), `words.asm` (`$42`; what lies behind its first 280 bytes, texts, stays in the REU), the cup `$44` to `$4b`; bank 1 the left edge; bank 2 the tracks; bank 3 their small maps. The start waits until there is one.
+- Memory map: at the top of `src/main.asm`. Free: about 50 bytes behind the program (`vars_end` up to `SCENE`), 2 before `$1000` (`first_end`), 45 in page 2, 0 to 30 in the other parts: what is rare belongs into the REU (`event`). An REU with 256 KB or more is needed: bank 0 the panorama (pages 0 to 6, one for each
+  row), messages (8), rows of text (9), the two modes (`$0a`, `$0c`; steps of the lines `$0e`, `$0f`), `cold.asm` (`$10`), `load.asm` (`$12`), `record.asm` (`$14`), `enter.asm` (`$16`), `title.asm` (`$18` to `$27`), a copy of the tiles (`$28`), the events `use.asm` (`$38`), `rescue.asm` (`$3a`), `line.asm` (`$3c`), `arrive.asm` (`$3e`), `result.asm` (`$40`), `words.asm` (`$42`; what lies behind its first 280 bytes, texts, stays in the REU), the cup `$44` to `$4c`; bank 1 the left edge; bank 2 the tracks; bank 3 their small maps. The start waits until there is one.
 - The last two lines (`DARK`) of each view are black, a gap before the text and between the two views (the wish of the user): `c_lines` = 110 or 54 are drawn, `c_shown` = 112 or 56 shown.
   Nobody draws there: the title makes both pictures black before each race.
-- The file: `tools/pack.rs` packs it to about half (24 KB), `src/unpacker.asm` puts it back to `$0801` at the start. Unpacked it may reach to `FILE_END`: about 600 bytes are left. Buffers for the start belong to `$e000`, not into the file; two pages of `unpack.asm` lie over the part that is at `$f000` by then (`high_from`).
+- The file: `tools/pack.rs` packs it to about half (24 KB), `src/unpacker.asm` puts it back to `$0801` at the start. Unpacked it may reach to `FILE_END`: about 85 bytes are left. Buffers for the start belong to `$e000`, not into the file; two pages of `unpack.asm` lie over the part that is at `$f000` by then (`high_from`).
   The characters are in the file where they stay (`$0800`); only the first 16 bytes are copied, there is the line of BASIC.
 - Events (`event` in `two.asm`, a = page): a small program for something rare, up to 280 bytes, comes to the place of the sky and runs there, only from a step (just after line 251). `sky_lost` tells the main loop
   to bring the sky back after the steps. It must be over soon: at line 50 the sky is shown (3.9 ms on NTSC for all steps). `rescue.asm` once took 5 ms: the sky was broken for a frame.
+  Somebody at the finish is the longest one: `arrive.asm` leaves out the other steps of this picture (`cnt_steps`), rivals come only in a step that is not the last one of a picture (`arrivals`), and the table waits for the next picture
+  (bit 7 of `sky_lost`; its other bits go into `$01`, so `$b5`). On NTSC it was over at line 82 to 113, now at 24 to 26 with one player, 37 to 60 with two, where the top of the sky can be wrong for a frame (a counter in a test build); PAL 40 before this.
+  An event must not come in each step: a rival waiting to shoot did it for seconds. When each event left out steps, the whole race ran at half speed then.
 - Small routines (`stage.asm`, `time.asm`, `small.asm` ...) stand where there is room; `.cerror` in `main.asm` tells which part is full.
 - Screen 320 x 200: 64 lines of sky are characters in multicolour, moved by `$d016`; 112 lines of ground (110 with something in them), each pixel its own colour through `$d021`
   (`show.asm`, from MELTWATER); 3 rows of text. So the sky costs no memory for pictures and nearly no time.
@@ -100,7 +103,10 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
   by four small programs one after the other: `cup.asm` gives places to those who still drive (as they are just now), adds `GETS` and sorts (`ORDER` in the scratch memory at `$0180`; with as many points the better one of this race
   is in front), `standings.asm` writes the rows into the REU, `result.asm` colours them, `cup_words.asm` writes below and at the end shows the cup for the first three: sprite 5, else a part of the left edge; `record.asm` puts it back. `done` has the places in the cup
   meanwhile, then again those in the race, because `record.asm` looks at them. What fire does (`fire_row` in the text of `words.asm`, in the REU) is written there by the title.
-  The favourite changes in the cup too: with the same one all the time it won all races of the robot (40 points), and the table stayed as it was. A robot in two whole cups: before the last race 21, 20, 19, 18 and 24, 23, 19, 14 points for the first four, it came 4th and 5th.
+  Only fire counts in both tables of the cup: down is the brake, and one tap threw all points away (found by the consultant). The way out is RUN/STOP + RESTORE.
+  Before the last race the best of the others gets the speed and the place of the favourite (`_best` in `cup.asm`), so it is a duel. Before races 2 to 4 one player reads who must be beaten: `whom_to_beat.asm` writes it over
+  "HOLD FIRE AND STEER" in page 8 of the REU, the title puts that back. `cup_best` = the most points ever, seen in the title. The title turns the favourites a random number of times before a cup.
+  The favourite changes in the cup too: with the same one all the time it won all races of the robot (40 points), and the table stayed as it was. A robot in two whole cups: before the last race 21, 20, 19, 18 and 24, 23, 19, 14 points for the first four, it came 4th and 5th. With the duel: 4th with 21 points (the first one 30) and 6th with 18 (29).
 - The names of the rivals belong to their colours (`_names` in `arrive.asm`, `colours.asm`): with two players number 1 is the second player in the colours of BRINE, so number 2 is CINDER then.
 - RUN/STOP + RESTORE (`keys.asm`): the NMI only sets `restore`, the next step looks at RUN/STOP and calls `to_title`.
 - Items (`items.asm`): 1 shot, 2 mine, 3 shield, 4 boost; stick up, or the second or third button (POT X, POT Y), uses one. Shots are 8 and 9 in all tables of the
@@ -129,6 +135,7 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - A picture that stands still: state 1 with the timer above 150 (`check.py`), set again before it runs out. State 3 does not stop any more.
 - Writing variables of a player over REST: `pause`, and only when `flip` is 0, or the other one gets them (`last_lap` in `test_results.py`).
 - `time` uses `wa` and `wb`: the place of the player was lost ("8TH PLACE" for the sixth).
+- `sky_lost` is not only a flag: the main loop puts it into `$01`. With `$80` in it the game stood still after the first one at the finish.
 - 64tass does not tell upper from lower case.
 - An anonymous label (`-`, `+`) put between a branch and its label takes over that branch: name new ones. The items changed in each step, twice: with a `-` and later with a `+`.
 - `ldy lap` before `bmi`: the branch looked at `lap`, not at the difference, and the rivals drove away. Load before calculating.

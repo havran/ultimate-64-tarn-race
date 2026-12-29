@@ -35,8 +35,9 @@ _one:
     dec wait,x
     bne _none
     jsr use
-    ldx who             ; no place for a shot: later
-    inc wait,x
+    ldx who             ; no place for a shot: later. Not in the next step: this is an event each time
+    lda #12
+    sta wait,x
 _none:
     dec who
     bpl _one

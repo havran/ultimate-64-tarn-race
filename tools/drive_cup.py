@@ -42,6 +42,7 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
         if folder:
             u.cmd("png " + os.path.abspath(os.path.join(folder, "cup_%d.png" % race)))
         harm += play.letters(u)
+        u.cmd("wait 1500")              # the cup itself stays for 2 s
         u.cmd("joy 2 fire 100")
     until("state", 0)
     print("wrong bytes in the characters: %d" % harm)

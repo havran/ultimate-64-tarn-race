@@ -63,6 +63,8 @@ step:
 +   lda begin
     cmp #2
     bcs +
+    bit sky_lost        ; arrive.asm just now: both would take too long, so the table comes with the next picture
+    bmi _r
     lda #75             ; the table
     sta timer
     lda #0

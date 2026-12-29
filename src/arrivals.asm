@@ -2,7 +2,9 @@
 
 LAP_COUNT = 3
 
-arrivals:               ; a step: a rival at the end of its last lap? One in a step is enough
+arrivals:               ; a step: a rival at the end of its last lap? One in a step is enough. Not in the last step of a picture: the event would be over
+    lda cnt_steps       ; too late on NTSC with two players (line 56, the sky begins at 50); there most pictures have two steps, on PAL all
+    beq _r
     ldx #CRAFTS - 1
 -   lda round,x
     cmp #LAP_COUNT
@@ -19,7 +21,7 @@ arrivals:               ; a step: a rival at the end of its last lap? One in a s
 _next:
     dex
     bne -
-    rts
+_r  rts
 
 at_line:                ; y = whose place (behind pos_x). Carry clear: it is just behind the line. x stays
     lda pos_y+2,y

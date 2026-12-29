@@ -3,7 +3,7 @@
 cup_rows
     .text " CUP - AFTER 1 OF 4 TRACKS              "
     .text " NEXT -                                 "
-    .text " FIRE - NEXT TRACK           DOWN - MENU"
+    .text " FIRE - NEXT TRACK   STOP+RESTORE - MENU"
 cup_last
     .text " THE CUP GOES TO                        "
     .text " YOUR PLACE -   OF 8                    "

@@ -445,6 +445,9 @@ _parts:                 ; from, page, how many
     .word cup_words_from, $4800
     .byte 0
     .word COLD_SIZE
+    .word whom_from, $4c00
+    .byte 0
+    .word COLD_SIZE
     .word cup_data, $4a00
     .byte 0
     .word cup_data_size

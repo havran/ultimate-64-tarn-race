@@ -10,13 +10,13 @@ table:
     bne _r
     ldx press
     bne _fire
+    ldx cup             ; there only fire counts: the tracks have their order, and down is the brake: the points were gone
+    bne _r
     lsr
     lsr
     bcs _title          ; down
     and #2              ; right
     beq _r
-    lda cup             ; there the tracks have their order
-    bne _r
 _next:
     ldx track
     inx
@@ -36,6 +36,9 @@ _fire:
     lda #$44            ; cup.asm
     jmp event
 _on:
+    lda #$4c            ; whom_to_beat.asm
+    jsr event
+    ldx cup
     inc cup
     cpx #TRACKS
     bne _next

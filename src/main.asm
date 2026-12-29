@@ -20,7 +20,7 @@ FIRST_CHARS = 16        ; bytes of them that boot.asm puts there: the line of BA
 STRIP_AT = [$0940, $09c0, $0a00]  ; three sprites, between the characters that we use: the left edge of the panorama
 STRIP_LINES = [3, 24, 35]       ; from this line of the sky on
 REU = $df00             ; bank 0: the panorama, messages (page 8), rows of text (9), modes ($0a, $0c: OVER; $0e, $0f: scale),
-                        ; cold ($10), load ($12), record ($14), enter ($16), title ($18), the tiles ($28), use, rescue, line, arrive, result, words ($38, $3a ... $42), cup, standings, cup_words and their texts ($44, $46, $48, $4a). Bank 1: left edges.
+                        ; cold ($10), load ($12), record ($14), enter ($16), title ($18), the tiles ($28), use, rescue, line, arrive, result, words ($38, $3a ... $42), cup, standings, cup_words and their texts ($44, $46, $48, $4a), whom_to_beat ($4c). Bank 1: left edges.
                         ; Bank 2: the tracks, 32 pages each, load.asm. Bank 3: their small maps, 16 pages each
 OVER_SIZE = 480
 COLD_SIZE = 280         ; record.asm, load.asm, cold.asm: the 7 rows of the sky
@@ -178,6 +178,7 @@ track   .byte ?         ; 0 to TRACKS - 1
 loaded  .byte ?         ; which one is in the memory, + 1
 begin   .byte ?         ; set_mode: 0 to the title, 1 to the race, 2: the table; 3: the points of the cup are in it
 cup     .byte ?         ; 0: a single race, 1 to TRACKS: which race of the cup, table.asm
+cup_best .byte ?        ; the most points that we ever had in it, 0: none
 way_n   .byte ?         ; five numbers of the track, load.asm: points of the way,
 fin_y   .byte ?         ; where one drives over the line: between these two
 fin_y2  .byte ?
@@ -500,6 +501,11 @@ standings_from
 cup_words_from
     .logical TEXT
     .include "cup_words.asm"
+    .cerror * > TEXT + COLD_SIZE, "too long", * - TEXT - COLD_SIZE
+    .here
+whom_from
+    .logical TEXT
+    .include "whom_to_beat.asm"
     .cerror * > TEXT + COLD_SIZE, "too long", * - TEXT - COLD_SIZE
     .here
 cup_data

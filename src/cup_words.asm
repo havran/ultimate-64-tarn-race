@@ -22,6 +22,16 @@
     jsr _copy
     jmp _back
 _end:                   ; that was the last one
+    lda points          ; more points than ever? The title shows them
+    ldx menu
+    beq +
+    cmp points + 1
+    bcs +
+    lda points + 1
++   cmp cup_best
+    bcc +
+    sta cup_best
++
     ldy #_last - _tab
     jsr _copy
     ldy #_first - _tab
@@ -67,6 +77,10 @@ _back:
     sta done,x
     dex
     bpl -
+    lda ORDER           ; the best of the others, for whom_to_beat.asm; nobody needs this time any more
+    bne +
+    lda ORDER + 1
++   sta win_t
     rts
 _copy:                  ; y = which one
     ldx #0

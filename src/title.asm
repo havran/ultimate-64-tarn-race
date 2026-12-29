@@ -126,25 +126,43 @@ _start:
     ldx #<_fire         ; what fire does when the table is there: into the text of words.asm
     ldy #>_fire
     lda cup
-    beq +
+    beq _go
     lda #0
     sta track
-    ldx #<_fire_cup
+    lda beat            ; the favourites of this cup are others each time
+    and #7
+    sta cnt
+-   dec cnt
+    bmi +
+    jsr next_favourite
+    jmp -
++   ldx #<_fire_cup
     ldy #>_fire_cup
-+   stx REU+2
+_go stx REU+2
     sty REU+3
     lda #<(fire_row - TEXT)
     sta REU+4
     lda #$42 + ((fire_row - TEXT) >> 8)
     sta REU+5
     lda #40
+    ldy #STASH
     sta REU+7
-    lda #STASH
-    sta REU+1
+    sty REU+1
+    lda #<_hold         ; instead of what whom_to_beat.asm wrote
+    sta REU+2
+    lda #>_hold
+    sta REU+3
+    lda #28
+    sta REU+4
+    sta REU+7
+    lda #8
+    sta REU+5
+    sty REU+1
     lda menu
     rts
+_hold   .text "HOLD FIRE AND STEER - DRIFT "
 _fire   .text " FIRE - AGAIN  RIGHT - NEXT  DOWN - MENU"
-_fire_cup .text " FIRE - POINTS OF THE CUP    DOWN - MENU"
+_fire_cup .text " FIRE - POINTS OF THE CUP               "
 _regs   .byte range(17), $15, $17, $1b, $1c, $1d, $25, $26, range($27, $2f)
         .cerror * - _regs != REGS
 _new    .for i = 0, i < 8, i += 1
@@ -157,6 +175,24 @@ _new    .for i = 0, i < 8, i += 1
 _old    .fill REGS
 _old_at .fill 8
 beat    .byte 0
+next_favourite:         ; as in record.asm
+    lda speeds + 1
+    pha
+    lda slots + 1
+    pha
+    ldx #1
+-   lda speeds + 1,x
+    sta speeds,x
+    lda slots + 1,x
+    sta slots,x
+    inx
+    cpx #CRAFTS - 1
+    bne -
+    pla
+    sta slots,x
+    pla
+    sta speeds,x
+    rts
 
 clear:                  ; both pictures black. What is behind them stays
     ldx #COLUMNS - 1
@@ -240,6 +276,21 @@ new_track:              ; its text, its record, its way
     sta ROW_1,x
     dex
     bpl -
+    ldy #0              ; the most points
+    lda cup_best
+    beq _drawn
+    sec
+-   sbc #10
+    bcc +
+    iny
+    bne -               ; always
++   adc #10
+    sta ROW_1 + 33
+    tya
+    bne +
+    lda #10
++   sta ROW_1 + 32
+_drawn:
     jmp map_frames
 _one:
     lda laptime+2

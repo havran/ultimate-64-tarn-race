@@ -1,6 +1,10 @@
 ; Comes from the REU to TEXT, see event: x = who comes over the line for the last time. Its row of the table goes into the REU, to the end of the pages
 ; of the sky (0 to 7), from 200 on: 40 characters, then its time
 
+    lda #$b5            ; the other steps of this picture are left out, and the table (step: bit 7) waits for the next one: on NTSC the sky would be too
+    sta sky_lost        ; late. The other bits: the main loop puts it into $01
+    ldy #0
+    sty cnt_steps
     inc home_n
     lda home_n
     sta done,x
