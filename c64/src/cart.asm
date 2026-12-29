@@ -12,8 +12,8 @@ SCREEN   = $0400
 SPRITES  = $0800        ; and the boxes in front of them
 BITS     = $2000
 COLOURS  = $d800
-PATIENCE = 6            ; so many seconds for the turbo: it comes some time after a reset (ue2emu: 2 s)
-QUICK    = 3            ; so many when 3D is possible
+PATIENCE = 8            ; so many seconds to choose, and for the turbo: it comes some time after a reset (ue2emu: 2 s)
+QUICK    = 3            ; at least so many are left when 3D is found
 SHINE    = 7            ; the frame of what is chosen; it blinks
 PALE     = 12
 LOGO_X   = 88
@@ -236,10 +236,11 @@ decide:                 ; once in a frame: joystick, time
     inc said
     lda seconds
     bmi _stick
+    cmp #QUICK
+    bcs +
     lda #QUICK
     sta seconds
-    lda #0
-    sta frames
++   lda #0
     sta chosen
     lda #%1001
     jsr _new
@@ -610,7 +611,7 @@ texts_h .byte >[text_under, text_turbo, text_reu, text_time, text_keys, text_key
     .enc "race"
 text_under .text "   64 MHZ AND REU          ANY C64      "
 text_turbo .text "   TURBO 64 MHZ      FOUND              "
-           .text "   TURBO 64 MHZ      NOT FOUND          "
+           .text "   TURBO 64 MHZ      WAITING...         "
 text_reu   .text "   REU               FOUND              "
            .text "   REU               NOT FOUND          "
 text_time  .text "   STARTS IN - 0 SECONDS                "

@@ -1,5 +1,6 @@
 """python3 tools/test_edge.py [--ntsc] [--track N] [--measure] [PICTURES]: in VICE: does "open" write to $d011 always in the same cycle, just behind what is seen of line 75? And "gap" always in line 66?
---measure (after build.py --measure): how many pictures came too late; no REST stops the CPU here."""
+--measure (after build.py --measure): how many pictures came too late; no REST stops the CPU here.
+At the end it gets wrong values of the timer, as if something had stopped the CPU: that must not crash (it did, found by the cup on NTSC)."""
 import collections
 import os
 import sys
@@ -40,3 +41,15 @@ with emu.Vice(os.path.join(emu.ROOT, "build", program + ".prg"), ntsc) as v:
     if program == "race_m":
         d = v.read(names["longs"], 4)
         print("too late:", d[0] | d[1] << 8, "of", d[2] | d[3] << 8)
+    right = v.read(names["seen"], 1)
+    for i in range(256):
+        v.run_to(names["gap"])
+        v.write(names["seen"], [i])
+        v.run_to(names["open_done"])
+    v.write(names["seen"], right)
+    good = 0
+    for i in range(50):
+        v.run_to(names["gap"])
+        v.run_to(names["open_done"])
+        good += registers(v)[ids["CYC"]] == 56
+    print("after 256 wrong values of the timer:", good, "of 50 right again")

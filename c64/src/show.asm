@@ -212,24 +212,29 @@ open:                   ; $d011 has to change between line 75 and line 76, behin
     lda now_d011
     and #$17            ; 24 rows: the border begins at line 247. From line 248 on no row of characters can begin, so there would be holes
     tax
+    lda #74             ; so late already? Something has stopped the CPU: RESTORE, the menu of an Ultimate, a DMA
+    cmp $d012
+    bcc _late
     lda #75
 -   cmp $d012
     bne -
     pha                 ; until the sprites have what they need: from cycle 11 on nothing stops the CPU (line 75 is never a bad one: camera)
     pla
-    pha
-    pla
-    lda seen            ; now the timer says where in the line we are: cycle 25 to 35
+    bit seen
+    lda seen            ; now the timer says where in the line we are: cycle 21 to 31
     sec
     sbc $dc04
+    cmp #29             ; it was stopped in between: no jump to somewhere (that was a crash), only one line is wrong
+    bcs _late
     sta _wait+1
     .page
 _wait:
-    bcs _slide          ; always
+    bcc _slide          ; always
 _slide:
     .fill 28, $c9       ; from the n-th byte on: 31 - n cycles
     .byte $c5, $ea
     .endp
+_late:
     stx $d011
 open_done:              ; (tools/test_edge.py)
     .for i = 0, i < CRAFTS, i += 1
@@ -245,8 +250,8 @@ open_done:              ; (tools/test_edge.py)
     rti
 
 ; The timer A of CIA 1 has the length of a line. Its value is found out in cycle 6 of a line (0 = the first one that shows the new line in $d012).
-; $d011 is written in cycle 55 (in 54 the last pixel of line 75 was seen already): 6 + (value then - value now) + 11 for the instructions + 31 - n = 55,
-; so n = value then - 7 - value now
+; $d011 is written in cycle 55 (in 54 the last pixel of line 75 was seen already): 6 + (value then - value now) + 15 for the instructions + 31 - n = 55,
+; so n = value then - 3 - value now
 start_timer:            ; the screen is off, no sprites
     ldx ntsc
     lda _lines,x
@@ -280,7 +285,7 @@ _one:
     bne _one
     lda seen
     sec
-    sbc #7
+    sbc #3
     sta seen
     rts
 _lines  .byte 63 - 1, 65 - 1

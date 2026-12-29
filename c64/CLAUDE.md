@@ -22,15 +22,18 @@ The user is Slovak: answer in Slovak, `PLAN.md` is in Slovak and must be kept up
 - Two screens; a new one is copied (23 x 39 characters) when the corner of the view goes to another character. The main loop may be one picture in front: `make_*` -> `hand_over` -> `next_*` -> interrupt 248.
   A picture is a step; `missed` counts frames without a new one. NTSC shows each 5th picture for two frames.
 - Interrupts: 248 `bottom`, 66 `gap` (FLD: that is the fine scrolling, black by a forbidden mode), 72 `open` (switches the ground on behind line 75, in cycle 55, found with timer A of CIA 1 = length of a line).
+  When `open` comes too late (RESTORE, a reading over REST, the menu of the Ultimate) the timer has a value that is no place in the clock slide: `_late` leaves out the waiting. Before that check it jumped into nowhere
+  and the race stood still (once, ue2emu, NTSC). `test_edge.py` puts all 256 wrong values into it.
   `camera` leaves out one phase, so line 75 is never a bad line. No row can begin from line 248 on: therefore 24 rows (`and #$17`) and `VIEW_H` = 171.
 - Rivals steer every 4th step (two in one step) and move by a cached speed in between.
 - The colours of boxes, pads and ramps ("spots") are put into the colour RAM in `bottom`. A box in the last row has its lower half below the screen: behind the colour RAM are the registers of CIA 1 (`spots_1` = 1).
 - The title: a bitmap at `$a000` in the place of the map, no interrupts, it waits for lines; so everything that it does has to fit between two of them (`test_title.py` shows how many lines are left). Text only 20 letters a frame.
 - The cartridge: Magic Desk, 8 KB banks, only `$de00`, so the REU at `$df00` stays usable. The launcher runs at `$c000`. It wants the turbo 3 times in a row: 3860 cycles in less than 72 ticks
-  (60 at 64 MHz in ue2emu, about 80 at 48 MHz: estimate). In ue2emu the turbo comes 2 s after the reset, therefore it waits up to 6 s. 3D only with 64 MHz and REU, otherwise 2D; by hand with the joystick.
+  (60 at 64 MHz in ue2emu, about 80 at 48 MHz: estimate). In ue2emu the turbo comes 2 s after the reset, therefore the launcher counts down 8 s (`PATIENCE`), at least 3 more when 3D is found (`QUICK`). 3D only with 64 MHz and REU, otherwise 2D; by hand with the joystick.
+  This is the only screen for choosing and waiting (the wish of the user): `boot.asm` of the 3D race stays dark until its title, its own message comes only when the turbo is really missing.
 
 ## Memory
-The program may go up to `$4000` (now `$3e51`). Free: `$0400` to `$0800` (since the title has no small maps of its own), about 1.2 KB behind `track_4` (`$7b1c` to `$7fff`).
+The program may go up to `$4000` (now `$3e5c`). Free: `$0400` to `$0800` (since the title has no small maps of its own), about 1.2 KB behind `track_4` (`$7b1c` to `$7fff`).
 The map of memory is at the top of `main.asm`.
 
 ## Lessons
@@ -39,4 +42,5 @@ The map of memory is at the top of `main.asm`.
 - `emu.Vice.run_to`: a temporary checkpoint starts VICE by itself, an extra "go on" lets it run past the next stop.
 - A test must not rebuild while another one runs: `robot.py` reads the labels again for each race.
 - The letters: 0-9, space, A-Z and `: . / ! - # _`. No comma.
+- After `cmp` with a branch that was not taken the carry is known, but which way: `bcs` instead of `bcc` made each picture late.
 - `joy 2 right 100` and then a wait: the title sees a direction only when it is new. Up and down there change between race and cup.
