@@ -67,7 +67,11 @@ _next:
     dex
     bpl _who
     lda #$42            ; words.asm
-    jmp cold_part
+    ldx begin
+    cpx #3
+    bne +
+    lda #$48            ; cup_words.asm
++   jmp cold_part
 _line_l .byte <($d800 + 40 * range(8))
 _line_h .byte >($d800 + 40 * range(8))
 _colours .byte ORANGE, RED, TEAL, VIOLET, YELLOW, ROAD2, PINK, ICE2
@@ -75,10 +79,10 @@ _colours_2 .byte ORANGE, TEAL, RED, VIOLET, YELLOW, ROAD2, PINK, ICE2
 _at .byte 9, one.is_top + 1 - OVER                                                  ; no speed and lap; the colour of the first rows
     .byte one.is_fine - OVER, one.is_fine + 1 - OVER, one.is_fine + 2 - OVER        ; characters in two colours that do not move
     .byte one.is_at - OVER, one.is_at + 1 - OVER, one.is_at + 2 - OVER              ; from column 200 on
-    .byte one.is_rows + 1 - OVER, one.is_text - OVER                                ; eight rows; no message
+    .byte one.is_rows + 1 - OVER, one.is_text - OVER                                ; eight rows; no message and no left edge
 _end
 _what .byte $60, INK
     .byte $a9, $08, $ea
     .byte $a9, 200, $ea
-    .byte 8, $ad
+    .byte 8, $60
     .cerror * - _what != _end - _at

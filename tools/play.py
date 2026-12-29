@@ -89,8 +89,8 @@ class Look:
 class Way:
     """The middle of the road in texels. Where it crosses itself, only what is near the last place counts"""
 
-    def __init__(self):
-        self.points = [(x * 16, y * 16) for x, y in tracks.curve(tracks.TRACKS[TRACK - 1])]
+    def __init__(self, track=0):
+        self.points = [(x * 16, y * 16) for x, y in tracks.curve(tracks.TRACKS[(track or TRACK) - 1])]
         self.last = None
 
     def find(self, x, y):
@@ -108,3 +108,34 @@ class Way:
 
     def at(self, i):
         return self.points[i % len(self.points)]
+
+
+class Robot:
+    """Drives along the way: what the joystick does next"""
+
+    def __init__(self, way, drift, items):
+        self.way, self.drift, self.items = way, drift, items
+        self.held, self.sliding, self.slides = None, False, 0
+
+    def steer(self, u, n):
+        turn_to = lambda a, b: (b - a + 32768) % 65536 - 32768
+        (x, y), yaw, race = n.place(0), n("yaw", 2), n("state") == 2
+        i = self.way.find(x, y)
+        aim = lambda d: math.atan2(self.way.at(i + d)[0] - x, y - self.way.at(i + d)[1]) / 2 / math.pi * 65536 % 65536
+        error = turn_to(yaw + 3 * turn_to(0, n("turn", 2)), aim(10))
+        curve = turn_to(aim(8), aim(24))
+        want = "right" if error > 700 else "left" if error < -700 else ""
+        if self.drift and race:
+            if not self.sliding and abs(curve) > 4500 and want and (curve > 0) == (want == "right") and n("surface") == 0:
+                self.sliding, self.slides = True, self.slides + 1
+            elif self.sliding and (abs(curve) < 1500 or n("drift") and abs(error) > 7000):
+                self.sliding = False
+            if self.sliding:
+                want = "+".join(w for w in ("fire", want) if w)
+        if self.items and n("item") and self.held != "up":
+            want = "up"
+        if want != self.held:
+            u.cmd("joy-release 2")
+            if want:
+                u.cmd("joy-hold 2 " + want)
+            self.held = want

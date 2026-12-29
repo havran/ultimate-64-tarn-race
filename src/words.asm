@@ -144,7 +144,8 @@ _words:
 _rows:                  ; this stays in the REU
     .text "                                        "
     .text " LAP RECORD                             "
-    .text " FIRE - AGAIN  RIGHT - NEXT  DOWN - MENU"
+fire_row = *            ; the title writes it: in the cup it is another one
+    .fill 40
     .cerror * - _rows != 120
 _heads  .text "YOU WIN!"
     .text "ND PLACE"

@@ -69,6 +69,8 @@ _turn:                  ; each gets the speed and the place in the field of the 
     pla
     sta speeds,x
 _stay:
+    lda #YELLOW
+    sta $d027 + 5
     lda #SKY            ; what result.asm has changed
     sta sky_1_is + 1
     lda #AQUA
@@ -100,20 +102,17 @@ _stay:
     lda #0
     sta REU+4
     sta REU+8
+    sta $d010           ; the sprite is part of the left edge again, cup_words.asm
+    sta $d017
+    sta $d01d
     lda #3
     sta REU+7
-    lda track
-    asl
-    asl
-    asl
-    asl
-    asl
-    ora #$19            ; the page behind its numbers
+    ldx track
+    lda _pages,x        ; behind its numbers
     sta REU+5
     lda #2
     sta REU+6
     ldy #STASH
-    ldx track
     inx
     cpx loaded          ; another track: its record; the old one was stored when we came back to the menu
     beq +
@@ -122,3 +121,4 @@ _stay:
     lda #0
     sta REU+6
     rts
+_pages  .byte $20 * range(TRACKS) + $19

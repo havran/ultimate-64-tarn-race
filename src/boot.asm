@@ -21,13 +21,14 @@ boot:
     bne -
     lda #$34
     sta $01
+    ldx #FIRST_CHARS - 1
+-   lda char_data,x
+    sta CHARS,x
+    dex
+    bpl -
     ldx #0
--   .for i in 0, 256, 512, CHAR_BYTES - 256
-    lda char_data + i,x
-    sta CHARS + i,x
-    .endfor
     lda #10
-    .for i = 0, i < 2, i += 1
+-   .for i = 0, i < 2, i += 1
     sta TEXT + i * 220,x
     .endfor
     inx
@@ -174,8 +175,7 @@ HOLES = TEXT            ; the rows of the sky, the next picture writes them agai
 
 _wait .text "       WAITING FOR THE 64 MHZ...        "
     .cerror * - _wait != 40
-char_data .binary "../build/chars.bin"
-    .cerror * - char_data != CHAR_BYTES
+char_data .binary "../build/chars.bin", 0, FIRST_CHARS
 sky_data .binary "../build/sky.bin"
 
 row_text
@@ -436,6 +436,18 @@ _parts:                 ; from, page, how many
     .word words_from, $4200
     .byte 0
     .word words_size
+    .word cup_from, $4400
+    .byte 0
+    .word COLD_SIZE
+    .word standings_from, $4600
+    .byte 0
+    .word COLD_SIZE
+    .word cup_words_from, $4800
+    .byte 0
+    .word COLD_SIZE
+    .word cup_data, $4a00
+    .byte 0
+    .word cup_data_size
     .word title_from, $1800
     .byte 0
     .word TITLE_SIZE
@@ -523,10 +535,10 @@ _line:
     .endfor
     clc
     lda ptr
-    adc #<char_data
+    adc #<CHARS
     sta ptr
     lda ptr+1
-    adc #>char_data
+    adc #>CHARS
     sta ptr+1
     lda bw
     and #7

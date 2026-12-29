@@ -78,10 +78,14 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
             wrong += sum(have[y] != want[y][2 * c] + 16 * want[y][2 * c + 1] for y in range(72))
         say(wrong == 0, "small map %d: %d points wrong" % (i + 1, wrong))
     row = lambda: u.read(label["ROW_1"], 40)
-    for key, want in ("right", 1), ("right", 2), ("right", 3), ("right", 0), ("left", 3), ("left", 2):
+    for key, want in ("right", 1), ("right", 2), ("right", 3), ("right", 4), ("right", 0), ("left", 4), ("left", 3), ("left", 2):
         do("joy 2 %s 100" % key, "wait 200")
-        name = gen.code(tracks.TRACKS[want]["name"])
-        say(get("track") == want and list(row()[5:5 + len(name)]) == name, "%s: track %d and its name" % (key, get("track") + 1))
+        if want == 4:                               # behind the last track: the cup
+            name = gen.code(" CUP  ALL FOUR TRACKS")
+            say(get("track") == 0 and get("cup") == 1 and list(row()[:len(name)]) == name, "%s: the cup and its name" % key)
+        else:
+            name = gen.code(tracks.TRACKS[want]["name"])
+            say(get("track") == want and get("cup") == 0 and list(row()[5:5 + len(name)]) == name, "%s: track %d and its name" % (key, get("track") + 1))
         check("still the menu", 0, 0, 0)
         shot("track_%d" % (want + 1))
     do("joy 2 fire 100", "wait 6000")

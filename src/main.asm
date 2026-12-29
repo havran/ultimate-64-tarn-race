@@ -16,16 +16,18 @@ C64_RASTER = 115        ; of the first line of the ground
 TEXT = $0400
 CHARS = $0800
 CHAR_BYTES = 1000
+FIRST_CHARS = 16        ; bytes of them that boot.asm puts there: the line of BASIC is at their place
 STRIP_AT = [$0940, $09c0, $0a00]  ; three sprites, between the characters that we use: the left edge of the panorama
 STRIP_LINES = [3, 24, 35]       ; from this line of the sky on
 REU = $df00             ; bank 0: the panorama, messages (page 8), rows of text (9), modes ($0a, $0c: OVER; $0e, $0f: scale),
-                        ; cold ($10), load ($12), record ($14), enter ($16), title ($18), the tiles ($28), use, rescue, line, arrive, result, words ($38, $3a ... $42). Bank 1: left edges.
+                        ; cold ($10), load ($12), record ($14), enter ($16), title ($18), the tiles ($28), use, rescue, line, arrive, result, words ($38, $3a ... $42), cup, standings, cup_words and their texts ($44, $46, $48, $4a). Bank 1: left edges.
                         ; Bank 2: the tracks, 32 pages each, load.asm. Bank 3: their small maps, 16 pages each
 OVER_SIZE = 480
 COLD_SIZE = 280         ; record.asm, load.asm, cold.asm: the 7 rows of the sky
 WAY_MAX = 48            ; points of the way
 CRAFTS = 8              ; 0 is the player, with two players 1 is the second one, the others are rivals
 FLYING = 2
+GETS = [10, 8, 6, 5, 4, 3, 2, 1]        ; points in the cup
 ACTORS = CRAFTS + FLYING ; who has a place behind pos_x
 TITLE_SIZE = title_end - TILES
 FETCH = $91
@@ -174,7 +176,8 @@ menu    .byte ?         ; what is chosen in the title: 1 for two players
 stick   .byte ?         ; in the last step
 track   .byte ?         ; 0 to TRACKS - 1
 loaded  .byte ?         ; which one is in the memory, + 1
-begin   .byte ?         ; set_mode: 0 to the title, 1 to the race, 2: the table
+begin   .byte ?         ; set_mode: 0 to the title, 1 to the race, 2: the table; 3: the points of the cup are in it
+cup     .byte ?         ; 0: a single race, 1 to TRACKS: which race of the cup, table.asm
 way_n   .byte ?         ; five numbers of the track, load.asm: points of the way,
 fin_y   .byte ?         ; where one drives over the line: between these two
 fin_y2  .byte ?
@@ -224,10 +227,14 @@ v_end = $05b8           ; behind the screen
     .byte 0
 _next .word 0
 
-    * = CHARS + CHAR_BYTES
+    .cerror * > CHARS + FIRST_CHARS
+    * = CHARS + FIRST_CHARS
+    .binary "../build/chars.bin", FIRST_CHARS
+    .cerror * != CHARS + CHAR_BYTES
     .include "sound.asm"
     .include "items.asm"
     .include "arrivals.asm"
+    .include "table.asm"
     .include "stage.asm"
     .include "keys.asm"
     .include "behind.asm"
@@ -355,6 +362,7 @@ fresh   .byte ?         ; there was a new record for a lap
 tables_end
     .cerror tables_end - tables > 255
 obj_t   .fill OBJECTS   ; items.asm
+points  .fill CRAFTS    ; in the cup, cup.asm. The title clears them
 vars_end
     .cerror * > SCENE, "program too long", * - SCENE
     .endv
@@ -479,6 +487,25 @@ words_from
     .cerror * > TEXT + 512, "too long", * - TEXT - 512
 words_size = * - TEXT
     .here
+cup_from
+    .logical TEXT
+    .include "cup.asm"
+    .cerror * > TEXT + COLD_SIZE, "too long", * - TEXT - COLD_SIZE
+    .here
+standings_from
+    .logical TEXT
+    .include "standings.asm"
+    .cerror * > TEXT + COLD_SIZE, "too long", * - TEXT - COLD_SIZE
+    .here
+cup_words_from
+    .logical TEXT
+    .include "cup_words.asm"
+    .cerror * > TEXT + COLD_SIZE, "too long", * - TEXT - COLD_SIZE
+    .here
+cup_data
+    .include "cup_data.asm"
+cup_data_size = * - cup_data
+    .cerror cup_data_size > 512, "too long", cup_data_size - 512
 enter_from
     .logical TEXT
     .include "enter.asm"
@@ -490,5 +517,5 @@ title_from
 scale_2 .binary "../build/scale_2.bin"
 tracks_data .binary "../build/tracks.bin"
 scenes_data .binary "../build/scenes.bin"
-FILE_END = $ce00           ; behind it unpack.asm works
+FILE_END = $d000
     .cerror * > FILE_END, "too long", * - FILE_END

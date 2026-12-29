@@ -44,6 +44,37 @@ def sprites():
     return out
 
 
+# What the first three get after the last race of the cup: a sprite with 12 x 21 points in its own colour (o), white (w) and dark (d)
+CUP = """
+..oooooooo..
+oowoooooodoo
+o.wooooood.o
+o.wooooood.o
+o.wooooood.o
+oowoooooodoo
+..wooooood..
+..wooooood..
+...wooood...
+...wooood...
+....wood....
+.....od.....
+.....od.....
+.....od.....
+....wood....
+...wooood...
+..dddddddd..
+..dwwwwwwd..
+..dddddddd..
+.dddddddddd.
+............"""
+
+
+def cup():
+    rows = CUP.split()
+    assert len(rows) == 21 and all(len(r) == 12 for r in rows), [len(r) for r in rows]
+    return [sum(".wod".index(r[4 * b + i]) << 6 - 2 * i for i in range(4)) for r in rows for b in range(3)] + [0]
+
+
 def small(k, land):
     """The map of a track, 72 x 72 points: what most of 9 texels are. src/unpack.asm does it"""
     import gen

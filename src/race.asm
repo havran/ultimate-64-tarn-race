@@ -62,35 +62,13 @@ step:
     bne _r
 +   lda begin
     cmp #2
-    beq _table
+    bcs +
     lda #75             ; the table
     sta timer
     lda #0
     ldy #2
     jmp set_mode
-_table:
-    lda joy             ; what is pressed just now: he still steers when it comes
-    tax
-    eor stick
-    stx stick
-    and stick
-    ldx timer
-    bne _r
-    ldx press
-    bne _again
-    lsr
-    lsr
-    bcs to_title        ; down
-    and #2              ; right
-    beq _r
-    ldx track           ; the next track
-    inx
-    txa
-    and #TRACKS - 1
-    sta track
-_again:
-    lda menu
-    jmp start_race
++   jmp table
 _r  rts
 _count:
     dec timer

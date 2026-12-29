@@ -16,6 +16,14 @@ title:                  ; -> a = 1: two players. No interrupts before and after
     stx pending
     stx buf_or
     stx loaded          ; then everything of the track is loaded for the race, and record.asm brings the tiles
+    lda #16             ; fire that is still held from the table does not start a race
+    sta fired
+    lda cup
+    beq +
+    stx track           ; back from a cup: it begins with the first track
+    lda #1
+    sta cup
++
     jsr clear
     jsr colours_on
 ; ---- sprites, and what they had before
@@ -46,9 +54,6 @@ title:                  ; -> a = 1: two players. No interrupts before and after
     pha
     jsr small_map
     pla
-    pha
-    jsr frame_off
-    pla
     tax
     dex
     bpl -
@@ -76,11 +81,21 @@ _loop:
     bne _start
     jsr choose
     inc beat
+    bne _same
+    lda cup             ; every five seconds the dots go to the next track of the cup
+    beq _same
+    jsr dots_off
+    ldx track
+    inx
+    txa
+    and #TRACKS - 1
+    sta track
+    jsr way_of
+_same:
     lda beat
     and #15
     bne +
-    lda track           ; the frame blinks, the hovercraft move
-    jsr frame_on
+    jsr map_frames          ; the frame blinks, the hovercraft move
     lda menu
     jsr card
 +   jsr dots
@@ -103,8 +118,33 @@ _start:
     bpl -
     lda #0
     sta ticks
+    sta REU+8
+    ldx #CRAFTS - 1
+-   sta points,x
+    dex
+    bpl -
+    ldx #<_fire         ; what fire does when the table is there: into the text of words.asm
+    ldy #>_fire
+    lda cup
+    beq +
+    lda #0
+    sta track
+    ldx #<_fire_cup
+    ldy #>_fire_cup
++   stx REU+2
+    sty REU+3
+    lda #<(fire_row - TEXT)
+    sta REU+4
+    lda #$42 + ((fire_row - TEXT) >> 8)
+    sta REU+5
+    lda #40
+    sta REU+7
+    lda #STASH
+    sta REU+1
     lda menu
     rts
+_fire   .text " FIRE - AGAIN  RIGHT - NEXT  DOWN - MENU"
+_fire_cup .text " FIRE - POINTS OF THE CUP    DOWN - MENU"
 _regs   .byte range(17), $15, $17, $1b, $1c, $1d, $25, $26, range($27, $2f)
         .cerror * - _regs != REGS
 _new    .for i = 0, i < 8, i += 1
@@ -137,7 +177,7 @@ _column:
     bne _column
     rts
 
-choose:                 ; up or down: how many players, left or right: the track
+choose:                 ; up or down: how many players, left or right: the track; behind the last one comes the cup
     lda joy
     and #15
     cmp stick
@@ -157,47 +197,72 @@ choose:                 ; up or down: how many players, left or right: the track
 _r  rts
 _track:
     jsr dots_off
-    lda track
-    jsr frame_off
-    lda joy
-    and #8
+    ldx track
+    lda cup
     beq +
-    inc track
-    bne ++
-+   dec track
-+   lda track
-    and #TRACKS - 1
+    ldx #TRACKS
++   lda joy
+    and #8
+    beq _left
+    cpx #TRACKS
+    bne +
+    ldx #$ff
++   inx
+    bpl _new            ; always
+_left:
+    dex
+    bpl _new
+    ldx #TRACKS
+_new:
+    lda #0
+    cpx #TRACKS
+    bne +
+    tax
+    lda #1
++   sta cup
+    stx track
     .cerror TRACKS & (TRACKS - 1)
-    sta track
 new_track:              ; its text, its record, its way
-    lda #$18
-    ldx #0
-    ldy #1
-    jsr _get
+    jsr way_of
     lda #$19
     ldx #3
     ldy #0
-    jsr _get
+    jsr get_page
     ldx #79
 -   lda where + I_text,x
     sta ROW_1,x
     dex
     bpl -
+    lda cup
+    beq _one
+    ldx #39
+-   lda _cup,x
+    sta ROW_1,x
+    dex
+    bpl -
+    jmp map_frames
+_one:
     lda laptime+2
     bmi +
     ldx #laptime - total
     ldy #32
     jsr time
-+   ldx #DOT_COUNT - 1       ; they start at the line, one behind the other
++   jmp map_frames
+_cup    .byte CUP_ROW
+way_of:                 ; its way, and the dots start at the line, one behind the other
+    lda #$18
+    ldx #0
+    ldy #1
+    jsr get_page
+    ldx #DOT_COUNT - 1
 -   txa
     sta dot_h,x
     lda #0
     sta dot_l,x
     dex
     bpl -
-    lda track
-    jmp frame_on
-_get:                   ; a = which page of the track, y = 1: 256 bytes to "where", x = 3: 3 bytes to "laptime"
+    rts
+get_page:                   ; a = which page of the track, y = 1: 256 bytes to "where", x = 3: 3 bytes to "laptime"
     sta wa
     lda #<where
     sta REU+2
@@ -230,12 +295,18 @@ _get:                   ; a = which page of the track, y = 1: 256 bytes to "wher
     rts
 
 ; ---- rectangles
-frame_on:               ; a = which map
+map_frames:                 ; around the maps: what is chosen has the bright one, the cup has all of them
+    lda #TRACKS - 1
+    sta li
+_frame:
     jsr pulse
-    bne frame           ; always
-frame_off:
+    lda cup
+    bne +
+    lda li
+    cmp track
+    beq +
     ldy #ROAD2 * 17
-frame:                  ; y = colour
++   lda li
     jsr times_40
     tax
     inx
@@ -245,6 +316,10 @@ frame:                  ; y = colour
     sta box_w
     lda #76
     sta box_h
+    jsr box
+    dec li
+    bpl _frame
+    rts
 box:                    ; x = column, box_y, box_w, box_h, y = colour: a frame of 2 points
     sty bc
     stx box_x

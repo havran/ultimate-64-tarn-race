@@ -384,10 +384,8 @@ _plain_tiles .byte PLAIN_TILES
 _plain_adds .byte PLAIN_ADDS
 _lands  .binary "../build/title.bin", 304, 2 * TRACKS
 _class  .byte 0, ROAD, ROAD, 0, RED, 0, 0, YELLOW, YELLOW, ROAD, RED, ROAD, ROAD, 0, 0, 0
-    .virtual FILE_END   ; behind everything
-_tiles  .fill 256
-_adds   .fill 256
-    .endv
+_tiles = (high_from + 255) & $ff00     ; whole pages; what stood there is at $f000 already
+_adds = _tiles + 256
     .virtual $e000
 _points .fill 36 * 72
 _tile_of .fill 216
