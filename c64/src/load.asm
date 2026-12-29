@@ -10,14 +10,6 @@ boot:
     lda #$34            ; only RAM
     sta $01
     ldx #0
--   lda page_from,x
-    sta $0400,x
-    lda page_from+$100,x
-    sta $0500,x
-    lda page_from+$200,x
-    sta $0600,x
-    inx
-    bne -
     ldy #(>high_end - 1) - $c8 + 1
 _page:
 _a  lda high_from,x

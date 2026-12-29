@@ -12,7 +12,6 @@ TABLES = $5000
 PANEL = $5400
 LETTERS = $5800
 SPRITES = $5c00
-TITLE_CHARS = $7800
 MAP = $8000
 CRAFTS = 8              ; 0 is the player
 ACTORS = 10             ; 8 our shot, 9 one of the rivals

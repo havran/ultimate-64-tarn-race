@@ -6,17 +6,21 @@ program_end
     .cerror * > SCREEN_A, "program too long"
 
     * = PANEL + 80      ; the holes: behind the two rows of the panel,
-card_1  .binary "../build/card_1.pck"
+title_4 .binary "../build/title_4.pck"         ; the title: screen, colours, sprites
     .cerror * > PANEL + $3f8
     * = LETTERS
     .binary "../build/font.bin"
-card_2  .binary "../build/card_2.pck"           ; behind the letters,
+title_1 .binary "../build/title_1.pck"         ; behind the letters: the mountains
     .cerror * > SPRITES
     * = SPRITES
     .binary "../build/sprites.bin"
-card_3  .binary "../build/card_3.pck"           ; behind the sprites
+title_2 .binary "../build/title_2.pck"         ; behind the sprites: the maps
+title_3 .binary "../build/title_3.pck"         ; the boxes
+about   = (* + 255) & $ff00
+    .fill about - *
+    .binary "../build/about.bin"
 track_4 .binary "../build/track_4.pck"
-    .cerror * > TITLE_CHARS
+    .cerror * > $8000
     * = MAP
 high_from
     .logical $c800
@@ -27,11 +31,6 @@ map_4   .binary "../build/map_4.pck"
 track_1 .binary "../build/track_1.pck"
 high_end
     .cerror * > $fffa
-    .here
-page_from
-    .logical $0400
-card_4  .binary "../build/card_4.pck"
-    .cerror * > $0801
     .here
 file_end
     .cerror * > $c000

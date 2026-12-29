@@ -1,4 +1,4 @@
-"""python3 tools/gen.py: build/sprites.bin, font.bin, track.inc, and for each track, packed (tools/pack.rs): track_N.pck (characters, tables), map_N.pck, card_N.pck (the small map)"""
+"""python3 tools/gen.py: build/sprites.bin, font.bin, track.inc, and for each track, packed (tools/pack.rs): track_N.pck (characters, tables), map_N.pck; title_N.pck (tools/title.py)"""
 import collections
 import os
 import subprocess
@@ -40,26 +40,6 @@ def packer():
     return out
 
 
-def card(k):
-    """A small map for the title: 16 x 16 characters, a point is 2 x 2 characters of the track and two lines high -> 256 numbers, the characters from CARD_CHARS on"""
-    counts = [collections.Counter(p for r in ground.rows_of(c) for p in r) for c in k["chars"]]
-    rows, line = k["rows"], k["chars"].index(ground.LINE[0])
-    p = [[0] * 64 for _ in range(64)]
-    for y in range(64):
-        for x in range(64):
-            four = [rows[2 * y + v][2 * x + u] for u in range(2) for v in range(2)]
-            c = sum((counts[n] for n in four), collections.Counter())
-            c[ground.KERB] = 0
-            c[ground.ROAD] *= 2         # or the narrow ones have holes
-            p[y][x] = 3 if line in four else max(range(3), key=lambda n: c[n])
-    cells = [bytes(p[4 * y + v // 2][4 * x] << 6 | p[4 * y + v // 2][4 * x + 1] << 4 | p[4 * y + v // 2][4 * x + 2] << 2 | p[4 * y + v // 2][4 * x + 3] for v in range(8))
-             for y in range(16) for x in range(16)]
-    chars = sorted(set(cells))
-    assert CARD_CHARS + len(chars) <= 256
-    return bytes(CARD_CHARS + chars.index(c) for c in cells) + b"".join(chars)
-
-
-CARD_CHARS = 64
 TABLES = [("kinds", 256), ("way_x", 48), ("way_y", 48), ("spot_x", MAX_SPOTS), ("spot_y", MAX_SPOTS), ("spot_c", MAX_SPOTS), ("box_under", 36), ("start_x", 8), ("start_y", 8),
           ("way_n", 1), ("ahead_n", 1), ("fin_y", 1), ("fin_x2", 1), ("spots_n", 1), ("c_road", 1), ("c_water", 1), ("c_ice", 1), ("c_kerb", 1)]
 KINDS = "ROAD", "SNOW", "WATER", "PAD", "RAMP", "MIXED", "BOX", "MINE"
@@ -100,7 +80,7 @@ def track(i):
         assert len(values[name]) <= size, name
         tables += values[name] + [0] * (size - len(values[name]))
     data = b"".join(ground.bytes_of(c) for c in chars) + bytes(tables)
-    parts = [packed("track_%d" % (i + 1), data), packed("map_%d" % (i + 1), [c for r in rows for c in r]), packed("card_%d" % (i + 1), card(k))]
+    parts = [packed("track_%d" % (i + 1), data), packed("map_%d" % (i + 1), [c for r in rows for c in r])]
     print("%s: kinds %s, %d spots, packed %s" % (t["name"], [kinds.count(v) for v in range(len(KINDS))], len(spots), [len(p) for p in parts]))
     return parts
 
@@ -110,14 +90,16 @@ def main():
     write("font.bin", font.data() + [b for r in SIGNS.values() for b in [int(v, 2) << 3 for v in r.split()] + [0]])
     for i in range(len(tracks.TRACKS)):
         track(i)
+    import title
+    print("title: packed", [len(packed("title_%d" % (i + 1), p)) for i, p in enumerate(title.parts())])
+    lengths = [ground.track(i)["length"] / 1000 for i in range(len(tracks.TRACKS))]
+    rows = [" %d/%d %-14s %.1f KM BEST -:--.--" % (i + 1, len(lengths), t["name"], lengths[i]) for i, t in enumerate(tracks.TRACKS)] + [" CUP  ALL 4 TRACKS %.1f KM" % sum(lengths)]
+    write("about.bin", [ORDER.index(c) for r in rows for c in r.ljust(40)])
     with open(os.path.join(ground.BUILD, "track.inc"), "w") as f:
         f.write("; from tools/gen.py: what a track has behind its characters\n    .virtual TABLES\n" + "".join("%-9s .fill %d\n" % x for x in TABLES) + "tables_end\n    .endv\n")
         f.write("".join("B_%s = %d\n" % (a.upper(), v) for a, v in crafts.BLOCKS.items()))
         f.write("".join("K_%s = %d\n" % (a, v) for v, a in enumerate(KINDS)))
-        f.write("CARD_CHARS = %d\nC_PLAIN_ROAD = 0\nC_PLAIN_WATER = 5\nC_PLAIN_ICE = 8\nC_BOX = %d\nC_MINE = %d\n" % (CARD_CHARS, ground.FIXED.index(ground.BOX[0]), ground.FIXED.index(ground.MINE[0])))
-        f.write("LOOKS = [%s]\n" % ", ".join(str(v) for r in ground.LOOKS for v in r))
-        for i, t in enumerate(tracks.TRACKS):
-            f.write('name_%d  .text "%s"\n    .fill %d, 10\n' % (i, t["name"], 16 - len(t["name"])))
+        f.write("C_PLAIN_ROAD = 0\nC_PLAIN_WATER = 5\nC_PLAIN_ICE = 8\nC_BOX = %d\nC_MINE = %d\n" % (ground.FIXED.index(ground.BOX[0]), ground.FIXED.index(ground.MINE[0])))
 
 
 if __name__ == "__main__":

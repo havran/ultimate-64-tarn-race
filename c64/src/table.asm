@@ -9,7 +9,21 @@ order   = make_c        ; who is first, second ...
 results:
     ldx #$ff
     txs
-    lda #$08
+    ldx track           ; the best lap on this track
+    lda best
+    cmp best_h,x
+    lda best+1
+    sbc best_s,x
+    lda best+2
+    sbc best_m,x
+    bcs +
+    lda best
+    sta best_h,x
+    lda best+1
+    sta best_s,x
+    lda best+2
+    sta best_m,x
++
     jsr text_screen
     ldx #CRAFTS - 1     ; first who was at the finish before us, then we, then the others
 -   lda #0
@@ -62,7 +76,6 @@ _rows:
     jmp restart
 +   jmp once_more
 _cup:                   ; the points until now
-    lda #$08
     jsr text_screen
     ldx #CRAFTS - 1
 -   lda points,x
