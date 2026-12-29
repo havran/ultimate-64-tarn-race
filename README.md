@@ -4,6 +4,8 @@
 half melted moon Tarn, eight hovercraft, drifts, boosts and items, for one player or for two on a split screen.
 Written in 6502 assembly.
 
+**[Download the game](https://github.com/havran/ultimate-64-tarn-race/releases/latest)** (one PRG file)
+
 | | |
 | --- | --- |
 | ![Title](docs/title.png) | ![A race](docs/race.png) |
@@ -14,13 +16,17 @@ second on PAL and 30 on NTSC.
 
 ## What you need
 
-- An Ultimate 64 with 64 MHz. A C64 without it, also with an Ultimate cartridge, is too slow.
+- An Ultimate 64 with 64 MHz. A C64 without it, also with an Ultimate cartridge, is too slow. It was played on an
+  Ultimate 64-II (firmware 3.16, PAL). NTSC was tested in an emulator only.
 - In its menu: *Turbo Control* = `U64 Turbo Registers`, *Command Interface* = `Enabled` (for our colours), and the REU
   switched on.
 - A joystick in port 2, a second one in port 1 for the second player.
 
-Load `race.prg` and start it with `RUN`. It is one packed file and unpacks itself. Records are lost when the machine is
-switched off.
+Load the PRG file and start it with `RUN`, or run it from the menu of the Ultimate. It is one packed file and unpacks
+itself. Records are lost when the machine is switched off.
+
+The colours of the ground are written to the cycle. If another machine shows the ground too far to the left or right, change
+`SHIFT` in `src/main.asm` (63 cycles are 8 points). The emulator X64U 0.2.1 needs -118 instead of -47.
 
 ## How to play
 
@@ -29,7 +35,7 @@ The hovercraft drives by itself. Three laps, and the first one at the line wins.
 | Joystick | |
 | --- | --- |
 | left / right | steer |
-| fire and left / right | drift: hold it and steer. The longer, the bigger the boost when you let go |
+| fire and left / right | drift: hold it and steer. The longer, the bigger the boost when you let go of fire or the stick |
 | fire alone | hop, also over mines and shots |
 | up, or the second button | use the item from the box |
 | down | brake |
@@ -38,6 +44,7 @@ The hovercraft drives by itself. Three laps, and the first one at the line wins.
 - **Slipstream**: stay close behind somebody for a second.
 - **Items**: a shot along the road, a mine, a shield, a boost.
 - Snow and water are slow. Ramps and yellow fields help.
+- The rivals are a little faster than you on the road, so you need the drifts. When you win, all of them get a little faster in the next race.
 - **RUN/STOP + RESTORE** goes back to the title at any time.
 
 In the title, left / right chooses the track, up / down one or two players, fire starts.

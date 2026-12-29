@@ -17,6 +17,7 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - `python3 tools/speed.py [--players 2] [--ntsc]` how long a picture takes, and late lines, nearly without reading memory.
 - `python3 tools/test_joy.py` with two players each joystick steers only its own hovercraft.
 - `python3 tools/test_menu.py [--ntsc] folder` the title (small maps against the model, records, what a race finds after it) and RUN/STOP + RESTORE; `tools/test_craft.py` does the drawing write over the pictures of the hovercraft (4 minutes)?
+- `python3 tools/test_drift.py [--ntsc]` fire alone hops once and never by itself; a drift ends with fire and with the stick in the middle (2 minutes).
 - `python3 tools/test_push.py` puts a rival onto us: they must push each other away.
 - `python3 tools/test_rivals.py [--ntsc]` how the rivals drive: laps, distance from the middle of the road (3 minutes).
 - `python3 tools/test_rules.py` the small rules: start with a boost, no lap without the whole way, slipstream, the table that stays while one still steers, the speeds that go round after each race, boost of both players (1 minute).
@@ -65,11 +66,13 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - The way has `way_n` points, all as far from each other. Rivals steer to the next one (`nxt`); one may leave out `ahead_n` - 1, so the jump over the lagoon is a
   short cut. A lap counts at the line when all points were passed (`round` at least `lap`), for us as for the rivals. Before, being at half of the way was enough: one could turn round there and win with laps of 0.02 s (found by the consultant). Place = who has more points (`key_h`), then who is nearer to the next.
 - Eight racers (`CRAFTS`): 0 = we, 1 to 7 = rivals; places `pos_x` + 6 * number, behind them the two shots (`ACTORS`). What each one has is in `tables`, behind the program (`low_end`), not in the zero page.
-- `rivals.asm`: each rival has a speed (`speeds`, 164 to 168) and a place of its own in the field (`slots`, points in front of the first of us); for each point beside it 8 faster or slower, at most `_limit`.
+- `rivals.asm`: each rival has a speed (`speeds`, 170 to 174) and a place of its own in the field (`slots`, points in front of the first of us); for each point behind it 16 faster, for each point in front of it 8 slower, at most `_limit`.
   In the last lap the limits are small, so one can get away. So a slow driver has company and a good one can win.
-  168 is our own speed on the road, and no rival has more (the wish of the user, who saw on the Ultimate that the one with 174 always got away); those that drive in front have the lowest speeds, those behind come in the last lap. Lanes: a circle around the point of the way, another one after each 8 points
+  All seven are nearly the same (the user saw on the Ultimate that one with 174 always got away when the others had less); those that drive in front have the lowest speeds, those behind come in the last lap. Our own speed on the road is 168, but the user drives a lap of 23.56 s on track 1 with drifts
+  and was 6 s in front when the rivals had 164 to 168 and came with 8 for each point. A robot with `TOP_ROAD` = 200 drives like that (23.76 s, 4.8 s in front); against the numbers of now it won 3 of 4 races on tracks 1 and 2, by 0.4 to 1.3 s; on tracks 3 and 4 it lost with both;
+  the robot with 168 is 0.5 to 4 s behind the winner, once 10 s, and won one (7 races, ue2emu, PAL). The user on the Ultimate: won, lost by 2 s, lost by 0.78 s after leading, won by 0.40 s. So they stay. The sum of all that makes a rival faster can go beyond 255, so it ends at 250. Lanes: a circle around the point of the way, another one after each 8 points
   that were passed (`key_h`, so another one in each lap) and in each race (`speeds` + 1 turns with the speeds). When the lane at a point was always the same one, the numbers 3 to 5 were last in nearly all of 12 races whatever their speed.
-  After each finished race (`record.asm`) speeds and places in the field move on by one rival, and all get 3 slower when we were 6th to 8th, at most 12, and 3 faster again after a 1st or 2nd place, never above the numbers of the start.
+  After each finished race (`record.asm`) speeds and places in the field move on by one rival, and all get 3 faster (2 s in a race) when we have won, 3 slower after 6th to 8th, at most 12, and after 2nd to 5th they go back to the numbers of the start. All together, so nobody gets away from the others (the user won track 4 in 1:54, 3 s in front, when 168 was the most; a robot needs 2:16).
   `speeds` 0 is our own behind the finish and tells how far they have moved. The title turns them a random number of times (`beat` = the time in the menu) before each race or cup.
   Rival 4 steers at us when we are near and on the road (`_wild`). Each finds everything equally often in a box (before, two of them always got a boost).
 - `touching.asm`: pairs nearer than 12 texels push each other away and both lose a little; with a boost the other one loses its speed.
@@ -78,6 +81,10 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - `racers.asm`: everybody in front of the camera goes into a list (`far_l` ..., at most `IN_SIGHT`), then the farthest one is drawn first. `thing` draws what is no hovercraft.
 - Driving (`race.asm`): 50 steps a second on PAL and NTSC. `yaw` = where it looks, `course` = where it moves, `look` = the camera; the grip is how fast `course`
   follows. Holding fire and steering drifts; `STAGE_1` to `STAGE_3` give a longer and longer boost.
+- A drift ends when fire is let go, and also after `LOOSE_AFTER` = 6 steps with the stick in the middle, both with the boost: on a joystick one often lets go of the stick first, and before
+  the hovercraft went on turning (more than with the stick), so the drift seemed to hang (found by the user on the Ultimate; with the cursor keys of X64U it was fine).
+- `lda hop` was meant as `hop_in`, but 64tass took the constant `HOP` = `$0190`, scratch memory: so it hopped by itself after 5 s without steering, and in the air nobody sees that fire is let go. A name of a
+  variable must differ from all constants, not only in upper and lower case. `tools/test_drift.py` finds both.
 - Fire alone hops, after `HOP_WAIT` steps; with the stick to a side in that time it drifts at once and does not hop (the user found the hop before each drift confusing).
 - Two players: all code works for number 0. `both` (`two.asm`) runs a routine for the first one, then `swap` lets 0 and 1 change places (`speed` ... `own_end` with `other`,
   the positions, `pairs`), it runs again and they change back; `flip` = 1 in between. `split` = 1 with two players: then 1 is no rival but the second player, 2 to 7 are the rivals.
@@ -146,6 +153,8 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - The registers of the REU are shared with the interrupts (the left edge, two players): `event` left `REU+8` = 1 while its program ran, and an interrupt copied 320 bytes instead of 64: over the characters of the
   sky, for good. Now `sei` until it is 0 again; `play.letters` looks at the characters after each race.
 - The picture that the test stopped (`pause`) is broken: wait 100 ms before a picture is taken.
+- A machine that `pause` stopped looks like a crash: text everywhere, one colour, RUN/STOP + RESTORE does nothing, but REST still reads. A `pause` that is not answered within 5 s was sent again, and when the first one
+  comes behind the `resume` the machine stands for ever (seen once in `test_cup.py`, at 0:05.00 of the race, and in 1 of 120 tries of the same moment; there one more `resume` let it go on). `again` in `emu.py` sends a second `resume` then. Before looking for a crash: does one more `resume` help?
 - A width of 0 is 256 columns: things that are far away wrote over the zero page.
 
 - The registers of the VIC for a mode come from the program loaded for it: `sky_fine` was 0 there, and the first frame of each race had a wrong sky.

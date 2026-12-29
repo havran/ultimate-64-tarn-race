@@ -17,7 +17,7 @@
     cpx #$ff
     bne -
 _no_gaps:
-; ---- after a race: the speeds go round, and all get a little slower, or faster again
+; ---- after a race: the speeds go round. All get a little faster when we have won, slower when we were far behind
     lda begin
     cmp #2
     beq _stay
@@ -29,11 +29,14 @@ _no_gaps:
     lda done + 1
 +   tax
     beq _stay           ; it was not finished
-    ldy #LEVEL_BY
-    cmp #3
+    ldy #LEVEL_BY       ; we have won
+    cmp #2
     bcc +
     ldy #256 - LEVEL_BY
     cmp #6
+    bcs +
+    ldx speeds          ; 2nd to 5th: slower only when they are faster than at the start
+    cpx #PILOT_SPEED + 1
     bcs +
     ldy #0
 +   sty wa
@@ -42,7 +45,7 @@ _no_gaps:
     adc wa
     cmp #PILOT_SPEED - LEVEL_MOST
     bcc _turn
-    cmp #PILOT_SPEED + 1    ; never faster than at the start: 168 is our own speed on the road
+    cmp #PILOT_SPEED + LEVEL_MOST + 1
     bcs _turn
     ldx #CRAFTS - 1
 -   lda speeds,x

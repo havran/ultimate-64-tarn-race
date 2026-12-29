@@ -34,10 +34,13 @@
   Pred ďalším štartom sa ukáže, koho treba poraziť a o koľko bodov. Páka dole v tabuľkách pohára nič nerobí (body by zmizli), von sa ide cez RUN/STOP + RESTORE.
   Po štvrtej: kto vyhral pohár, naše miesto a pre prvých troch soška (zlatá, strieborná, bronzová). Ide aj pre dvoch hráčov. Najvyšší počet bodov je v úvode (do vypnutia).
 
-- Vyrovnaní súperi (tvoja pripomienka z hrania na Ultimate): základná rýchlosť nikoho nie je viac ako 168, čo je aj tvoja rýchlosť na ceste; kto zaostáva, dobieha rýchlejšie (predtým mal prvý 174 a utiekol). Kto ide vpredu, má najnižšiu rýchlosť, zozadu v poslednom kole doťahujú.
+- Vyrovnaní súperi (tvoja pripomienka z hrania na Ultimate): všetci siedmi majú takmer rovnakú základnú rýchlosť (170 až 174, ty máš na ceste 168 a k tomu drifty), takže neutečie jeden. Kto ide vpredu, má najnižšiu rýchlosť, zozadu v poslednom kole doťahujú.
+  Od začiatku sú o kúsok rýchlejší a dobiehajú dvakrát silnejšie, lebo si vyhrával o 3 až 6 sekúnd. Robot, ktorý jazdí ako ty (kolo na prvej trati 23,76 s), na prvých dvoch tratiach vyhral 3 zo 4 pretekov, o 0,4 až 1,3 s. Ty na Ultimate: výhra, prehra o 2 s, prehra o 0,78 s a výhra o 0,40 s.
   V boxoch nájde každý všetko rovnako často (dvaja mali vždy zrýchlenie), v poslednom závode pohára už nikto nedostane najvyššiu rýchlosť navyše a kto je ako rýchly, sa žrebuje pred každými pretekmi.
 - V menu po RUN/STOP + RESTORE už nehučí motor.
 - Medzi tabuľkou výsledkov a obrazom sú dva čierne riadky.
+- Drift sa skončí aj vtedy, keď sa páka vráti do stredu (predtým len pustením fire, na joysticku to pôsobilo zaseknuto). Vznášadlo už občas neskočí samo. V drifte zatáča o 12 % pomalšie.
+- Keď vyhráš, všetci súperi v ďalších pretekoch o kúsok zrýchlia (najviac 4-krát po sebe), po 2. až 5. mieste sa vracajú späť a po 6. až 8. trochu spomalia.
 - Verejné repo na GitHube: havran/ultimate-64-tarn-race, licencia MIT.
 
 ## Ďalej

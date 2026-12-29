@@ -122,7 +122,7 @@ with emu.Ultimate(ntsc=ntsc, turbo=True, reu=True) as u:
     place = get("done")[0]
     u.cmd("joy 2 fire 100")
     u.cmd("wait 100")
-    more = -3 if place > 5 else 0      # never faster than at the start
+    more = 3 if place == 1 else -3 if place > 5 else 0
     check("the speeds go round, all %+d after place %d" % (more, place), get("speeds", 8) == [v + more for v in (150, 170, 170, 166, 164, 160, 158, 174)]
           and get("slots", 8) == [0, 0, 255, 255, 254, 253, 252, 0], get("speeds", 8), get("slots", 8))
     until("state", 2)

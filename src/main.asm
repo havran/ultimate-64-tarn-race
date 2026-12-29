@@ -159,6 +159,7 @@ lapmsg  .byte ?
 place   .byte ?         ; 1 to CRAFTS
 wrong   .byte ?         ; steps in the wrong direction, in the water
 wet     .byte ?
+loose   .byte ?         ; steps until a drift ends with the stick in the middle
 late    .byte ?         ; steps since the last point of the way was passed
 hop_in  .byte ?         ; steps until it hops
 held    .byte ?         ; steps since fire is pressed, 256 = 0

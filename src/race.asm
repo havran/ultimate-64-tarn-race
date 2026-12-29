@@ -6,13 +6,14 @@ TOP_WATER = 122
 TOP_BOOST = 238
 DRIFT_FROM = 70         ; slower than this one cannot drift
 STEER = 300             ; 65536 = a full turn
-DRIFT_TURN = 330
-DRIFT_STEER = 170
+DRIFT_TURN = 290        ; 330 and 170 turned a little too fast for the user
+DRIFT_STEER = 150
 HOP = $0190
 HOP_WAIT = 4
 START_IN = 20           ; steps before GO
 JUMP = $03a0
 GRAVITY = $0028
+LOOSE_AFTER = 6               ; so many steps with the stick in the middle end a drift too: on a joystick one lets go of the stick before the button (the user)
 STAGE_1 = 60            ; charge
 STAGE_2 = 100
 STAGE_3 = 170
@@ -335,7 +336,7 @@ _ground:
     beq +
     lda #HOP_WAIT
     sta hop_in
-+   lda hop
++   lda hop_in
     beq _no_hop
     lda joy
     and #12
@@ -506,7 +507,7 @@ drifting:               ; on the ground
 +   stx drift
     lda #0
     sta charge
-_no rts
+    beq _side           ; always
 _goes_on:
     lda speed+1
     cmp #DRIFT_FROM - 10
@@ -514,6 +515,16 @@ _goes_on:
     lda joy
     and #16
     beq _release
+    lda joy
+    and #12
+    bne _side
+    dec loose
+    beq _release
+    bne +               ; always
+_side:
+    lda #LOOSE_AFTER
+    sta loose
++
     lda boost           ; not while it still runs: or short drifts, one after the other, would be faster than all else
     bne _no
     lda charge
@@ -526,7 +537,7 @@ _goes_on:
     and #8
     beq _no
     inc charge
-    rts
+_no rts
 +   lda joy
     and #4
     beq _no

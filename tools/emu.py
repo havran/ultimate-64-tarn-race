@@ -125,11 +125,20 @@ class Ultimate:
     def read(self, address, count=1):
         return self.again("GET", "machine:readmem?address=%04x&length=%d" % (address, count))
 
+    late = False
+
     def again(self, method, what):
         for left in (3, 2, 1, 0):       # now and then a request is never answered: ask again
             try:
-                return self.ask(method, what, timeout=5)
+                answer = self.ask(method, what, timeout=5)
+                if self.late and what == "machine:resume":     # the first "pause" may still come, behind this: then the machine would stand for ever
+                    self.late = False
+                    self.cmd("wait 1000")
+                    self.ask(method, what)
+                return answer
             except TimeoutError:
+                print("no answer:", what, flush=True)
+                self.late |= what == "machine:pause"
                 if not left:
                     raise
 
