@@ -217,11 +217,11 @@ class Vice:
         self.socket.sendall(struct.pack("<BBIIB", 2, 2, len(body), 1, command) + body)
 
     def run_to(self, address):
-        self.send(0x12, struct.pack("<HHBBBB", address, address, 1, 1, 4, 0))   # stop on execution
+        self.send(0x12, struct.pack("<HHBBBB", address, address, 1, 1, 4, 1))   # stop on execution, once: VICE goes on by itself after it
         self.answer(0x11)
-        self.send(0xaa)                                                         # go on
         while self.answer(0x11)[0] != 0xffffffff:                               # the hit is an event
             pass
+        self.answer(0x62)                                                       # only now it has stopped
 
     def read(self, address, count=1):
         self.send(0x01, struct.pack("<BHHBH", 0, address, address + count - 1, 0, 0))

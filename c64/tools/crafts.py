@@ -61,18 +61,13 @@ def sprite(rows):
     return bytes(out) + b"\0"
 
 
-def hires(text):
-    return bytes(v for r in text.split() for v in int(r.replace(".", "0").replace("#", "1"), 2).to_bytes(3, "big")) + b"\0"
-
-
-SHADOW = hires("\n".join("".join("#" if ((x - 11.5) / 7) ** 2 + ((y - 10) / 6) ** 2 < 1 and (x + y) % 2 else "." for x in range(24)) for y in range(21)))
-SHOT = hires("\n".join("".join("#" if (x - 11.5) ** 2 + (y - 10) ** 2 < 14 else "." for x in range(24)) for y in range(21)))
-BLOCKS = dict(normal=0, flames=32, high=64, none=96, shadow=97, shot=98)
+SHOT = sprite([[(lambda d: LIGHT if d < 6 else OWN if d < 20 else DARK if d < 34 else CLEAR)((2 * x - 11) ** 2 + (y - 10) ** 2) for x in range(12)] for y in range(21)])
+BLOCKS = dict(normal=0, flames=32, high=64, none=80, shot=81)      # high: only each second direction
 
 
 def blocks():
-    out = b"".join(sprite(picture(i, f, z)) for f, z in ((False, 1), (True, 1), (False, 1.16)) for i in range(TURNS))
-    return out + bytes(64) + SHADOW + SHOT
+    out = b"".join(sprite(picture(i, f, z)) for f, z, step in ((False, 1, 1), (True, 1, 1), (False, 1.16, 2)) for i in range(0, TURNS, step))
+    return out + bytes(64) + SHOT
 
 
 if __name__ == "__main__":

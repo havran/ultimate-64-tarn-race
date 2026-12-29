@@ -24,15 +24,14 @@ WRONG_N = 45            ; steps away from the next point until we are told
 LAP_COUNT = 3
 
 begin_race:
-    ldx #race_end - joy - 1
+    ldx #zp_race_end - zp_race - 1
     lda #0
--   sta joy,x
+-   sta zp_race,x
     dex
     bpl -
-    ldx #racers_end - px_f - 1
--   sta px_f,x
+    ldx #racers_end - px_f
+-   sta px_f - 1,x
     dex
-    cpx #$ff
     bne -
     ldx #CRAFTS - 1
 -   lda start_x,x
@@ -47,6 +46,7 @@ begin_race:
     sta state
     lda #170
     sta timer
+    jsr begin_items
     jmp start_hud
 
 step:
@@ -59,6 +59,8 @@ step:
     cmp #1
     beq _count
     jsr player
+    jsr items
+    jsr shots
     jmp rivals
 _count:
     dec timer
@@ -83,11 +85,7 @@ _go lda #2
 +   ldx #2
 _beep:
     txa
-sound_on:               ; a = which. Z is clear
-    sta sound
-    lda #14
-    sta sound_t
-    rts
+    jmp sound_on
 
 read_joy:               ; port 2. fired: how long fire is held
     lda $dc00
@@ -641,12 +639,14 @@ laps:
     cmp lap
     bcc _r
     lda py_h            ; just behind the line?
-    cmp #FIN_Y
+    cmp fin_y
     bcs _r
-    cmp #FIN_Y - 20
+    clc
+    adc #20
+    cmp fin_y
     bcc _r
     lda px_h
-    cmp #FIN_X2
+    cmp fin_x2
     bcs _r
     inc lap
     lda lap
@@ -686,7 +686,18 @@ laps:
     sta state
     lda #75
     sta timer
-    ldx #0
+    jsr places
+    ldx #CRAFTS - 1     ; who was here before us?
+-   lda key_l
+    cmp key_l,x
+    lda key_h
+    sbc key_h,x
+    lda #0
+    rol
+    eor #1
+    sta before,x
+    dex
+    bne -
     jsr steer_rival
 +   lda #2
     jsr sound_on
@@ -705,9 +716,9 @@ pilot:                  ; behind the finish
     beq +
     dec timer
     rts
-+   lda press           ; again
++   lda press
     beq +
-    jmp begin_race
+    jmp results
 +   rts
 
 guide:                  ; wrong direction, water, stuck
@@ -756,7 +767,8 @@ _back:                  ; onto the point before the next one, looking at the nex
     ldy nxt
     dey
     bpl +
-    ldy #WAY_N - 1
+    ldy way_n
+    dey
 +   lda way_x,y
     sta px_h
     lda way_y,y

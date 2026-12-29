@@ -44,7 +44,7 @@ shove .macro            ; axis; does x go up, does y go up
     .endm
 
 advance:                ; is one of the next points of racer x near? Then the one behind it is the next
-    lda #AHEAD_N
+    lda ahead_n
     sta cnt
     ldy nxt,x
 _try:
@@ -63,7 +63,7 @@ _try:
     cmp #2 * NEAR_US
     bcc _found
 _no iny
-    cpy #WAY_N
+    cpy way_n
     bne +
     ldy #0
 +   dec cnt
@@ -77,11 +77,11 @@ _found:
     sec
     sbc nxt,x
     bcs +
-    adc #WAY_N
+    adc way_n
 +   clc
     adc key_h,x
     sta key_h,x
-    cpy #WAY_N
+    cpy way_n
     bne +
     ldy #0
     inc round,x
@@ -142,8 +142,7 @@ one_step:               ; of racer x
     sta py_h,x
     rts
 
-steer_rival:            ; x: which
-    stx who
+way_point:              ; actor x: is it at the next point of its way? Then the one behind it is the next -> y
     ldy nxt,x
     lda way_x,y
     sec
@@ -151,23 +150,62 @@ steer_rival:            ; x: which
     clc
     adc #NEAR_RIVAL
     cmp #2 * NEAR_RIVAL
-    bcs _far
+    bcs _r
     lda way_y,y
     sec
     sbc py_h,x
     clc
     adc #NEAR_RIVAL
     cmp #2 * NEAR_RIVAL
-    bcs _far
-    inc key_h,x
+    bcs _r
     iny
-    cpy #WAY_N
-    bne +
+    cpy way_n
+    bcc +
     ldy #0
-    inc round,x
 +   tya
     sta nxt,x
-_far:
+    cpx #CRAFTS
+    bcs _r
+    inc key_h,x
+    cpy #0
+    bne _r
+    inc round,x
+_r  rts
+
+steer_rival:            ; x: which
+    stx who
+    lda shield,x
+    beq +
+    sec
+    sbc #4
+    bcs _shielded
+    lda #0
+_shielded:
+    sta shield,x
++   jsr under_it
+    cmp #K_BOX
+    bcc _road
+    bne _mine
+    jsr take_box
+    jmp _road
+_mine:
+    jsr take_mine
+_road:
+    ldx who
+    beq _no_item        ; we, behind the finish
+    lda item,x
+    beq _no_item
+    lda wait,x
+    sec
+    sbc #4
+    sta wait,x
+    bcs _no_item
+    lda #12             ; no place for it: later
+    sta wait,x
+    jsr use
+    ldx who
+_no_item:
+    jsr way_point
     lda way_x,y
     sec
     sbc px_h,x
@@ -198,11 +236,11 @@ _far:
     tay
     clc
     lda dx
-    adc _aside_x,y
+    adc aside_x,y
     sta dx
     clc
     lda dy
-    adc _aside_y,y
+    adc aside_y,y
     sta dy
     jsr towards
     sec
@@ -237,16 +275,16 @@ _little:
     sec
     sbc key_h,x
     bmi _ahead          ; at most so much; in the last lap one can get away
-    cmp _limit,y
+    cmp limit_1,y
     bcc _come
-    lda _limit,y
+    lda limit_1,y
 _come:
     asl                 ; those behind us come twice as fast as those in front wait
     bpl +               ; always
 _ahead:
-    cmp _limit_2,y
+    cmp limit_2,y
     bcs +
-    lda _limit_2,y
+    lda limit_2,y
 +   asl
     asl
     asl
@@ -293,7 +331,7 @@ _up adc #6
 _is lda wb
 _set:
     sta spd_h,x
-; ---- a step of it
+step_of:                ; actor x moves by a (1/64 texel) in each step from now on, in its direction
     #times
     ldy yaw_h,x
     lda sine,y
@@ -346,12 +384,12 @@ _north:
     adc #0
     sta vy_h,x
     rts
-_limit  .byte 3, 3, 3, 2                    ; of our laps
-_limit_2 .byte 256 - 5, 256 - 5, 256 - 5, 256 - 3
+limit_1  .byte 3, 3, 3, 2                    ; of our laps
+limit_2 .byte 256 - 5, 256 - 5, 256 - 5, 256 - 3
 speeds  .byte PILOT_SPEED, 170, 171, 172, 172, 173, 174, 174
 slots   .byte 0, 0, 0, 256 - 1, 256 - 1, 256 - 2, 256 - 2, 256 - 3
-_aside_y .byte 0, 4, 6, 4, 0, 256 - 4, 256 - 6, 256 - 4, 0, 4       ; the lanes: a circle around the point of the way, 4 texels
-_aside_x = _aside_y + 2
+aside_y .byte 0, 4, 6, 4, 0, 256 - 4, 256 - 6, 256 - 4, 0, 4       ; the lanes: a circle around the point of the way, 4 texels
+aside_x = aside_y + 2
 
 places:                 ; of us
     ldy nxt             ; how far we are, as for the rivals

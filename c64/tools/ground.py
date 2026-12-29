@@ -1,7 +1,8 @@
 """The ground seen from above: tracks.py -> 128 x 128 characters in multicolour, at most 256 different ones. One texel of tarn-race is one point of the screen.
 python3 tools/ground.py [1]: build/look_ground_1.png
 
-Four colours for a whole track: 0 the road ($d021), 1 the water ($d022), 2 the ice ($d023), 3 the kerb (colour RAM, red). Few characters have another number 3: pads, ramps, boxes ("spots")."""
+Four colours for a whole track: 0 the road ($d021), 1 the water ($d022), 2 the ice ($d023), 3 the kerb (colour RAM, red). Few characters have another number 3: pads, ramps, boxes ("spots").
+The points on the road, the waves and the marks in the ice are put there by the program (src/load.asm)."""
 import collections
 import hashlib
 import math
@@ -148,6 +149,11 @@ RAMP = draw("""iiiiiiii iiiiiiii kkkkkkkk kkkkkkkk iiiiiiii iiiiiiii kkkkkkkk kk
 LINE = draw("""ii..ii.. ii..ii.. ii..ii.. ii..ii.. ..ii..ii ..ii..ii ..ii..ii ..ii..ii""")[:1]
 BOX = draw("""kkkkkkkk k......k k.iiii.k k.ii.iik k....iik k...ii.k k..ii..k k..ii..k k......k k..ii..k k..ii..k k......k k......k k......k kkkkkkkk kkkkkkkk""")
 
+MINE = draw("""........ ........ ...kk... .i.kk.i. ..kkkk.. ..kiik.. .kkiikk. kkkkkkkk kkkkkkkk .kkkkkk. ..kkkk.. ..kkkk.. .i.kk.i. ...kk... ........ ........""")
+
+
+FIXED = [0] + ROADS[:4] + [char([[WATER] * 4] * 8)] + WATERS[:2] + [char([[ICE] * 4] * 8)] + ICES[::2] + BOX + MINE       # these have the same numbers on all tracks
+
 
 def turned(four, times):
     """2 x 2 characters, a quarter to the right each time. Points are twice as wide as high: turned as 16 x 16 points"""
@@ -222,7 +228,6 @@ def make(t, scenery=()):
             return KERB if red else ICE
         return ROAD if d < 0 else WATER if w > 0 else ICE
 
-    rnd = random.Random(3)
     rows = [[None] * 128 for _ in range(128)]
     edges = collections.Counter()
     for y in range(128):
@@ -236,16 +241,6 @@ def make(t, scenery=()):
             c = plain.get(rows[y][x])
             if c is None:
                 edges[rows[y][x]] += 1
-            elif c == ROAD:
-                rows[y][x] = ROADS[rnd.randrange(12)] if rnd.randrange(3) == 0 else 0
-            else:
-                p, n = (ICES, 9) if c == ICE else (WATERS, 5)
-                k = rnd.randrange(n)
-                rows[y][x] = p[k] if k < 2 and c == ICE else rows[y][x]
-    for y in range(128):                                # waves are two characters wide
-        for x in range(127):
-            if rows[y][x] == rows[y][x + 1] == char([[WATER] * 4] * 8) and rnd.randrange(7) == 0:
-                rows[y][x], rows[y][x + 1] = WATERS[:2]
     spots = {}
 
     def put(x, y, four, tint):
@@ -263,7 +258,7 @@ def make(t, scenery=()):
     lx, ly = t["line"]
     for x in range(int(2 * (lx - 5)), int(2 * (lx + 6))):
         for y in 2 * ly, 2 * ly + 1:
-            if all(c in ROADS for c in [rows[y][x]]):
+            if rows[y][x] == 0:
                 rows[y][x] = LINE[0]
     n = t["points"]
     points = [way[next(i for i, e in enumerate(ends) if e >= (k + .5) * ends[-1] / n) % len(way)] for k in range(n)]
@@ -274,14 +269,13 @@ def make(t, scenery=()):
             part += .002
         boxes += [place(way, ends, part, side)[:2] for side in (-.59 * t["half"], 0, .59 * t["half"])]
     boxes = [(round(2 * x) - 1, round(2 * y) - 1) for x, y in boxes]      # characters
-    fixed = list(dict.fromkeys(c for r in rows for c in r if c not in edges))
-    fixed += [c for c in BOX if c not in fixed]
+    fixed = FIXED + list(dict.fromkeys(c for r in rows for c in r if c not in edges and c not in FIXED and c not in plain and c not in ROADS + ICES + WATERS))
     centres, to = cluster(edges, LONES - len(fixed))
     chars = fixed + [c for c in centres if c not in fixed]
     number = {c: i for i, c in enumerate(chars)}
     wrong = sum(apart(c, to[c]) * k for c, k in edges.items())
     print("%s: %d characters, %d fixed, %d edges in %d places, %.2f points wrong in each" % (t["name"], len(chars), len(fixed), len(edges), sum(edges.values()), wrong / sum(edges.values())))
-    return dict(chars=chars, rows=[[number[to.get(c, c)] for c in r] for r in rows], spots=spots, points=points, boxes=boxes, box=[number[c] for c in BOX], length=16 * ends[-1])
+    return dict(chars=chars, rows=[[number[to.get(c, c)] for c in r] for r in rows], spots=spots, points=points, boxes=boxes, length=16 * ends[-1])
 
 
 def track(i):
@@ -290,13 +284,13 @@ def track(i):
     return kept("ground", key, lambda: make(tracks.TRACKS[i]))
 
 
-LOOKS = [(11, 14, 1, 2), (0, 6, 14, 2), (11, 8, 7, 2), (11, 4, 10, 2)]         # of each track: road, water, ice, kerb
+LOOKS = [(11, 14, 1, 2), (0, 6, 14, 2), (11, 2, 8, 7), (11, 4, 10, 1)]         # of each track: road, water, ice, kerb
 
 
 def picture(i, looks=None):
     k, tints = track(i), looks or LOOKS[i]
     chars = [rows_of(c) for c in k["chars"]]
-    box = {(x + q % 2, y + q // 2): n for x, y in k["boxes"] for q, n in enumerate(k["box"])}
+    box = {(x + q % 2, y + q // 2): FIXED.index(n) for x, y in k["boxes"] for q, n in enumerate(BOX)}
     out = []
     for y in range(1024):
         row = []

@@ -101,6 +101,11 @@ _y  sta wa+1
     sta cam_y
     lda #>1024 - VIEW_H - 9
     sta cam_y+1
++   lda cam_y           ; not so that a row of characters begins in line 75: "open" needs its time
+    and #7
+    cmp #(VIEW_TOP - 3) & 7
+    bne +
+    inc cam_y           ; it is odd
 +   rts
 _toward:                ; the word x goes 1/16 of the way to wb+1 (carry set: to minus that)
     bcc +
@@ -224,6 +229,18 @@ _one:
     ldy yaw_h,x
     lda block_of,y
     sta make_p,x
+_next:
+    lda craft_colours,x
+    ldy shield,x
+    beq +
+    pha
+    lda frames
+    and #4
+    cmp #1
+    pla
+    bcc +
+    lda #1
++   sta make_c,x
     dex
     bpl _one
     bmi _hop            ; always
@@ -236,24 +253,86 @@ _off:
     bpl _one
 _hop:                   ; we are in the air: higher and larger
     lda lift+1
-    beq _r
+    beq _shots
     lsr
     sta wa
     lda make_y
-    beq _r
+    beq _shots
     sec
     sbc wa
     sta make_y
     lda lift+1
     cmp #3
-    bcc _r
+    bcc _shots
     lda make_p
     sec
     sbc #FIRST_BLOCK
     and #31
+    lsr
     clc
     adc #FIRST_BLOCK + B_HIGH
     sta make_p
+_shots:                 ; a shot takes a sprite that nobody needs now; if there is none, that of 7 in each second picture
+    ldx #CRAFTS
+    lda life
+    beq +
+    jsr _shot
++   ldx #CRAFTS + 1
+    lda life+1
+    beq _r
+_shot:
+    sec
+    lda py_l,x
+    sbc wc
+    tay
+    lda py_h,x
+    sbc wc+1
+    cmp #63
+    bcs _r
+    asl
+    asl
+    ora quarters,y
+    sta wa
+    sec
+    lda px_l,x
+    sbc wb
+    tay
+    lda px_h,x
+    sbc wb+1
+    cmp #84
+    bcs _r
+    asl
+    asl
+    ora quarters,y
+    sta wa+1
+    lda #0
+    rol
+    sta cnt
+    ldx #CRAFTS - 1
+-   lda make_y,x
+    beq _free
+    dex
+    bne -
+    lda frames
+    lsr
+    bcs _r
+    ldx #CRAFTS - 1
+_free:
+    lda wa
+    sta make_y,x
+    lda wa+1
+    sta make_x,x
+    lda #FIRST_BLOCK + B_SHOT
+    sta make_p,x
+    lda #2
+    sta make_c,x
+    lda bit_of,x
+    eor #$ff
+    and make_msb
+    ldy cnt
+    beq +
+    ora bit_of,x
++   sta make_msb
 _r  rts
 _more:                  ; it turns when it was hit; flames
     lda spun,x
@@ -274,9 +353,8 @@ _more:                  ; it turns when it was hit; flames
     bcc +
     adc #B_FLAMES - 1
 +   sta make_p,x
-    dex
-    bpl _one
-    bmi _hop            ; always
+    jmp _next
+bit_of  .byte 1, 2, 4, 8, 16, 32, 64, 128
 quarters .for i = 0, i < 256, i += 1
     .byte i >> 6
     .endfor
@@ -407,8 +485,8 @@ draw_b .block
 spots_of:               ; x: the screen. What in it has another colour
     lda spot_ends,x
     tay                 ; the next free place
-    ldx #SPOTS_N - 1
-    stx cnt
+    ldx spots_n
+    dex
 _one:
     lda spot_x,x
     clc                 ; - 1: the left half can be outside, that is column 39 of the row before, which is never seen
@@ -446,6 +524,9 @@ _maybe:
     cpx #1
     bcs +
     lda #40             ; its upper row is in the panel
++   cpx #ROWS
+    bne +
+    lda #1              ; its lower row is below the screen: there are the registers of the CIA
 +   sta spots_1,y
     clc
     lda row_lo,x
@@ -463,4 +544,3 @@ row_lo  .for r = 1, r < 25, r += 1      ; one row and one column too early
 row_hi  .for r = 1, r < 25, r += 1
     .byte >($d800 + 40 * r - 1)
     .endfor
-spot_there .fill SPOTS_N, 1

@@ -1,6 +1,6 @@
 ; The panel: two rows of text. Each picture a part of it.
 
-HUD_1 = PANEL + 4       ; "LAP 1/3   POS 5/8   TIME 0:00.00"
+HUD_1 = PANEL + 4       ; "LAP 1/3  POS 5/8  0:00.00  SHIELD"
 HUD_2 = PANEL + 44      ; the message (MSG_W characters), "DRIFT ######"
 MSG_W = 18
 BAR_AT = HUD_2 + 26
@@ -32,7 +32,7 @@ start_hud:
     sta said
     sta bar
     rts
-_all .text "LAP 0/3   POS 8/8   TIME 0:00.00"
+_all .text "LAP 0/3  POS 8/8  0:00.00"
 _len = * - _all
 _bar .text "DRIFT"
 
@@ -40,22 +40,36 @@ hud:
     lda frames
     and #3
     bne +
+    lda item            ; what we have
+    asl
+    sta wa
+    asl
+    adc wa
+    tax
+    ldy #0
+-   lda _items,x
+    sta HUD_1+27,y
+    inx
+    iny
+    cpy #6
+    bne -
     lda lap
     beq _first
     sta HUD_1+4
 _first:
     lda place
     beq _none
-    sta HUD_1+14
+    sta HUD_1+13
 _none:
     rts
+_items  .text "      SHOT  MINE  SHIELDTURBO "
 +   cmp #2
     beq _time
     bcs drift_bar
     jmp message
 _time:
     ldx #total
-    ldy #25
+    ldy #18
 time_at:                ; the time at x (zero page) to column y of the first row (+ 40: the second)
     lda 2,x
     sta HUD_1,y

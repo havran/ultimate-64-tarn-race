@@ -1,4 +1,4 @@
-/* sim race.prg out.prof pictures skill [name=address ...]: plays the race without a machine: runs the parts of a picture one after the other and counts their cycles.
+/* sim race.prg out.prof pictures skill track [name=address ...]: plays the race without a machine: runs the parts of a picture one after the other and counts their cycles.
    A robot holds the joystick (skill: how far in front it looks, bit 7: it drifts too). No interrupts, no bad lines, so the real machine is slower by about a quarter.
    The 6502 part is from MELTWATER (mercenary-remake/tools/sim.c). tools/profile.py calls it. */
 #include <stdio.h>
@@ -8,7 +8,8 @@ typedef unsigned char u8; typedef unsigned short u16;
 static u8 m[65536], A, X, Y, SP = 0xff, C, Z, N, V; static u16 pc; static long cyc, spent[65536], times[65536];
 static u8 stick;
 static int io_on(u16 a) { return a >> 12 == 13 && (m[1] & 4) && (m[1] & 3); }
-static u8 rd(u16 a) { return io_on(a) ? (a == 0xdc00 ? 0x7f & ~stick : 0) : m[a]; }
+
+static u8 rd(u16 a) { return io_on(a) ? (a == 0xdc00 ? 0x7f & ~stick : a == 0xd012 ? cyc / 63 % 312 : 0) : m[a]; }
 static void wr(u16 a, u8 v) { if (!io_on(a)) m[a] = v; }
 static u16 w(u16 a) { return m[a] | m[(u16)(a + 1)] << 8; }
 static u16 zw(u8 a) { return m[a] | m[(u8)(a + 1)] << 8; }
@@ -103,23 +104,25 @@ static void run(u16 entry) {
 
 static int sym(int n, char **v, const char *name) {
     size_t l = strlen(name);
-    for (int k = 5; k < n; k++) if (!strncmp(v[k], name, l) && v[k][l] == '=') return strtol(v[k] + l + 1, 0, 16);
+    for (int k = 6; k < n; k++) if (!strncmp(v[k], name, l) && v[k][l] == '=') return strtol(v[k] + l + 1, 0, 16);
     fprintf(stderr, "no symbol %s\n", name); exit(1);
 }
 #define S(x) sym(n, v, #x)
-static const char *part[] = {"step", "camera", "sprites_on", "picture", "hud"};
+static const char *part[] = {"step", "camera", "sprites_on", "picture", "hud", "hand_over", "noises"};
+#define PARTS 7
 int main(int n, char **v) {
     FILE *f = fopen(v[1], "rb"); int k, i, load, pictures = atoi(v[3]), skill = atoi(v[4]);
-    long sum[6] = {0}, most[6] = {0}, over[12] = {0}, best = 0;
+    long sum[PARTS + 1] = {0}, most[PARTS + 1] = {0}, over[12] = {0};
     srand(1); for (k = 0; k < 65536; k++) m[k] = rand();
     load = fgetc(f); load |= fgetc(f) << 8; if (!fread(m + load, 1, 65536 - load, f)) return 2;
     fclose(f);
-    for (k = 2; k < 0x600; k++) if (k < 0x100 || k > 0x1ff) m[k] = 0;
     m[1] = 0x35;
-    int at[5], state = S(state), lap = S(lap), place = S(place), total = S(total), nxt = S(nxt), px = S(px_h), py = S(py_h), yaw = S(yaw), turn = S(turn), wx = S(way_x), wy = S(way_y), wn = S(WAY_N),
-        speed = S(speed), charge = S(charge), drift = S(drift), key = S(key_h), last = -1, tail = 0;
-    for (i = 0; i < 5; i++) at[i] = sym(n, v, part[i]);
-    m[S(seed)] = 1; run(S(make_tables)); run(S(begin_race)); m[S(front)] = 1; m[S(dirty)] = 1; memset(spent, 0, sizeof spent);
+    int at[PARTS], state = S(state), lap = S(lap), place = S(place), total = S(total), nxt = S(nxt), px = S(px_h), py = S(py_h), yaw = S(yaw), turn = S(turn), wx = S(way_x), wy = S(way_y),
+        speed = S(speed), charge = S(charge), drift = S(drift), key = S(key_h), item = S(item), last = -1, tail = 0;
+    for (i = 0; i < PARTS; i++) at[i] = sym(n, v, part[i]);
+    run(S(boot)); m[S(seed)] = atoi(v[5]) >> 4 | 1; m[S(track)] = atoi(v[5]) & 15;
+    cyc = 0; run(S(load_track)); printf("load_track: %ld cycles\n", cyc); run(S(begin_race)); m[S(front)] = 1; m[S(dirty)] = 1; m[S(ready)] = 0; memset(spent, 0, sizeof spent);
+    int wn = m[S(way_n)];
     for (k = 0; k < pictures && tail < 100; k++) {
         int p = m[nxt], x = m[px], y = m[py], dx = m[wx + p] - x, dy = m[wy + p] - y;
         if (dx * dx + dy * dy < (skill & 127) * (skill & 127)) { p = (p + 1) % wn; dx = m[wx + p] - x; dy = m[wy + p] - y; }
@@ -129,9 +132,11 @@ int main(int n, char **v) {
             int q = (p + 3) % wn, far = (signed char)((int)(__builtin_atan2(m[wx + q] - x, y - m[wy + q]) * 128 / 3.14159265358979 + 256.5) - m[yaw + 1]);
             if (m[drift] ? m[charge] < 170 && abs(far) > 6 : abs(far) > 24 && stick) stick |= 16;
         }
+        if (m[state] == 3) stick = 0;
+        else if (m[item] && skill & 256 && k % 64 == 0) stick |= 1;
         long c, all = 0;
-        for (i = 0; i < 5; i++) { cyc = 0; run(at[i]); c = cyc; sum[i] += c; all += c; if (c > most[i]) most[i] = c; }
-        sum[5] += all; if (all > most[5]) most[5] = all;
+        m[S(frames)]++; for (i = 0; i < PARTS; i++) { cyc = 0; run(at[i]); c = cyc; sum[i] += c; all += c; if (c > most[i]) most[i] = c; }
+        sum[PARTS] += all; if (all > most[PARTS]) most[PARTS] = all;
         for (i = 0; i < 12; i++) over[i] += all > 8000 + 1000 * i;
         if (m[lap] != last) { printf("lap %d after %d:%02d.%02d place %d\n", m[lap], m[total + 2], m[total + 1], m[total], m[place]); last = m[lap]; }
         if (m[state] == 3) tail++;
@@ -139,10 +144,10 @@ int main(int n, char **v) {
     printf("end: place %d, %d:%02d.%02d, points", m[place], m[total + 2], m[total + 1], m[total]);
     for (i = 0; i < 8; i++) printf(" %d", m[key + i]);
     printf("\n%d pictures\n", k);
-    for (i = 0; i < 6; i++) printf("%-12s %6ld on average %6ld at most\n", i < 5 ? part[i] : "all", sum[i] / k, most[i]);
+    for (i = 0; i <= PARTS; i++) printf("%-12s %6ld on average %6ld at most\n", i < PARTS ? part[i] : "all", sum[i] / k, most[i]);
     printf("pictures over"); for (i = 0; i < 12; i++) printf(" %dk: %.1f%%", 8 + i, 100.0 * over[i] / k); printf("\n");
     f = fopen(v[2], "w");
     for (i = 0; i < 65536; i++) if (spent[i]) fprintf(f, "%x %.1f\n", i, (double)spent[i] / k);
     fclose(f);
-    return best;
+    return 0;
 }
