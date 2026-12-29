@@ -1,7 +1,8 @@
-"""python3 tools/human.py [NAME] [--ntsc] [--track N] [--delay S] [--preview S] [--races N]: a robot that drives like somebody who plays for the first time, to see how hard it is to stay on the road (ue2emu).
+"""python3 tools/human.py [NAME | spin] [--ntsc] [--track N] [--delay S] [--preview S] [--races N]: a robot that drives like somebody who plays for the first time, to see how hard it is to stay on the road (ue2emu).
 It sees only what is on the screen, reacts --delay seconds later (0.25), aims at the road --preview seconds ahead (0.7; with more it cuts the corners), presses the stick only when the direction is clearly wrong, never drifts and uses no items.
-Prints how much of the time it was on the snow and in the water, how often it left the road, its time and its place. NAME: another build/NAME.prg to compare with."""
+Prints how much of the time it was on the snow and in the water, how often it left the road, its time and its place. NAME: another build/NAME.prg to compare with; spin: the race on the map that turns. --idle: nobody holds the joystick at all."""
 import math
+import os
 import sys
 
 import emu
@@ -13,7 +14,8 @@ HOLD = .12                      # a press takes at least so long
 
 
 def drive(u, name, delay=.25, preview=.7, seconds=300):
-    names = emu.labels(name)
+    names, turns = emu.labels(name), name == "spin"
+    cam = lambda at, axis: 0 if turns else at("cam_" + axis, 2)
     n = u.read(names["way_n"])[0]
     way = [(x * SCALE + 2, y * SCALE + 2) for x, y in zip(u.read(names["way_x"], n), u.read(names["way_y"], n))]
     old, stick, since = [], None, 0
@@ -36,7 +38,7 @@ def drive(u, name, delay=.25, preview=.7, seconds=300):
             if at("lap") > len(laps):
                 laps.append(round(total, 1))
         old.append((total, of("px_h") * SCALE + of("px_l") / 64, of("py_h") * SCALE + of("py_l") / 64, at("yaw", 2) / 256, at("speed", 2) / 256 / 64 * 50,
-                    of("nxt"), at("cam_x", 2), at("cam_y", 2)))
+                    of("nxt"), cam(at, "x"), cam(at, "y")))
         while len(old) > 1 and old[1][0] <= total - delay:
             old.pop(0)
         _, x, y, yaw, speed, nxt, cx, cy = old[0]
@@ -47,7 +49,12 @@ def drive(u, name, delay=.25, preview=.7, seconds=300):
         while gone < max(40, speed * preview):
             (ax, ay), (bx, by) = way[i % n], way[(i + 1) % n]
             px, py = ax + (bx - ax) * k / 8, ay + (by - ay) * k / 8
-            if not (cx + 8 < px < cx + 296 and cy + 8 < py < cy + 163):
+            if turns:                   # we stand at 160, 82 of 304 x 121 points, a point is .6 of a texel high
+                w = yaw * math.pi / 128
+                right, up = (px - x) * math.cos(w) + (py - y) * math.sin(w), (px - x) * math.sin(w) - (py - y) * math.cos(w)
+                if abs(right) > 144 or not -60 < up < 130:
+                    break
+            elif not (cx + 8 < px < cx + 296 and cy + 8 < py < cy + 163):
                 break
             aim = px, py
             gone += math.hypot(bx - ax, by - ay) / 8
@@ -61,6 +68,8 @@ def drive(u, name, delay=.25, preview=.7, seconds=300):
         if abs(off) > WRONG:
             new = "right" if off > 0 else "left"
         elif stick and abs(off) < RIGHT:
+            new = None
+        if "--idle" in sys.argv:
             new = None
         if new != stick and total - since >= HOLD:
             if stick:
@@ -77,9 +86,18 @@ if __name__ == "__main__":
     name = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else "race"
     ntsc, track, delay = "--ntsc" in sys.argv, of("--track", int, 1), of("--delay", float, .25)
     preview = of("--preview", float, .7)
-    with emu.Ultimate(ntsc=ntsc, turbo=False, commands=False, reu=False) as u:
-        u.run(name)
-        robot.start(u, name, track)
+    if name == "spin":
+        sys.path.insert(0, os.path.join(emu.ROOT, "spin"))
+        import look
+        machine = look.Spin(ntsc=ntsc)
+    else:
+        machine = emu.Ultimate(ntsc=ntsc, turbo=False, commands=False, reu=False)
+    with machine as u:
+        if name == "spin":
+            u.go(track)
+        else:
+            u.run(name)
+            robot.start(u, name, track)
         for race in range(of("--races", int, 1)):
             print(name, "NTSC" if ntsc else "PAL", "track", track, "delay", delay, drive(u, name, delay, preview), flush=True)
             if race + 1 < of("--races", int, 1):

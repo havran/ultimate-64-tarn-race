@@ -86,6 +86,7 @@ at_u    .byte ?         ; the entry of the left upper corner, so to speak: less 
 at_v    .byte ?
 row     .byte ?
 last_v  .byte ?
+ready_at .byte ?         ; EARLY or EARLY_60
 pause   .byte ?         ; the row before which something else is to do
 acc_u   .word ?
 acc_v   .word ?
@@ -296,6 +297,8 @@ start:                  ; the cartridge has put all of the program into the memo
     sta $fffa
     lda #>stop_key
     sta $fffb
+    lda #EARLY
+    sta ready_at
 -   lda $d011           ; how many lines? the last one has $37 or $06 in the lower byte
     bpl -
 -   lda $d012
@@ -306,6 +309,8 @@ start:                  ; the cartridge has put all of the program into the memo
     cmp #$20
     bcs +
     inc ntsc
+    lda #EARLY_60
+    sta ready_at
 +
 restart:
     ldx #$ff

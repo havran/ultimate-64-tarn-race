@@ -4,7 +4,11 @@ TOP_ROAD = 144          ; speeds: 1/64 texel in a step. tarn-race: 168, 84, 122,
 TOP_SNOW = 100
 TOP_WATER = 104
 TOP_BOOST = 204
-HELP = 192              ; so much the hovercraft turns by itself towards the way at most, when the stick is in the middle
+    .if TURNING
+HELP = 96               ; so much the hovercraft turns by itself towards the way at most, when the stick is in the middle
+    .else
+HELP = 192              ; (from above it is harder to steer: there it needs more)
+    .endif
 DRIFT_FROM = 70         ; slower than this one cannot drift
 STEER = 300             ; 65536 = a full turn
 DRIFT_TURN = 290

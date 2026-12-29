@@ -96,6 +96,9 @@ title:
     jsr choice
     lda #$3f            ; all the texts
     sta due
+-   jsr one_text
+    lda due
+    bne -
     lda #251
     jsr wait_line
     ldx #$ff

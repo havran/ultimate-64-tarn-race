@@ -27,5 +27,9 @@
   Prvý pokus na C64 je hotový (`turn/`, jedno vznášadlo, bez súperov a zvuku, 1 MHz), v dvoch verziách (merané v ue2emu a VICE 29. 12. 2026):
   - **z REU**: 50 obrázkov za sekundu (NTSC 60), zatiaľ jedna trať. Štyri trate by zbalené mali asi 0,9 MB, na 512 KB cartridge by sa zmestili len s 32 uhlami. Nahrávanie trate 44 s, s turbom Ultimate 64 5,5 s.
   - **z RAM bez REU** (tvoj nápad): 25 obrázkov za sekundu (NTSC 28 až 29), hrany skoro rovnako pekné, všetky štyri trate sú už v jednej 128 KB cartridge a nahrajú sa asi za 3 s. Beží na každom C64.
-  Treba vyskúšať na Ultimate a vybrať jednu; potom súperi, boxy a zvuk. Podrobnosti sú v `docs/turn.md`.
+  Podrobnosti sú v `docs/turn.md`.
+  **Celá hra z RAM je hotová** (tvoje želanie „postaviť všetko na RAM, aj súperov"; `spin/`, cartridge `build/spin.crt`, 29. 12. 2026): sedem súperov, boxy, strely, míny, štít, drift, skok, zvuk, titulka, výsledky, pohár, štyri trate, malá mapka.
+  Beží na každom C64 bez REU: 25 obrázkov za sekundu na PAL, asi 30 na NTSC, s turbom Ultimate 64 rovno 50 (merané v emulátoroch). Podrobnosti sú v `docs/spin.md`.
+  - Treba ju vyskúšať na Ultimate a povedať, či je obťažnosť dobrá.
+  - Potom rozhodnúť: má nahradiť 2D pohľad zhora v spoločnej cartridge, alebo tam byť ako tretia možnosť?
 - Rozhodnúť, kam to dať na GitHub: do repozitára 3D verzie alebo samostatne.

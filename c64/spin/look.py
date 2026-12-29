@@ -37,7 +37,7 @@ class Spin(emu.Ultimate):
         self.cmd("joy 2 fire 100")
         for _ in range(100):
             self.cmd("wait 100")
-            if self.of("state") == 1 and 0 < self.of("pictures", 2) < 3000:
+            if self.of("state") == 1 and self.read(self.names["menu"], 3) != self.title():      # the map lies there now
                 return
         raise SystemExit("no race")
 

@@ -12,7 +12,8 @@ BESIDE  = 19            ; columns on each side of the middle one
 MANY    = 2 * BESIDE + 1
 MARGIN  = 192           ; from here on a place in the row is below 0
 NOT_YET = 190           ; no row of the world has this number
-EARLY   = 6             ; so many rows are ready: the picture may be shown from the next frame on, the others come before the beam does
+EARLY   = 6             ; so many rows are ready: the picture may be shown from the next frame on, the others come before the beam does (spin/test_vice.py)
+EARLY_60 = 8            ; and on NTSC, where a frame is shorter
 
 ; ---- the code of a row; the numbers in it come from "turned" and new_page
 make_row .macro
@@ -131,18 +132,19 @@ row_done:
     bne on_with_it
     ldy pauses,x        ; the next one
     sty pause
-    cpx #EARLY
+    cpx ready_at
     bne +
     inc ready
-    bne on_with_it      ; always
-+   cpx #MAP_ROWS
-    bne new_page
++   cpx #7
+    beq new_page
+    cpx #13
+    beq new_page
+    cpx #MAP_ROWS
+    bne on_with_it
     rts
-pauses = * - EARLY      ; behind EARLY rows the picture is ready, then a new page begins in the screen, twice, and it ends
-    .byte 7
-    .fill 6, 13
-    .fill 4, MAP_ROWS
-    .cerror EARLY != 6
+pauses = * - EARLY      ; behind EARLY rows the picture is ready, at 7 and 13 a new page begins in the screen
+    .byte 7, EARLY_60, 13, 13, 13, 13, 13, MAP_ROWS, MAP_ROWS, MAP_ROWS, MAP_ROWS
+    .cerror EARLY != 6 || EARLY_60 != 8
 row_offset .byte <(40 * range(MAP_ROWS))
 last_pointer .byte 0
 

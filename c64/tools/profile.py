@@ -1,4 +1,4 @@
-"""python3 tools/profile.py [pictures] [--drift] [--items] [--look N] [--track N] [--seed N] [--spin]: a race in the simulator (tools/sim.c): cycles of the parts of a picture and of each routine, laps and places. --spin: the race on the map that turns"""
+"""python3 tools/profile.py [pictures] [--drift] [--items] [--idle | --human] [--look N] [--track N] [--seed N] [--spin]: a race in the simulator (tools/sim.c): cycles of the parts of a picture and of each routine, laps and places. --idle: nobody steers, --human: like somebody who plays for the first time. --spin: the race on the map that turns"""
 import bisect
 import os
 import re
@@ -25,13 +25,13 @@ def arguments(name):
     return ["%s=%x" % (k, v) for k, v in symbols(name).items() if len(k) > 2]
 
 
-def race(pictures=6000, look=14, drift=False, items=False, track=1, seed=1, prg="race.prg"):
+def race(pictures=6000, look=14, drift=False, items=False, idle=False, human=False, track=1, seed=1, prg="race.prg"):
     """What the simulator prints, and the cycles a picture of each routine"""
     if prg == "spin":                           # the map that turns: a file with all of the memory for each track (spin/build.py)
         prg = os.path.join("spin", "memory_%d.bin" % track)
     program, prof = "spin" if "spin" in prg else "race", os.path.join(BUILD, "race.prof")
     names = symbols(program)
-    out = subprocess.run([simulator(), os.path.join(BUILD, prg), prof, str(pictures), str(look + 128 * drift + 256 * items), str(track - 1 + 16 * seed)] + arguments(program), check=True, text=True, stdout=subprocess.PIPE).stdout
+    out = subprocess.run([simulator(), os.path.join(BUILD, prg), prof, str(pictures), str(look + 128 * drift + 256 * items + 512 * idle + 1024 * human), str(track - 1 + 16 * seed)] + arguments(program), check=True, text=True, stdout=subprocess.PIPE).stdout
     places = sorted((v, k) for k, v in names.items() if k[0].islower() and v >= 0x801)
     sums = {}
     with open(prof) as f:
@@ -45,6 +45,6 @@ def race(pictures=6000, look=14, drift=False, items=False, track=1, seed=1, prg=
 if __name__ == "__main__":
     words = [int(a) for a in sys.argv[1:] if a.isdigit()]
     number = lambda name, usual: int(sys.argv[sys.argv.index(name) + 1]) if name in sys.argv else usual
-    out, sums = race(prg="spin" if "--spin" in sys.argv else "race.prg", pictures=words[0] if words and words[0] > 200 else 9000, look=number("--look", 14), drift="--drift" in sys.argv, items="--items" in sys.argv, track=number("--track", 1), seed=number("--seed", 1))
+    out, sums = race(prg="spin" if "--spin" in sys.argv else "race.prg", pictures=words[0] if words and words[0] > 200 else 9000, look=number("--look", 14), drift="--drift" in sys.argv, items="--items" in sys.argv, idle="--idle" in sys.argv, human="--human" in sys.argv, track=number("--track", 1), seed=number("--seed", 1))
     print(out, end="")
     print(", ".join("%s %d" % (k, v) for k, v in sorted(sums.items(), key=lambda x: -x[1]) if v > 15))
