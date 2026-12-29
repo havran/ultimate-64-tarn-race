@@ -62,6 +62,7 @@ section { display: grid; gap: 10px; }
       <button id="pilot" aria-pressed="true">Jazdí počítač</button>
       <button id="pause" aria-pressed="false">Pauza</button>
       <label for="half"><input type="checkbox" id="half"> Polovica pamäte, hrubšie kroky</label>
+      <label for="tiles"><input type="checkbox" id="tiles" checked> Mapa z dielikov</label>
     </div>
     <p class="soft" id="hint">Šípky vľavo a vpravo zatáčajú, šípka dole brzdí, plyn je stále stlačený. Na dotykovej obrazovke drž ľavú alebo pravú polovicu obrazu.</p>
   </div>
@@ -72,7 +73,8 @@ section { display: grid; gap: 10px; }
         <thead><tr><td></td><th scope="col">Koľajnice</th><th scope="col">Otočná mapa</th></tr></thead>
         <tbody>
           <tr><th scope="row">Čo je v pamäti</th><td><span id="views">711</span> pohľadov pozdĺž trate</td><td>celý ostrov z <span id="angles">64</span> uhlov</td></tr>
-          <tr><th scope="row">Pamäť pre túto trať</th><td id="mem_a">5,9 MB</td><td id="mem_b">8,0 MB</td></tr>
+          <tr><th scope="row">Pamäť pre túto trať</th><td id="mem_a">5,9 MB</td><td id="mem_b">2,4 MB</td></tr>
+          <tr><th scope="row">Kopírovanie na jeden obrázok</th><td>6 400 taktov</td><td id="copy_b">najviac 5 376 taktov</td></tr>
           <tr><th scope="row">Jazda</th><td>dopredu a do strán, nedá sa otočiť ani odbočiť</td><td>voľná, aj naspäť a cez sneh</td></tr>
           <tr><th scope="row">Pohľad</th><td>zozadu, s horizontom; pri jazde do strany sa blízke stĺpy trochu nakláňajú</td><td>zhora šikmo, bez horizontu</td></tr>
           <tr><th scope="row">Kopce, tunely, mosty</th><td>áno, nič nestoja</td><td>nie, trať je plochá</td></tr>
@@ -82,7 +84,8 @@ section { display: grid; gap: 10px; }
   </section>
   <section>
     <h2>Čo je na tom pravda</h2>
-    <p>Obraz má body, farby a obmedzenia C64: v každom políčku 4 × 8 bodov sú najviac štyri farby. REU skopíruje jeden obraz za 6 400 taktov, to je tretina jednej snímky PAL, preto 25 obrázkov za sekundu. Obidve verzie sa zmestia do 16 MB, ktoré Ultimate II+ ponúka.</p>
+    <p>Obraz má body, farby a obmedzenia C64: v každom políčku 4 × 8 bodov sú najviac štyri farby. Kopírovanie 6 400 taktov je tretina jednej snímky PAL, preto 25 obrázkov za sekundu. Obidve verzie sa zmestia do 16 MB, ktoré Ultimate II+ ponúka.</p>
+    <p>Mapa z dielikov je textový režim: obraz skladá sám VIC zo sád po 256 znakov. Každých 16 riadkov mapy má vlastnú sadu, takže na obrazovke sú naraz najviac dve a stačí jedno rastrové prerušenie. Stratí sa bledomodrá a sivá, lebo textový režim ich pre jednotlivé políčka nemá.</p>
     <p>Čísla sú vypočítané, na C64 zatiaľ nič z toho nebežalo. Vznášadlá by boli sprity. C64 ich ukáže najviac osem v jednom riadku, takže tesne vedľa seba by sa ich zmestilo menej ako tu.</p>
   </section>
 </main>

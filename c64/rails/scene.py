@@ -208,18 +208,18 @@ def main():
             rows += [b"".join(g[y] for g in group) for y in range(H)]
         png(os.path.join(OUT, "views_%d.png" % sheets), rows)
         sheets += 1
-    maps, pictures, at = [], [], 0                                    # the map that turns: a picture for each angle
-    with open(os.path.join(OUT, "maps.raw"), "rb") as f:
-        flat = f.read()
-    with open(os.path.join(OUT, "maps.txt")) as f:
-        for i, l in enumerate(f):
-            w, h, x, y = map(int, l.split())            # points of a map, and where the middle of the world is on it (points of 320, lines)
+    with open(os.path.join(OUT, "maps.txt")) as f:      # the map that turns: a picture for each angle: its points, and where the middle of the world is on it (points of 320, lines)
+        maps = [list(map(int, l.split())) for l in f]
+    map_w, map_h = max(m[0] for m in maps), max(m[1] for m in maps)
+    for name in "maps", "tiled":                        # as a bitmap, and as text with 256 characters for each angle
+        pictures, at = [], 0
+        with open(os.path.join(OUT, name + ".raw"), "rb") as f:
+            flat = f.read()
+        for w, h, _, _ in maps:
             pictures.append([flat[at + k * w:at + (k + 1) * w] for k in range(h)])
             at += w * h
-            maps.append([w, h, x, y])
-    map_w, map_h = max(m[0] for m in maps), max(m[1] for m in maps)
-    for k in range(8):                                  # eight in one file: angle k, k + 8, k + 16 ..., so each file is a rough turn
-        png(os.path.join(OUT, "maps_%d.png" % k), [r + bytes(map_w - len(r)) for i in range(k, len(maps), 8) for r in pictures[i] + [bytes(map_w)] * (map_h - len(pictures[i]))])
+        for k in range(8):                              # eight in one file: angle k, k + 8, k + 16 ..., so each file is a rough turn
+            png(os.path.join(OUT, "%s_%d.png" % (name, k)), [r + bytes(map_w - len(r)) for i in range(k, len(maps), 8) for r in pictures[i] + [bytes(map_w)] * (map_h - len(pictures[i]))])
     with open(os.path.join(OUT, "ground.raw"), "rb") as f:
         ground = f.read()
     png(os.path.join(OUT, "ground.png"), [ground[i * 256:(i + 1) * 256] for i in range(256)])
@@ -237,7 +237,11 @@ def main():
         double = [bytes(c for c in r[24:184] for _ in range(2)) for r in view(i)]
         png(os.path.join(OUT, "look_%03d.png" % i), [r for r in double])
     size = lambda name, count: sum(os.path.getsize(os.path.join(OUT, name % i)) for i in range(count))
-    print(n, "views,", sheets, "sheets,", size("views_%d.png", sheets), "bytes;", len(maps), "maps", maps[0], maps[len(maps) // 8], size("maps_%d.png", 8), "bytes, on the C64", sum(w // 4 * (h // 8) * 10 for w, h, _, _ in maps))
+    cells = sum(w // 4 * (h // 8) for w, h, _, _ in maps)
+    with open(os.path.join(OUT, "tiled.bin"), "rb") as f:
+        text = f.read()
+    print(n, "views,", sheets, "sheets,", size("views_%d.png", sheets), "bytes;", len(maps), "maps", maps[0], maps[len(maps) // 8], size("maps_%d.png", 8), "and", size("tiled_%d.png", 8),
+          "bytes. On the C64: views", n * W // 4 * H // 8 * 10, "maps as bitmaps", cells * 10, "as text", len(text), "packed about", len(zlib.compress(text, 9)))
 
 
 main()

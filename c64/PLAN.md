@@ -21,6 +21,7 @@
 - Vyskúšať cartridge na Ultimate: raz s turbom a REU, raz bez nich.
 - Doladiť obťažnosť súperov v 2D podľa hrania.
 - Tretí režim „3D s REU bez turba" (tvoj nápad, pre C64 s Ultimate II+). Ukážka na PC je hotová (`rails/`, vyrobí ju `python3 rails/scene.py`) a má obe možnosti:
-  „koľajnice" (711 pohľadov pozdĺž trate, 5,9 MB, s horizontom, jazdí sa len dopredu a do strán) a „otočná mapa" (tvoj nápad: celý ostrov zo 64 uhlov, 8,0 MB, voľná jazda, bez horizontu).
+  „koľajnice" (711 pohľadov pozdĺž trate, 5,9 MB, s horizontom, jazdí sa len dopredu a do strán) a „otočná mapa" (tvoj nápad: celý ostrov zo 64 uhlov, voľná jazda, bez horizontu).
+  Mapa ako bitmapa zaberie 8,0 MB. Skladaná zo znakov (dve sady a raster, tvoj nápad) 2,4 MB, pri 32 uhloch 1,2 MB, a kopíruje sa rýchlejšie. Toto je zatiaľ najlepší kandidát pre C64.
   Treba vybrať, ktorá je lepšia; potom prvý pokus na C64. Podrobnosti sú v `docs/rails3d.md`.
 - Rozhodnúť, kam to dať na GitHub: do repozitára 3D verzie alebo samostatne.

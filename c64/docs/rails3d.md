@@ -16,11 +16,24 @@ The idea of the user: a third mode for a normal C64 with an REU (Ultimate II+): 
 
 ## The other way: a map that turns (the idea of the user, after BX3D)
 - The whole island as one big multicolour bitmap for each of 64 angles, seen from high above without perspective; a window of 40 x 16 cells is copied from it.
-- LAGOON LOOP: 7,985,900 bytes for 64 angles, half of it for 32 (computed by `rails/scene.py`). 16 rows x (bitmap, screen, colours) = 48 transfers, 6400 cycles without setting them up.
+- As text the VIC puts the picture together itself: characters and colours are copied (2 bytes a cell), 3 colours are shared (dark grey, white, blue), each cell has one of 0, 2, 3, 7. Light blue and silver are lost.
+  The 256 characters of a set are found by k-means (`characters` in `render.rs`). With a set for each 16 rows of the map a window of 17 rows sees two sets at most: one line interrupt.
+- LAGOON LOOP, bytes in the REU (computed), "wrong" = the sum of the mistakes of all points; transfers per picture without setting them up:
+
+| | 64 angles | 32 angles | cycles a picture | wrong |
+|---|---|---|---|---|
+| bitmap | 7,985,900 | 4.0 MB | 6400 | |
+| one set for an angle | 1,728,252 | 0.86 MB | 1280 + 2048 when the angle changes | 155,920 |
+| two sets for an angle, upper and lower half | 1,875,708 | 0.94 MB | 1280 + 4096 | 142,331 |
+| **a set for each 16 rows** (in the demo) | 2,354,940 | 1.2 MB | 1280 + 4096 | 114,425 |
+
+- In the memory of the C64: 2 sets x 2 KB, twice for changing without flicker = 8 KB, and two screens.
+- Packed (zlib) the last one is 882 KB, the first 510 KB: a track would fit into a cartridge of 1 MB (not built; unpacking on the C64 costs time).
+- Into the REU: the Ultimate loads a file straight into it (`DOS_CMD_LOAD_REU`, $21, of the Command Interface; and `CTRL_CMD_LOAD_REU`), the C64 only waits. How fast it is was not measured.
 - One drives freely, also back and over the snow; `$d016` and `$d011` move the last points, so 38 columns and 120 of the 128 lines are seen. No horizon, no hills or tunnels.
 
 ## The demo (`rails/`)
-- `python3 rails/scene.py` renders everything (17 s) and puts the page into `build/rails` (`index.html`, `demo.js`, 24 pictures, `track.json`; it needs a web server). `node rails/try_page.js [FOLDER]` drives both ways without a browser and saves pictures.
+- `python3 rails/scene.py` renders everything (17 s) and puts the page into `build/rails` (`index.html`, `demo.js`, 31 pictures, `track.json`; it needs a web server). `node rails/try_page.js [FOLDER]` drives both ways without a browser and saves pictures.
 - `render.rs`: triangles and ground with a z-buffer, then for each cell the best 3 colours + 1 common one, with a pattern in Oklab. Views have 52 columns (6 spare cells at each side for the step to the side): 711 x 8320 bytes = 5.9 MB.
 - The step to the side is drawn as the C64 could do it: whole cells for a row, 0 to 7 points for a line. Posts and arches near the road lean visibly when one drives at the edge.
 - Not in the demo: the limit of 8 sprites in a line. The page was not seen in a browser here (there is none), only its screen.

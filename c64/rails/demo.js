@@ -22,7 +22,9 @@ const small = Object.assign(document.createElement("canvas"), { width: WIDE, hei
 const small_ctx = small.getContext("2d"), image = small_ctx.createImageData(WIDE, HIGH), points = new Uint32Array(image.data.buffer);
 const big = $("screen"), big_ctx = big.getContext("2d");
 
-let track, colours, craft, craft_flat, ground, small_map, sheets = [], maps = [];
+let track, colours, craft, craft_flat, ground, small_map, sheets = [];
+const kinds = { tiled: [], maps: [] };                       // the map that turns: as text with 256 characters for each 16 rows, and as bitmaps
+let maps = kinds.tiled;
 let way_a = true, by_robot = true, paused = matchMedia("(prefers-reduced-motion: reduce)").matches, saving = false;
 let me, others, clock = 0;
 
@@ -59,9 +61,15 @@ async function load() {
   await Promise.all(Array.from({ length: track.sheets }, (_, i) => picture("views_" + i + ".png").then(p => { sheets[i] = p; loading(++done / track.sheets); })));
   start();
   requestAnimationFrame(frame);
+  await turns("tiled");
+}
+async function turns(name) {
+  const to = kinds[name];
+  if (to.asked) return;
+  to.asked = true;
   for (const k of [0, 4, 2, 6, 1, 3, 5, 7]) {                // each file has every eighth angle
-    const p = await picture("maps_" + k + ".png");
-    for (let i = 0; i < 8; i++) maps[k + i * 8] = { w: p.w, at: p.at.subarray(i * track.map_h * p.w, (i + 1) * track.map_h * p.w) };
+    const p = await picture(name + "_" + k + ".png");
+    for (let i = 0; i < 8; i++) to[k + i * 8] = { w: p.w, at: p.at.subarray(i * track.map_h * p.w, (i + 1) * track.map_h * p.w) };
   }
 }
 
@@ -279,12 +287,17 @@ $("rails").onclick = () => choose(true);
 $("turn").onclick = () => choose(false);
 $("pilot").onclick = () => { by_robot = !by_robot; pressed("pilot", by_robot); if (me) draw(); };
 $("pause").onclick = () => { paused = !paused; pressed("pause", paused); };
-$("half").onchange = () => {
+const failed = e => { $("hint").textContent = "Obrázky trate sa nenačítali (" + e.message + "). Skús stránku otvoriť znova."; };
+$("half").onchange = $("tiles").onchange = () => {
   saving = $("half").checked;
+  const tiles = $("tiles").checked;
+  maps = tiles ? kinds.tiled : kinds.maps;
+  if (!tiles) turns("maps").catch(failed);
   $("views").textContent = saving ? Math.ceil(track.n / 2) : track.n;
   $("angles").textContent = saving ? 32 : 64;
   $("mem_a").textContent = saving ? "3,0 MB" : "5,9 MB";
-  $("mem_b").textContent = saving ? "4,0 MB" : "8,0 MB";
+  $("mem_b").textContent = tiles ? (saving ? "1,2 MB" : "2,4 MB") : saving ? "4,0 MB" : "8,0 MB";
+  $("copy_b").textContent = tiles ? "najviac 5 376 taktov" : "6 400 taktov";
   if (me) draw();
 };
 const NAMES = { ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right", ArrowDown: "down", KeyS: "down" };
@@ -303,4 +316,4 @@ big.addEventListener("pointermove", e => { if (keys.left || keys.right) if (big.
 for (const end of ["pointerup", "pointercancel"]) big.addEventListener(end, () => { keys.left = keys.right = false; });
 big.addEventListener("contextmenu", e => e.preventDefault());
 pressed("pause", paused);
-load().catch(e => { $("hint").textContent = "Obrázky trate sa nenačítali (" + e.message + "). Skús stránku otvoriť znova."; });
+load().catch(failed);

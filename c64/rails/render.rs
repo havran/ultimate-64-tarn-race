@@ -21,6 +21,7 @@ const SY: usize = 3;        // samples of a point
 const ANGLES: usize = 64;
 const TILT: f64 = 0.6;
 const UP: f64 = 0.8;      // of the map that turns: a texel to the front, a texel up, in lines
+const BAND: usize = 16;                         // rows of the map that share 256 characters, when it is text
 const G: usize = 2;                             // samples of the ground for a texel
 const GROUND: usize = 1024 * G;
 
@@ -120,6 +121,57 @@ fn bitmap(b: &Buffer, common: &dyn Fn(usize) -> usize, labs: &[[f64; 3]; 16]) ->
         }
     }
     out
+}
+
+struct Text { points: Vec<u8>, set: Vec<u8>, cells: Vec<u8>, colours: Vec<u8>, wrong: f64 }
+
+/// Some rows of the buffer (from, down) in text mode: each cell is one of "most" characters (8 bytes) and one of the colours 0, 2, 3, 7 (text mode allows only 0 to 7), three colours are the same everywhere.
+/// The characters are found by k-means: first those cells that are drawn worst, then each character becomes what its cells need.
+fn characters(b: &Buffer, most: usize, labs: &[[f64; 3]; 16], from: usize, down: usize) -> Text {
+    const SHARED: [usize; 3] = [11, 1, 6];
+    let (w, h) = (b.w / SX, down * 8);
+    let across = w / 4;
+    let mut need: Vec<[[f32; 4]; 32]> = Vec::with_capacity(across * down);      // for each cell and point: how wrong each of the four colours is
+    let mut own = vec![];
+    for row in 0..down { for column in 0..across {
+        let far: [[f32; 16]; 32] = std::array::from_fn(|i| {
+            let (x, y) = (column * 4 + i % 4, (from + row) * 8 + i / 4);
+            let mut sum = [0f64; 3];
+            for sy in 0..SY { for sx in 0..SX { let c = b.rgb[(y * SY + sy) * b.w + x * SX + sx]; for k in 0..3 { sum[k] += c[k] as f64 } } }
+            let c = lab(sum.map(|v| v / (SX * SY) as f64));
+            std::array::from_fn(|k| (0..3).map(|j| { let d = c[j] - labs[k][j]; if j == 0 { d * d } else { d * d * 1.6 } }).sum::<f64>() as f32)
+        });
+        let wrong = |p: usize| (0..32).map(|i| SHARED.iter().map(|&k| far[i][k]).fold(far[i][p], f32::min)).sum::<f32>();
+        let p = [0usize, 2, 3, 7].iter().copied().min_by(|&p, &q| wrong(p).total_cmp(&wrong(q))).unwrap();
+        own.push(p);
+        need.push(std::array::from_fn(|i| [far[i][SHARED[0]], far[i][SHARED[1]], far[i][SHARED[2]], far[i][p]]));
+    } }
+    let best = |n: &[[f32; 4]; 32]| -> [u8; 32] { std::array::from_fn(|i| (0..4).min_by(|&p, &q| n[i][p].total_cmp(&n[i][q])).unwrap() as u8) };
+    let wrong = |n: &[[f32; 4]; 32], c: &[u8; 32]| (0..32).map(|i| n[i][c[i] as usize]).sum::<f32>();
+    let least: Vec<f32> = need.iter().map(|n| wrong(n, &best(n))).collect();
+    let mut set: Vec<[u8; 32]> = vec![[0; 32], [1; 32], [2; 32]];
+    let mut now: Vec<(f32, usize)> = need.iter().map(|n| (0..3).map(|k| (wrong(n, &set[k]), k)).min_by(|a, b| a.0.total_cmp(&b.0)).unwrap()).collect();
+    while set.len() < most {
+        let worst = (0..need.len()).max_by(|&a, &b| (now[a].0 - least[a]).total_cmp(&(now[b].0 - least[b]))).unwrap();
+        if now[worst].0 - least[worst] < 1e-6 { break }
+        set.push(best(&need[worst]));
+        for i in 0..need.len() { let d = wrong(&need[i], &set[set.len() - 1]); if d < now[i].0 { now[i] = (d, set.len() - 1) } }
+    }
+    for _ in 0..12 {
+        let mut sums = vec![[[0f32; 4]; 32]; set.len()];
+        let mut used = vec![false; set.len()];
+        for (n, &(_, k)) in need.iter().zip(&now) { used[k] = true; for i in 0..32 { for j in 0..4 { sums[k][i][j] += n[i][j] } } }
+        for k in 3..set.len() { if used[k] { set[k] = best(&sums[k]) } }
+        for (i, n) in need.iter().enumerate() { now[i] = (0..set.len()).map(|k| (wrong(n, &set[k]), k)).min_by(|a, b| a.0.total_cmp(&b.0)).unwrap() }
+    }
+    let mut out = vec![0u8; w * h];
+    for i in 0..need.len() { for j in 0..32 {
+        let c = set[now[i].1][j] as usize;
+        out[(i / across * 8 + j / 4) * w + i % across * 4 + j % 4] = if c == 3 { own[i] } else { SHARED[c] } as u8;
+    } }
+    // as the C64 has it: 8 bytes for each character, the characters of the cells, their colours
+    let set = (0..most * 8).map(|i| set.get(i / 8).map_or(0, |c| (0..4).fold(0, |v, j| v << 2 | [1, 2, 0, 3][c[i % 8 * 4 + j] as usize]))).collect();
+    Text { points: out, set, cells: now.iter().map(|n| n.1 as u8).collect(), colours: own.iter().map(|&c| c as u8 | 8).collect(), wrong: now.iter().map(|n| n.0 as f64).sum() }
 }
 
 struct World { mips: Vec<Vec<[u8; 3]>>, kinds: Vec<u8> }
@@ -327,7 +379,9 @@ fn main() {
     fs::write(format!("{folder}/seen.raw"), done.iter().flat_map(|d| d.lock().unwrap().1.to_le_bytes()).collect::<Vec<u8>>()).unwrap();
 
     // ---- the map that turns
+    let band = std::env::args().nth(2).map_or(BAND, |v| v.parse().unwrap());
     let flat: Vec<std::sync::Mutex<(Vec<u8>, String)>> = (0..ANGLES).map(|_| Default::default()).collect();
+    let tiled: Vec<std::sync::Mutex<(Vec<u8>, Vec<u8>, f64)>> = (0..ANGLES).map(|_| Default::default()).collect();
     threads(ANGLES, |a| {
         let look = a as f64 * 2. * std::f64::consts::PI / ANGLES as f64;
         let (dx, dy) = (look.cos(), look.sin());
@@ -346,8 +400,16 @@ fn main() {
         for t in &tris[1] { b.triangle([show(&t.p[0]), show(&t.p[1]), show(&t.p[2])], PALETTE[t.colour]) }
         for o in &boards[1] { let s = show(&[o.x, o.y, 0.]); b.board(s[0], s[1], s[2] + 4., o.size * SX as f64 / 2., o.size * 0.9 * SY as f64, &pictures[o.picture], o.mirror) }
         *flat[a].lock().unwrap() = (bitmap(&b, &|_| 11, &labs), format!("{} {} {} {}\n", w, h, -x0, -y0));
+        // bands of rows, each with a set of 256 characters of its own: when a band is as high as the window, two sets are seen at most, one line interrupt changes them
+        let bands: Vec<Text> = (0..h / 8).step_by(band).map(|from| characters(&b, 256, &labs, from, band.min(h / 8 - from))).collect();
+        let mut data = vec![];
+        for part in [(|t| &t.set) as fn(&Text) -> &Vec<u8>, |t| &t.cells, |t| &t.colours] { for t in &bands { data.extend(part(t)) } }
+        *tiled[a].lock().unwrap() = (bands.iter().flat_map(|t| t.points.clone()).collect(), data, bands.iter().map(|t| t.wrong).sum());
     });
     fs::write(format!("{folder}/maps.raw"), flat.iter().flat_map(|d| d.lock().unwrap().0.clone()).collect::<Vec<u8>>()).unwrap();
+    fs::write(format!("{folder}/tiled.raw"), tiled.iter().flat_map(|d| d.lock().unwrap().0.clone()).collect::<Vec<u8>>()).unwrap();
+    println!("text with bands of {band}: {:.0} wrong", tiled.iter().map(|d| d.lock().unwrap().2).sum::<f64>());
+    fs::write(format!("{folder}/tiled.bin"), tiled.iter().flat_map(|d| d.lock().unwrap().1.clone()).collect::<Vec<u8>>()).unwrap();
     fs::write(format!("{folder}/maps.txt"), flat.iter().map(|d| d.lock().unwrap().1.clone()).collect::<String>()).unwrap();
 
     // ---- the hovercraft as sprites: for each distance and direction, 32 x 32 points, its place on the ground is the point 16, 26. 0 nothing, 1 black, 2 white, 3 its colour, 4 the second one
