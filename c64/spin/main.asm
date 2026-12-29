@@ -249,7 +249,8 @@ track_end
     .binary "../build/spin/tables.bin"
     .cerror * != TABLES_END
 
-start:                  ; the cartridge has put all of the program into the memory
+start:                  ; the cartridge has put all of the program into the memory. x = its first bank
+    stx home_bank+1
     sei
     cld
     ldx #$ff
@@ -405,6 +406,7 @@ load:                   ; a = the number of a part (cart.asm). No interrupts; co
     sei
     ldx #$37
     stx $01
+home_bank:
     ldx #0
     stx $de00
     jmp $8009

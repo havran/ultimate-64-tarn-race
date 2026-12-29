@@ -1,6 +1,6 @@
-"""python3 cart.py: build/tarn-race.crt, one cartridge with both races: ../tarn-race (3D, Ultimate 64) and this one (2D, any C64). src/cart.asm chooses.
+"""python3 cart.py: build/tarn-race.crt, one cartridge with the three races: 2D from above, 2D on the map that turns (spin/), 3D (../tarn-race, Ultimate 64). src/cart.asm chooses.
 
-Magic Desk (type 19), 16 banks of 8 KB: 0 the launcher, then the two programs without their load address. Build both races before."""
+Magic Desk (type 19), 32 banks of 8 KB: 0 the launcher, 1 its picture, then the programs 2D and 3D without their load address, then the banks of build/spin/rom.bin. Build all three before."""
 import os
 import re
 import struct
@@ -13,10 +13,11 @@ import title
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 BUILD = os.path.join(ROOT, "build")
-BANK, BANKS = 0x2000, 16
-PROGRAMS = {"3D": os.path.join(ROOT, "..", "tarn-race", "build", "race.prg"), "2D": os.path.join(BUILD, "race.prg")}
+BANK, BANKS = 0x2000, 32
+PROGRAMS = {"2D": os.path.join(BUILD, "race.prg"), "3D": os.path.join(ROOT, "..", "tarn-race", "build", "race.prg")}
+HOME = 12               # "home" in spin/cart.asm: the number of its first bank
 
-rom, lines = [], []
+rom, lines = [bytes(title.launcher()).ljust(BANK, b"\xff")], []
 for name, path in PROGRAMS.items():
     with open(path, "rb") as f:
         data = f.read()
@@ -29,9 +30,16 @@ for name, path in PROGRAMS.items():
     lines += ["FIRST_%s = %d" % (name, 1 + len(rom)), "PAGES_%s = %d" % (name, (len(data) + 255) // 256), "START_%s = %d" % (name, start)]
     rom += [data[i:i + BANK].ljust(BANK, b"\xff") for i in range(0, len(data), BANK)]
     print("%s: %d bytes, starts at $%04x" % (name, len(data), start))
+with open(os.path.join(BUILD, "spin", "rom.bin"), "rb") as f:
+    data = bytearray(f.read())
+if data[HOME] or len(data) % BANK:
+    sys.exit("build/spin/rom.bin is not what it should be")
+data[HOME] = 1 + len(rom)
+lines.append("FIRST_SPIN = %d" % (1 + len(rom)))
+rom += [bytes(data[i:i + BANK]) for i in range(0, len(data), BANK)]
+print("2D turning: %d banks" % (len(data) // BANK))
 with open(os.path.join(BUILD, "cart.inc"), "w") as f:
     f.write("\n".join(lines) + "\n    .enc \"race\"\n" + "".join('    .cdef "%s%s", %d\n' % (c, c, i) for i, c in enumerate(gen.ORDER)))
-gen.write("launcher.bin", title.launcher())
 subprocess.run(["64tass", "-a", "-q", "--nostart", "-C", "-B", "src/cart.asm", "-o", "build/cart.bin", "-l", "build/cart.lbl"], cwd=ROOT, check=True)
 with open(os.path.join(BUILD, "cart.bin"), "rb") as f:
     rom.insert(0, f.read())

@@ -1,7 +1,7 @@
 # The whole race on the map that turns (`spin/`): any C64, 1 MHz, no REU
 
 The way ahead is always up on the screen, the island turns under us. Seven rivals, boxes, shots, mines, shields, drift, jump, sounds, title, table, cup, four tracks: all of the race seen from above, with another picture.
-`python3 spin/build.py` (after `python3 build.py`) -> `build/spin.crt`, a Magic Desk cartridge with 128 KB, 13 of 16 banks used.
+`python3 spin/build.py` (after `python3 build.py`) -> `build/spin.crt`, a Magic Desk cartridge with 128 KB, 13 of 16 banks used. The same banks (`build/spin/rom.bin`) are the second race of `build/tarn-race.crt` (`python3 cart.py`).
 
 | | measured |
 |---|---|

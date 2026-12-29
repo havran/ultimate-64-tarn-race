@@ -1,4 +1,4 @@
-# TARN RACE for a plain C64, and the cartridge with both races
+# TARN RACE for a plain C64, and the cartridge with all three races
 
 The race of `../tarn-race` (Ultimate 64, 3D) seen from above, on any C64 at 1 MHz without REU. 50 pictures a second, PAL and NTSC.
 The user is Slovak: answer in Slovak, `PLAN.md` is in Slovak and must be kept up to date. The code speaks simple English.
@@ -6,11 +6,12 @@ The user is Slovak: answer in Slovak, `PLAN.md` is in Slovak and must be kept up
 ## Rules
 - Our own content only: same tracks, names and look as `../tarn-race`, nothing from other games.
 - After a change of drawing or interrupts: `python3 build.py && python3 tools/test_edge.py && python3 tools/test_edge.py --ntsc`, then look at a picture (`tools/look.py`).
-- After a change of the title: `tools/test_title.py`, of the cartridge: `python3 cart.py`, `tools/test_cart.py`, each also with `--ntsc`.
+- After a change of the title: `tools/test_title.py`, of the cartridge: `python3 cart.py`, `tools/test_cart.py`, `tools/test_title.py --cart`, `tools/test_back.py`, each also with `--ntsc`.
 - Numbers: say where they were measured.
 
 ## Files
-- `build.py [--measure]` -> `build/race.prg` (not packed, 44.6 KB) or `race_m.prg` for the measurements. `cart.py` -> `build/tarn-race.crt`; needs both races to be built before.
+- `build.py [--measure]` -> `build/race.prg` (not packed, 44.6 KB) or `race_m.prg` for the measurements. `cart.py` -> `build/tarn-race.crt` with 2D from above, 2D on the map that turns, 3D; needs all three to be built before
+  (`python3 build.py`, `python3 spin/build.py`, `python3 build.py` in `../tarn-race`). 256 KB, 25 of 32 banks used: 0 the launcher, 1 its picture, 2 to 7 2D, 8 to 11 3D, 12 to 24 `build/spin/rom.bin`.
 - `src/main.asm` memory map, variables, main loop, RUN/STOP + RESTORE. `show` interrupts, `picture` camera, sprites, ground, `numbers`, `race` driving, laps, `rivals`, `items`, `sound`,
   `panel` (two rows), `load` start and unpacking, `title`, `table` results and cup, `packed` where the packed parts lie, `cart` the launcher of the cartridge.
 - `tools/tracks.py` the tracks (the same file as in `../tarn-race`), `ground.py` tracks -> characters, `crafts.py` sprites, `title.py` pictures of the title and the launcher, `gen.py` all of it into `build/`.
@@ -32,10 +33,11 @@ The user is Slovak: answer in Slovak, `PLAN.md` is in Slovak and must be kept up
 - Rivals steer every 4th step (two in one step) and move by a cached speed in between.
 - The colours of boxes, pads and ramps ("spots") are put into the colour RAM in `bottom`. A box in the last row has its lower half below the screen: behind the colour RAM are the registers of CIA 1 (`spots_1` = 1).
 - The title: a bitmap at `$a000` in the place of the map, no interrupts, it waits for lines; so everything that it does has to fit between two of them (`test_title.py` shows how many lines are left). Text only 20 letters a frame.
-- The cartridge: Magic Desk, 8 KB banks, only `$de00`, so the REU at `$df00` stays usable. The launcher runs at `$c000`. It wants the turbo 3 times in a row: 3860 cycles in less than 72 ticks
+- The cartridge: Magic Desk, 8 KB banks, only `$de00`, so the REU at `$df00` stays usable. The launcher runs at `$c000`. Three boxes with the same bend seen in three ways (`views` in `title.py`), left and right go round and round.
+  The map that turns has its own loader in its first bank; that knows from `home` (`$800c`, written by `cart.py`) where it lies, and `start` in `spin/main.asm` writes it into `load`. `spin/test_race.py --whole` plays it in this cartridge. It wants the turbo 3 times in a row: 3860 cycles in less than 72 ticks
   (60 at 64 MHz in ue2emu, 61 on the real Ultimate 64-II, about 80 at 48 MHz: estimate). The turbo comes 2 s after the reset in ue2emu, 4.4 s on the real machine (read over REST, 29 December 2026); after 8 s (`PATIENCE`)
   it says "not found" and goes on looking. 3D needs both 64 MHz and REU. **Nothing starts by itself, and 2D is always chosen first** (the wishes of the user, who missed the screen when it did).
-  RUN/STOP + RESTORE in both races (`stop_key` in `main.asm`, `leave.asm` in `../tarn-race`) switches bank 0 on again, looks for "TA" at `$8009` and jumps through `($8000)`: back to the first screen. Without the cartridge: to the title, as before.
+  RUN/STOP + RESTORE in all races (`stop_key` in `main.asm`, here and in `spin/`, `leave.asm` in `../tarn-race`) switches bank 0 on again, looks for "TA" at `$8009` and jumps through `($8000)`: back to the first screen. Without the cartridge: to the title, as before.
   `cold` calls no `$fd50` or `$ff5b`, puts an `rti` behind `$0318` (RESTORE bounces) and lets the Ultimate take its own palette again: Command Interface, target 4, command `$54`; `$51` reads the palette, `$52` sets it (tried in ue2emu).
   This is the only screen for choosing and waiting (the wish of the user): `boot.asm` of the 3D race stays dark until its title, its own message comes only when the turbo is really missing.
 

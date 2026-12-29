@@ -67,6 +67,8 @@ rom[0] = asm("cart.asm", "cart.bin", "spin_cart")[0]
 assert len(rom[0]) == BANK
 used, size = len(rom), next(s for s in (8, 16, 32, 64) if s >= len(rom))
 rom += [b"\xff" * BANK] * (size - used)
+with open(os.path.join(OUT, "rom.bin"), "wb") as f:         # for ../cart.py
+    f.write(b"".join(rom[:used]))
 with open(crt, "wb") as f:
     f.write(b"C64 CARTRIDGE   " + struct.pack(">IHHBB6x", 64, 0x100, 19, 0, 1) + b"TARN RACE".ljust(32, b"\0"))
     for i, data in enumerate(rom):

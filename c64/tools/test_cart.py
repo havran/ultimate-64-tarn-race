@@ -9,15 +9,20 @@ ntsc = "--ntsc" in sys.argv
 names = emu.labels("cart")
 with open(os.path.join(emu.ROOT, "build", "race.prg"), "rb") as f:
     flat = f.read()
+turning = emu.labels("spin")["start"]
+with open(os.path.join(emu.ROOT, "build", "spin", "memory_1.bin"), "rb") as f:
+    spin = f.read()[2:][turning:turning + 64]
 #        name      turbo  REU    joystick     what must run
-CASES = (("plain", False, False, "fire",       "2D"),
-         ("reu",   False, True,  "fire",       "2D"),
-         ("turbo", True,  False, "fire",       "2D"),
-         ("both",  True,  True,  "fire",       "2D"),         # always 2D first
-         ("hand",  True,  True,  "left fire",  "3D"),
-         ("wish",  False, True,  "left fire",  "none"),
-         ("still", True,  True,  "",           "none"),       # nothing starts by itself
-         ("alone", False, False, "",           "none"))
+CASES = (("plain", False, False, "fire",             "2D"),
+         ("both",  True,  True,  "fire",             "2D"),         # always 2D first
+         ("turn",  False, False, "right fire",       "turning"),
+         ("tturn", True,  True,  "down fire",        "turning"),
+         ("hand",  True,  True,  "right right fire", "3D"),
+         ("left",  True,  True,  "left fire",        "3D"),         # round and round
+         ("round", False, True,  "up down fire",     "2D"),
+         ("wish",  False, True,  "left fire",        "none"),
+         ("reu",   True,  False, "left fire",        "none"),
+         ("still", True,  True,  "",                 "none"))       # nothing starts by itself
 MENU = b"\xa9\0\x85" + bytes([names["turbo_in"]])
 wrong = 0
 for name, turbo, reu, sticks, want in CASES:
@@ -37,7 +42,7 @@ for name, turbo, reu, sticks, want in CASES:
         u.cmd("wait 9000")
         shot("game")
         here = u.read(0x080d, 0x300)
-        lie = "2D" if sum(a == b for a, b in zip(here, flat[2 + 0xc:])) > 700 else "none" if u.read(names["launcher"], 4) == MENU else "3D"
+        lie = "2D" if sum(a == b for a, b in zip(here, flat[2 + 0xc:])) > 700 else "turning" if u.read(turning, 64) == spin else "none" if u.read(names["launcher"], 4) == MENU else "3D"
         wrong += lie != want
-        print("%-4s %-6s turbo %d REU %d stick %-10s -> %s%s" % ("NTSC" if ntsc else "PAL", name, turbo, reu, sticks or "-", lie, "" if lie == want else "  WRONG, not " + want), flush=True)
+        print("%-4s %-6s turbo %d REU %d stick %-16s -> %s%s" % ("NTSC" if ntsc else "PAL", name, turbo, reu, sticks or "-", lie, "" if lie == want else "  WRONG, not " + want), flush=True)
 sys.exit(wrong)

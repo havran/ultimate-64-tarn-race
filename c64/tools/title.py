@@ -185,7 +185,13 @@ def near(a, b):
     return sum((u - v) ** 2 for u, v in zip(ground.C64[a], ground.C64[b]))
 
 
-def cells(pic, last=22, boxes=BOXES):
+def framed(row, col, back):
+    """Is this cell a part of a frame of the title?"""
+    box = row - BOXES // 8
+    return box in (0, 3) or col % 20 in (0, 19) and box > 0 or box < 0 and (row in (8, 17) or col % 10 in (0, 9) and 8 < row < 17)
+
+
+def cells(pic, last=22, boxes=BOXES, framed=framed):
     """-> bitmap (22 rows), screen, colours. Frames have their colour in the upper half of "screen" (01), black in the lower one"""
     bits, screen, colours, lost = [], [], [], 0
     for row in range(last):
@@ -194,11 +200,10 @@ def cells(pic, last=22, boxes=BOXES):
             here = [pic[row * 8 + v][col * 4 + u] for v in range(8) for u in range(4)]
             n = collections.Counter(c for c in here if c != back)
             for c in YELLOW, WHITE:                     # small things count more
-                if c in n and 9 <= row <= 16 and box < 0:
+                if c in n and 9 <= row <= 16 and boxes == BOXES:
                     n[c] += 6
             order = [c for c, _ in n.most_common(3)]
-            box = row - boxes // 8
-            if box in (0, 3) or col % 20 in (0, 19) and box > 0 or box < 0 and (row in (8, 17) or col % 10 in (0, 9) and 8 < row < 17):
+            if framed(row, col, back):
                 order = [GREY, BLACK] if back else [GREY]
             order += [0] * (3 - len(order))
             use = {c: i + 1 for i, c in reversed(list(enumerate(order)))} | {back: 0}
@@ -247,12 +252,81 @@ def dimmed(screen, colours):
     return [DIM[v >> 4] << 4 | DIM[v & 15] for v in screen] + [DIM[v] for v in colours]
 
 
+VIEW_ROWS, VIEW_COLS = 4, 10        # a picture in a box of the launcher
+BOX_ROW, BOX_COLS = 9, (1, 14, 27)  # the frames: 12 columns, 6 rows
+
+
+def place(u, v):
+    """The same bend for the three pictures: we are at 0, 0 and drive to the right, the way turns left. A unit is a line of the screen"""
+    bend = max(u - 2, 0)
+    off = (v - bend * bend / 38) / (1 + (bend / 19) ** 2) ** .5
+    if abs(off) < 8.5:
+        return ROAD
+    return BLUE if off < -21 or off > 27 else WHITE
+
+
+SMALL_CRAFT = """
+.....333333.....
+.1..33133333..1.
+.1.3313333333.1.
+.77777777777777.
+7777777777777777
+7777777777777777
+8888888888888888
+8877788888877788
+8888888888888888
+.88888888888888.
+..888888888888.."""
+
+
+def views():
+    """From above; from above and we always look up; from behind. 40 x 32 points each"""
+    W, H = VIEW_COLS * 4, VIEW_ROWS * 8
+    above, turned, behind = ([[WHITE] * W for _ in range(H)] for _ in range(3))
+    art = [[int(c.replace(".", "0"), 16) for c in row] for row in ABOVE.split()]
+    sky = panorama()
+
+    def craft(u, v):                                    # u to its nose
+        x, y = round(u / 2 * 1.5 + 13), round(v * 1.5 + 7.5)
+        return art[y][x] if 0 <= y < 16 and 0 <= x < 24 else 0
+
+    for y in range(H):
+        for x in range(W):
+            px, py = 2 * x + 1 - W, H / 2 - y - .5
+            u, v = px + 18, py + 3
+            above[y][x] = craft(u, v) or place(u, v)
+            u, v = py + 5, -px - 4
+            turned[y][x] = craft(u, v) or place(u, v)
+            if y < 12:
+                behind[y][x] = (SKY, WHITE, GREY, PURPLE)[sky[30 + 2 * y][2 * x - 8]]
+            else:
+                far = 90 / (y - 10.5)
+                behind[y][x] = place(far - 8, -px * far / 19)
+    for y, row in enumerate(SMALL_CRAFT.split()):
+        for x, c in enumerate(row):
+            if c != ".":
+                behind[H - 14 + y][12 + x] = int(c, 16)
+    return above, turned, behind
+
+
 def launcher():
-    """The first screen of the cartridge (src/cart.asm): the same mountains and two boxes, 13 rows. -> bitmap, screen, colours, rows 10 and 11 chosen and not chosen, sprites"""
+    """The first screen of the cartridge (src/cart.asm): the same mountains and three boxes, 15 rows. -> what stands in its second bank, whole pages:
+    the bitmap, the screen with the colours of the texts, the colours of the characters; for each of the four rows in the boxes 40 bytes as they are when chosen and 40 when not: screen, then colours; sprites"""
     pic = [row[:] for row in points()[:64]] + [[BLACK] * 160 for _ in range(136)]
-    two_boxes(pic, 72, ((CRAFT, 36, "IN 3D"), (ABOVE, 36, "IN 2D")))
-    bits, screen, colours = cells(pic, 13, 72)
-    return bits + screen + colours + screen[400:480] + colours[400:480] + dimmed(screen[400:480], colours[400:480]) + sprites()
+    for c0, view in zip(BOX_COLS, views()):
+        frame(pic, 4 * c0 + 2, 8 * BOX_ROW + 4, 44, 40, GREY)
+        for y, row in enumerate(view):
+            pic[8 * BOX_ROW + 8 + y][4 * c0 + 4:4 * c0 + 4 + len(row)] = row
+    last = BOX_ROW + VIEW_ROWS + 2
+    bits, screen, colours = cells(pic, last, 8 * BOX_ROW, lambda row, col, back: row in (BOX_ROW, last - 1) or row >= BOX_ROW and not any(c < col < c + 11 for c in BOX_COLS))
+    screen += [0xc0] * 40 + [0xf0] * 40 + [0] * 40 + [0x50] * 80 + [0] * 40 + [0x70] * 40 + [0x10] * 120     # the texts: names, needs, what is found, keys (_rows in cart.asm)
+    page = lambda data, n: data + [0] * (n * 256 - len(data))
+    rows = range(BOX_ROW + 1, BOX_ROW + 1 + VIEW_ROWS)
+    dim = {BLACK: BLACK, WHITE: GREY, ROAD: ROAD, BLUE: BLACK, YELLOW: 15, ORANGE: GREY, SKY: GREY, PURPLE: ROAD, GREY: GREY, CYAN: 15, RED: ROAD}
+    boxes = [b for r in rows for b in screen[40 * r:40 * r + 40] + [dim[v >> 4] << 4 | dim[v & 15] for v in screen[40 * r:40 * r + 40]]]
+    boxes += [b for r in rows for b in colours[40 * r:40 * r + 40] + [dim[v & 15] for v in colours[40 * r:40 * r + 40]]]
+    assert len(boxes) == 640
+    return page(bits, 19) + page(screen, 4) + page(colours, 4) + [0] * 128 + boxes + sprites()
 
 
 def look(name, pic):
@@ -277,5 +351,18 @@ if __name__ == "__main__":
                 for u in range(4):
                     pic[row * 8 + v][col * 4 + u] = four[bits[8 * i + v] >> 6 - 2 * u & 3]
     look("look_title.png", pic)
+    data = launcher()
+    pic = [[BLACK] * 160 for _ in range(200)]
+    for row in range(15):
+        for col in range(40):
+            i = row * 40 + col
+            for off in range(1 if row < 10 or row > 13 else 2):     # below: as they look when they are not chosen
+                at = 0x1b80 + 80 * (row - 10) + 40 + col
+                s, c = (data[0x1300 + i], data[0x1700 + i]) if not off else (data[at], data[at + 320])
+                four = region(row * 8, 72), s >> 4, s & 15, c
+                for v in range(8):
+                    for u in range(4):
+                        pic[row * 8 + v + 48 * off][col * 4 + u] = four[data[8 * i + v] >> 6 - 2 * u & 3]
+    look("look_launcher.png", pic)
     import gen
     print([len(gen.packed("title_%d" % (i + 1), p)) for i, p in enumerate(parts())])

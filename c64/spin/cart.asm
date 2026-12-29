@@ -1,6 +1,7 @@
 ; The cartridge of the race on the map that turns: Magic Desk, 8 KB banks at $8000, $de00 = bank, bit 7: off. Bank 0 is this, the others are streams of packed blocks, one for each part:
 ; 0 the program, 1 the title and the table, 2 the picture of the title, from 3 on the tracks. A block: where it goes (2 bytes), how long it is (2 bytes), the packed bytes (tools/pack.rs). The place $ff.. ends it.
 ; $8000 the start; $8009 "load" of the program: a = the number of a part. It comes back with the cartridge off and $01 = $35
+; In the cartridge with all races (../cart.py) it does not begin at bank 0: "home" is the number of this bank; the program gets it in x and writes it into its "load"
     .include "../build/spin/cart.inc"   ; START, LOADER_ZP, SCREEN_A, the first bank of each part
 TURBO   = $d031         ; of an Ultimate 64, if its "Turbo Control" is "U64 Turbo Registers"
 LINE    = $0400 + 11 * 40
@@ -19,6 +20,7 @@ goes    .word ?
 size    .word ?
 done    .byte ?
 part    .byte ?
+base    .byte ?
 line_at .word ?         ; the bar
     .endv
 
@@ -39,6 +41,8 @@ _in sec                 ; the marker
     .word cold, $febc
     .byte $c3, $c2, $cd, $38, $30
     jmp bring
+home .byte 0
+    .cerror home != $800c, "cart.py puts the number of the bank there"
 cold:
     sei
     cld
@@ -98,7 +102,10 @@ bring:
     pla
     sta part
     tax
-    lda bank_of,x
+    lda home
+    sta base
+    clc
+    adc bank_of,x
     sta bank
     lda #0
     sta done
@@ -195,6 +202,7 @@ _all:
     sta TURBO
     lda part
     bne +
+    ldx base
     jmp START
 +   rts
 

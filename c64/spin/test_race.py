@@ -1,5 +1,5 @@
-"""python3 spin/test_race.py [--ntsc] [--turbo] [back] [single] [cup]: what comes before and behind the races on the map that turns, in ue2emu, in the time of the real machine (the cup: 8 minutes).
-back: RUN/STOP with RESTORE from the title, a race and the table; single: a race, the table, again, the menu; cup: four races by a robot, the points in the table must be right. Pictures: build/spin_after_*.png"""
+"""python3 spin/test_race.py [--ntsc] [--turbo] [--whole] [back] [single] [cup]: what comes before and behind the races on the map that turns, in ue2emu, in the time of the real machine (the cup: 8 minutes).
+back: RUN/STOP with RESTORE from the title, a race and the table; single: a race, the table, again, the menu; cup: four races by a robot, the points in the table must be right. --whole: in build/tarn-race.crt. Pictures: build/spin_after_*.png"""
 import os
 import sys
 
@@ -55,6 +55,8 @@ def table(u, points, races, name):
 def back(u):
     for c in "hold runstop", "wait 60", "restore 60", "wait 100", "restore 60", "wait 30", "restore 60", "wait 100", "release runstop", "wait 1000":
         u.cmd(c)
+    if u.whole:
+        u.choose()
     return until(u, lambda: in_title(u))
 
 

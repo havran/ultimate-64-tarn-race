@@ -11,10 +11,25 @@ class Spin(emu.Ultimate):
     def __init__(self, ntsc=False, turbo=False):
         super().__init__(ntsc=ntsc, turbo=turbo, commands=False, reu=False)
         self.names, self.stick = emu.labels("spin"), None
+        self.whole = "--whole" in sys.argv          # in the cartridge with the three races
+
+    def choose(self):
+        """The first screen of the cartridge: is it there? Then the second race"""
+        names = emu.labels("cart")
+        for _ in range(40):
+            self.cmd("wait 250")
+            if self.read(names["launcher"], 4) == b"\xa9\0\x85" + bytes([names["turbo_in"]]) and self.read(0xd011)[0] & 0x7f == 0x3b:
+                break
+        else:
+            raise SystemExit("no first screen")
+        for c in "wait 300", "joy 2 right 100", "wait 300", "joy 2 fire 100":
+            self.cmd(c)
 
     def go(self, track=1, wait=True):
         """To the title, and into a race"""
-        self.run_crt("spin")
+        self.run_crt("tarn-race" if self.whole else "spin")
+        if self.whole:
+            self.choose()
         for _ in range(100):
             self.cmd("wait 250")
             if self.read(self.names["menu"], 3) == self.title() and self.read(0xd015)[0] == 255:

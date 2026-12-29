@@ -4,21 +4,23 @@
 - Preteky zhora na obyčajnom C64 (1 MHz, bez REU): 50 obrázkov za sekundu, plynulý posun do všetkých strán, PAL aj NTSC.
 - Štyri trate z 3D verzie, sedem súperov, drift s odmenou, skok, strkanie, boxy so zbraňami, míny, štít, strely, zrýchľovacie polia a rampy.
 - Titulka ako v 3D verzii: hory s logom, štyri mapky vedľa seba, voľba „1 RACE" alebo „THE CUP", najlepšie kolo na každej trati. Tabuľka výsledkov, pohár s bodmi.
-- Cartridge `build/tarn-race.crt` s oboma hrami: pri štarte hľadá 64 MHz a REU. Nič sa nespustí samo, predvolené je vždy 2D a vyberá sa joystickom a fire (tvoje želania); ak 3D nejde, napíše, čo treba zapnúť.
-- Výber 2D/3D, hľadanie hardvéru aj čakanie sú na jednej prvej obrazovke (tvoje želanie). Po výbere 3D je krátko tma a potom hneď titulka, druhé čakanie už nie je vidno.
+- Cartridge `build/tarn-race.crt` (256 KB) **so všetkými tromi verziami**: „2D" zhora, „2D TURNING" s otáčavou mapou (obe na každom C64) a „3D" (Ultimate 64 so 64 MHz a REU). Na prvej obrazovke sú tri obrázky tej istej zákruty.
+  Pri štarte hľadá 64 MHz a REU. Nič sa nespustí samo, predvolené je vždy 2D a vyberá sa joystickom a fire (tvoje želania); ak 3D nejde, napíše, čo treba zapnúť.
+- Výber verzie, hľadanie hardvéru aj čakanie sú na jednej prvej obrazovke (tvoje želanie). Po výbere 3D je krátko tma a potom hneď titulka, druhé čakanie už nie je vidno.
 - Opravené (našiel test vo VICE): box v poslednom riadku prepisoval časovač a hra po čase spadla.
 - Opravené (našiel test pohára v ue2emu, NTSC): keď niečo zdržalo prerušenie na začiatku obrazu, hra mohla zamrznúť. Teraz je zlý najviac jeden obrázok.
-- RUN/STOP + RESTORE z titulky aj z pretekov, v 2D aj 3D, vráti na prvú obrazovku s výberom (keď hra beží z cartridge). Farby sa vrátia na pôvodné.
+- RUN/STOP + RESTORE z titulky aj z pretekov, vo všetkých troch verziách, vráti na prvú obrazovku s výberom (keď hra beží z cartridge). Farby sa vrátia na pôvodné.
 - 2D je ľahšie (tvoja pripomienka: ťažko sa udržať na ceste): rýchlosť asi o 14 % nižšia, kamera ukazuje viac cesty vpredu, s pákou v strede sa vznášadlo samo mierne stáča po trati, sneh brzdí menej.
   Robot, ktorý jazdí ako začiatočník, bol na tretej trati predtým 24 % času mimo cesty, teraz 10 %, na štvrtej 31 % a 14 % (ue2emu).
 - Súperi v 2D sú pomalší a prispôsobia sa: po tvojej výhre trochu zrýchlia, po 6. až 8. mieste spomalia.
 
 ## Skúšané
 - 2D verzia ako PRG spustená na skutočnom Ultimate 29. 12. 2026 (ešte so starou titulkou), čakáme na dojmy.
-- Cartridge v ue2emu: 8 prípadov (turbo, REU, ručná voľba, nič nestlačené), PAL aj NTSC. Vo VICE spustí 2D. Na skutočnom Ultimate 29. 12. 2026: REU našla hneď, turbo po 4,4 s a 3D sa spustilo (ešte verzia, ktorá štartovala sama).
+- Cartridge s tromi verziami v ue2emu 29. 12. 2026: 10 prípadov (turbo, REU, voľba do oboch strán, 3D bez turba, nič nestlačené) na PAL aj NTSC, návrat na prvú obrazovku zo všetkých titulkov a pretekov, celý pohár na otáčavej mape.
+  Staršia verzia s dvomi hrami na skutočnom Ultimate 29. 12. 2026: REU našla hneď, turbo po 4,4 s a 3D sa spustilo (ešte verzia, ktorá štartovala sama).
 
 ## Ďalej
-- Vyskúšať cartridge na Ultimate: raz s turbom a REU, raz bez nich.
+- Vyskúšať cartridge s tromi verziami na Ultimate: raz s turbom a REU, raz bez nich.
 - Doladiť obťažnosť súperov v 2D podľa hrania.
 - Tretí režim „otáčavá mapa" (pôvodne „3D s REU bez turba", tvoj nápad pre C64 s Ultimate II+). Ukážka na PC je hotová (`rails/`, vyrobí ju `python3 rails/scene.py`) a má obe možnosti:
   „koľajnice" (711 pohľadov pozdĺž trate, 5,9 MB, s horizontom, jazdí sa len dopredu a do strán) a „otočná mapa" (tvoj nápad: celý ostrov zo 64 uhlov, voľná jazda, bez horizontu).
@@ -31,5 +33,5 @@
   **Celá hra z RAM je hotová** (tvoje želanie „postaviť všetko na RAM, aj súperov"; `spin/`, cartridge `build/spin.crt`, 29. 12. 2026): sedem súperov, boxy, strely, míny, štít, drift, skok, zvuk, titulka, výsledky, pohár, štyri trate, malá mapka.
   Beží na každom C64 bez REU: 25 obrázkov za sekundu na PAL, asi 30 na NTSC, s turbom Ultimate 64 rovno 50 (merané v emulátoroch). Podrobnosti sú v `docs/spin.md`.
   - Treba ju vyskúšať na Ultimate a povedať, či je obťažnosť dobrá.
-  - Potom rozhodnúť: má nahradiť 2D pohľad zhora v spoločnej cartridge, alebo tam byť ako tretia možnosť?
+  - Rozhodnuté: v spoločnej cartridge je ako tretia možnosť, predvolené ostáva 2D zhora.
 - Rozhodnúť, kam to dať na GitHub: do repozitára 3D verzie alebo samostatne.
