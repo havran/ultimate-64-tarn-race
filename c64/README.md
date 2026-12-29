@@ -3,7 +3,7 @@
 The hovercraft race on the half melted moon Tarn, seen from above, for **any C64** (PAL or NTSC, no expansion needed): four tracks, seven rivals, drifts, boosts, items and a cup.
 It scrolls in all directions with 50 pictures a second. The same race in 3D, for the Ultimate 64 at 64 MHz: [ultimate-64-tarn-race](https://github.com/havran/ultimate-64-tarn-race).
 
-**The cartridge** (`tarn-race.crt`, Magic Desk) has both. At the start it looks for 64 MHz and a REU: with them it starts the 3D race, without them the 2D one. The joystick can choose too.
+**The cartridge** (`tarn-race.crt`, Magic Desk) has both. At the start it looks for 64 MHz and a REU: with them the 3D race is chosen beforehand, without them the 2D one. Left / right changes it, fire starts.
 
 ## How to play
 Joystick in port 2. The hovercraft drives by itself, three laps.

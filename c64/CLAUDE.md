@@ -29,7 +29,8 @@ The user is Slovak: answer in Slovak, `PLAN.md` is in Slovak and must be kept up
 - The colours of boxes, pads and ramps ("spots") are put into the colour RAM in `bottom`. A box in the last row has its lower half below the screen: behind the colour RAM are the registers of CIA 1 (`spots_1` = 1).
 - The title: a bitmap at `$a000` in the place of the map, no interrupts, it waits for lines; so everything that it does has to fit between two of them (`test_title.py` shows how many lines are left). Text only 20 letters a frame.
 - The cartridge: Magic Desk, 8 KB banks, only `$de00`, so the REU at `$df00` stays usable. The launcher runs at `$c000`. It wants the turbo 3 times in a row: 3860 cycles in less than 72 ticks
-  (60 at 64 MHz in ue2emu, about 80 at 48 MHz: estimate). In ue2emu the turbo comes 2 s after the reset, therefore the launcher counts down 8 s (`PATIENCE`), at least 3 more when 3D is found (`QUICK`). 3D only with 64 MHz and REU, otherwise 2D; by hand with the joystick.
+  (60 at 64 MHz in ue2emu, 61 on the real Ultimate 64-II, about 80 at 48 MHz: estimate). The turbo comes 2 s after the reset in ue2emu, 4.4 s on the real machine (read over REST, 29 December 2026); after 8 s (`PATIENCE`)
+  it says "not found" and goes on looking. 3D needs both 64 MHz and REU. **Nothing starts by itself** (the wish of the user, who missed the screen when it did): what fits is only chosen beforehand, fire starts it.
   This is the only screen for choosing and waiting (the wish of the user): `boot.asm` of the 3D race stays dark until its title, its own message comes only when the turbo is really missing.
 
 ## Memory

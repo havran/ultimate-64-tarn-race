@@ -1,5 +1,6 @@
 ; The cartridge (Magic Desk, 8 KB banks at $8000, $de00 = the bank, bit 7 = off): bank 0 looks what the machine can do and starts the race in 3D (../tarn-race: Ultimate 64
 ; with 64 MHz and REU) or in 2D (any C64). ../cart.py puts it together and writes build/cart.inc: where the two programs lie, our letters.
+; Nothing starts by itself (the wish of the user): what fits the machine is only chosen beforehand, fire starts it.
 ; It looks like the titles of both (tools/title.py): 13 rows in multicolour, below them text in hires. No interrupts: it waits for the lines
 
     .cpu "6502"
@@ -12,8 +13,7 @@ SCREEN   = $0400
 SPRITES  = $0800        ; and the boxes in front of them
 BITS     = $2000
 COLOURS  = $d800
-PATIENCE = 8            ; so many seconds to choose, and for the turbo: it comes some time after a reset (ue2emu: 2 s)
-QUICK    = 3            ; at least so many are left when 3D is found
+PATIENCE = 8            ; so many seconds for the turbo until it says "not found": it comes some time after a reset (ue2emu: 2 s, the real Ultimate 64-II: 4.4 s)
 SHINE    = 7            ; the frame of what is chosen; it blinks
 PALE     = 12
 LOGO_X   = 88
@@ -22,12 +22,12 @@ BOX_ROW  = 9
 
 cnt      = $02
 chosen   = $03          ; 0 3D, 1 2D
-seconds  = $04          ; $ff: the choice was made by hand, nothing starts by itself
+seconds  = $04          ; for the turbo, 0: over. It goes on looking also then
 frames   = $05
 turbo_in = $06          ; so often in a row 64 MHz: 3 are enough
 reu_in   = $07          ; 1: it is there
 held     = $08          ; the joystick before
-said     = $09
+said     = $09          ; 1: somebody has chosen, or 3D was found: the choice does not change by itself any more
 probe    = $0a
 pages    = $0b
 ticks    = $0c          ; for the tests: the timer
@@ -233,17 +233,8 @@ decide:                 ; once in a frame: joystick, time
     beq _stick
     lda said
     bne _stick
-    inc said
-    lda seconds
-    bmi _stick
-    cmp #QUICK
-    bcs +
-    lda #QUICK
-    sta seconds
-+   lda #0
-    sta chosen
-    lda #%1001
-    jsr _new
+    lda #0
+    jsr _choose
 _stick:
     lda $dc00
     and #$1f
@@ -280,25 +271,23 @@ _cannot:                ; 3D by hand, but the machine is not ready for it. It go
     sta texts_l + 6
     lda #>(text_needs + 80)
     sta texts_h + 6
-    lda #%01111000
-    bne _hand           ; always
+    lda #%01110000
+    ora due
+    sta due
+    rts
 _other:
     lda chosen
     eor #1
-    jmp +
+    jmp _choose
 _left:
     lda #0
-    beq +
+    beq _choose
 _right:
     lda #1
-+   sta chosen
-    lda #%1000
-_hand:
-    ldx #$ff
-    stx seconds
-_new:
-    ora due
-    sta due
+_choose:
+    sta chosen
+    lda #1
+    sta said
     lda #0
     sta beat
     jmp choice
@@ -308,18 +297,18 @@ _time:
     bne +
     jsr choice
 +   inc frames
-    lda seconds
-    bmi _r
     lda frames
     cmp #50
     bcc _r
     lda #0
     sta frames
-    lda due
-    ora #%1000
-    sta due
+    lda seconds
+    beq _r
     dec seconds
-    beq _go
+    bne _r
+    lda due             ; "not found"
+    ora #%10
+    sta due
 _r  rts
 
 start_it:               ; the program of "chosen" from its banks to $0801, the cartridge off, go
@@ -525,25 +514,24 @@ one_text:               ; half a row, if one is new: there is no time for more
     sta wa
     lda texts_h,x
     sta wa+1
-    cpx #1              ; not found: the second one
+    cpx #1
     bne +
     lda turbo_in
     cmp #3
-    bcc _second
-+   cpx #2
-    bne +
-    lda reu_in
+    bcs _put
+    lda seconds         ; not yet: the third one, not at all: the second one
     beq _second
-+   cpx #3
+    lda #80
+    bne _other          ; always
++   cpx #2
     bne _put
-    lda seconds
-    bmi _second
-    sta text_time + 15
-    bpl _put            ; always
+    lda reu_in
+    bne _put
 _second:
-    lda wa
+    lda #40
+_other:
     clc
-    adc #40
+    adc wa
     sta wa
     bcc _put
     inc wa+1
@@ -606,22 +594,22 @@ _rows_l .byte <(BITS + 320 * _rows)
 _rows_h .byte >(BITS + 320 * _rows)
 _cells_l .byte <(SCREEN + 40 * _rows)
 _cells_h .byte >(SCREEN + 40 * _rows)
-texts_l .byte <[text_under, text_turbo, text_reu, text_time, text_keys, text_keys + 40, text_keys + 40]
-texts_h .byte >[text_under, text_turbo, text_reu, text_time, text_keys, text_keys + 40, text_keys + 40]
+texts_l .byte <[text_under, text_turbo, text_reu, text_fire, text_keys, text_keys + 40, text_keys + 40]
+texts_h .byte >[text_under, text_turbo, text_reu, text_fire, text_keys, text_keys + 40, text_keys + 40]
     .enc "race"
 text_under .text "   64 MHZ AND REU          ANY C64      "
 text_turbo .text "   TURBO 64 MHZ      FOUND              "
+           .text "   TURBO 64 MHZ      NOT FOUND          "
            .text "   TURBO 64 MHZ      WAITING...         "
 text_reu   .text "   REU               FOUND              "
            .text "   REU               NOT FOUND          "
-text_time  .text "   STARTS IN - 0 SECONDS                "
-           .text "   FIRE - START                         "
-text_keys  .text "   JOYSTICK 2 - LEFT RIGHT - FIRE       "
+text_fire  .text "   LEFT RIGHT - CHOICE   FIRE - START   "
+text_keys  .text "   JOYSTICK 2                           "
            .text "                                        "
 text_needs .text "   3D NEEDS THE ULTIMATE 64 ELITE II    "
            .text "   TURBO CONTROL - U64 TURBO REGISTERS  "
            .text "   RAM EXPANSION UNIT - ENABLED         "
-    .cerror * - text_under != 40 * 12
+    .cerror * - text_under != 40 * 12 
     .align 256
 letters:
     .binary "../build/font.bin"

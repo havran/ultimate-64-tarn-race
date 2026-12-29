@@ -10,12 +10,14 @@ names = emu.labels("cart")
 with open(os.path.join(emu.ROOT, "build", "race.prg"), "rb") as f:
     flat = f.read()
 #        name      turbo  REU    joystick     what must run
-CASES = (("plain", False, False, "",          "2D"),
-         ("reu",   False, True,  "",          "2D"),
-         ("turbo", True,  False, "",          "2D"),
-         ("both",  True,  True,  "",          "3D"),
+CASES = (("plain", False, False, "fire",       "2D"),
+         ("reu",   False, True,  "fire",       "2D"),
+         ("turbo", True,  False, "fire",       "2D"),
+         ("both",  True,  True,  "fire",       "3D"),
          ("hand",  True,  True,  "right fire", "2D"),
-         ("wish",  False, True,  "left fire",   "none"))
+         ("wish",  False, True,  "left fire",  "none"),
+         ("still", True,  True,  "",           "none"),       # nothing starts by itself
+         ("alone", False, False, "",           "none"))
 MENU = b"\xa9\0\x85" + bytes([names["turbo_in"]])
 wrong = 0
 for name, turbo, reu, sticks, want in CASES:
@@ -35,7 +37,7 @@ for name, turbo, reu, sticks, want in CASES:
         u.cmd("wait 9000")
         shot("game")
         here = u.read(0x080d, 0x300)
-        lie = "2D" if sum(a == b for a, b in zip(here, flat[2 + 0xc:])) > 700 else "none" if u.read(names["launcher"], 4) == MENU and u.read(names["seconds"])[0] == 255 else "3D"
+        lie = "2D" if sum(a == b for a, b in zip(here, flat[2 + 0xc:])) > 700 else "none" if u.read(names["launcher"], 4) == MENU else "3D"
         wrong += lie != want
         print("%-4s %-6s turbo %d REU %d stick %-10s -> %s%s" % ("NTSC" if ntsc else "PAL", name, turbo, reu, sticks or "-", lie, "" if lie == want else "  WRONG, not " + want), flush=True)
 sys.exit(wrong)
