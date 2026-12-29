@@ -4,10 +4,14 @@
 - Preteky zhora na obyčajnom C64 (1 MHz, bez REU): 50 obrázkov za sekundu, plynulý posun do všetkých strán, PAL aj NTSC.
 - Štyri trate z 3D verzie, sedem súperov, drift s odmenou, skok, strkanie, boxy so zbraňami, míny, štít, strely, zrýchľovacie polia a rampy.
 - Titulka ako v 3D verzii: hory s logom, štyri mapky vedľa seba, voľba „1 RACE" alebo „THE CUP", najlepšie kolo na každej trati. Tabuľka výsledkov, pohár s bodmi.
-- Cartridge `build/tarn-race.crt` s oboma hrami: pri štarte hľadá 64 MHz a REU. Nájde oboje = predvolí 3D, inak 2D. Nič sa nespustí samo, vyberá sa vždy joystickom a fire (tvoje želanie); ak 3D nejde, napíše, čo treba zapnúť.
+- Cartridge `build/tarn-race.crt` s oboma hrami: pri štarte hľadá 64 MHz a REU. Nič sa nespustí samo, predvolené je vždy 2D a vyberá sa joystickom a fire (tvoje želania); ak 3D nejde, napíše, čo treba zapnúť.
 - Výber 2D/3D, hľadanie hardvéru aj čakanie sú na jednej prvej obrazovke (tvoje želanie). Po výbere 3D je krátko tma a potom hneď titulka, druhé čakanie už nie je vidno.
 - Opravené (našiel test vo VICE): box v poslednom riadku prepisoval časovač a hra po čase spadla.
 - Opravené (našiel test pohára v ue2emu, NTSC): keď niečo zdržalo prerušenie na začiatku obrazu, hra mohla zamrznúť. Teraz je zlý najviac jeden obrázok.
+- RUN/STOP + RESTORE z titulky aj z pretekov, v 2D aj 3D, vráti na prvú obrazovku s výberom (keď hra beží z cartridge). Farby sa vrátia na pôvodné.
+- 2D je ľahšie (tvoja pripomienka: ťažko sa udržať na ceste): rýchlosť asi o 14 % nižšia, kamera ukazuje viac cesty vpredu, s pákou v strede sa vznášadlo samo mierne stáča po trati, sneh brzdí menej.
+  Robot, ktorý jazdí ako začiatočník, bol na tretej trati predtým 24 % času mimo cesty, teraz 10 %, na štvrtej 31 % a 14 % (ue2emu).
+- Súperi v 2D sú pomalší a prispôsobia sa: po tvojej výhre trochu zrýchlia, po 6. až 8. mieste spomalia.
 
 ## Skúšané
 - 2D verzia ako PRG spustená na skutočnom Ultimate 29. 12. 2026 (ešte so starou titulkou), čakáme na dojmy.
@@ -16,4 +20,5 @@
 ## Ďalej
 - Vyskúšať cartridge na Ultimate: raz s turbom a REU, raz bez nich.
 - Doladiť obťažnosť súperov v 2D podľa hrania.
+- Tretí režim „3D s REU bez turba" (tvoj nápad, pre C64 s Ultimate II+): vopred vykreslené pohľady na trať z REU a súperi ako sprity. Štúdia je v `docs/rails3d.md`. Prvý krok by bola ukážka na PC, ako by to vyzeralo.
 - Rozhodnúť, kam to dať na GitHub: do repozitára 3D verzie alebo samostatne.

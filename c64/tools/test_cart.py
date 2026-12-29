@@ -13,8 +13,8 @@ with open(os.path.join(emu.ROOT, "build", "race.prg"), "rb") as f:
 CASES = (("plain", False, False, "fire",       "2D"),
          ("reu",   False, True,  "fire",       "2D"),
          ("turbo", True,  False, "fire",       "2D"),
-         ("both",  True,  True,  "fire",       "3D"),
-         ("hand",  True,  True,  "right fire", "2D"),
+         ("both",  True,  True,  "fire",       "2D"),         # always 2D first
+         ("hand",  True,  True,  "left fire",  "3D"),
          ("wish",  False, True,  "left fire",  "none"),
          ("still", True,  True,  "",           "none"),       # nothing starts by itself
          ("alone", False, False, "",           "none"))

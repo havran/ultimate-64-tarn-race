@@ -1,9 +1,10 @@
-; Driving, laps, states. One step is 1/50 second, on PAL and NTSC. The numbers are those of tarn-race.
+; Driving, laps, states. One step is 1/50 second, on PAL and NTSC. The numbers are those of tarn-race, but slower: one sees less of the road from above.
 
-TOP_ROAD = 168          ; speeds: 1/64 texel in a step
-TOP_SNOW = 84
-TOP_WATER = 122
-TOP_BOOST = 238
+TOP_ROAD = 144          ; speeds: 1/64 texel in a step. tarn-race: 168, 84, 122, 238
+TOP_SNOW = 100
+TOP_WATER = 104
+TOP_BOOST = 204
+HELP = 192              ; so much the hovercraft turns by itself towards the way at most, when the stick is in the middle
 DRIFT_FROM = 70         ; slower than this one cannot drift
 STEER = 300             ; 65536 = a full turn
 DRIFT_TURN = 290
@@ -476,7 +477,7 @@ steering:               ; turn moves towards what the stick wants
     and #3
     tay
     lda drift
-    beq _set
+    beq _free
     bmi +
     iny
     iny
@@ -492,10 +493,25 @@ _set:
     sta wb
     lda _high,y
     sta wb+1
-    lda #2
+-   lda #2
     ldx #turn
     ldy #wb
     jmp toward
+_free:
+    tya                 ; the stick is in the middle, on the ground: a little towards the way
+    bne _set
+    lda lift+1
+    bne _set
+    lda pull
+    sta wb
+    asl
+    lda #0
+    adc #$ff
+    eor #$ff            ; its sign
+    sta wb+1
+    asl wb
+    rol wb+1
+    jmp -
 _wants = [0, -STEER, STEER, 0, DRIFT_TURN, DRIFT_TURN - DRIFT_STEER, DRIFT_TURN + DRIFT_STEER, DRIFT_TURN, -DRIFT_TURN, -DRIFT_TURN - DRIFT_STEER, DRIFT_STEER - DRIFT_TURN, -DRIFT_TURN]
 _low .byte <_wants
 _high .byte >_wants
@@ -737,6 +753,23 @@ guide:                  ; wrong direction, water, stuck
     jsr towards
     sec
     sbc yaw+1
+    tax
+    clc                 ; the help: 8 for each 256th of a turn, at most HELP. The half of it
+    adc #HELP / 8
+    cmp #HELP / 4 + 1
+    bcs _much
+    txa
+    asl
+    asl
+    jmp _helped
+_much:
+    lda #HELP / 2
+    cpx #$80
+    bcc _helped
+    lda #256 - HELP / 2
+_helped:
+    sta pull
+    txa
     clc
     adc #$40
     bpl _right          ; less than a quarter of a turn

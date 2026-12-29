@@ -1,5 +1,7 @@
 ; After a race: who came when, and the points of the cup
 
+LEVEL_BY = 4
+LEVEL_MOST = 16
 GETS = [10, 8, 6, 5, 4, 3, 2, 1]
 sort_h  = make_x        ; what counts most,
 sort_m  = make_y        ; then this,
@@ -42,6 +44,36 @@ results:
     dex
     bpl -
     jsr rank
+    ldx #255            ; all rivals get a little faster when we have won, slower after 6th to 8th place; after 2nd to 5th they lose what they had more
+-   inx
+    lda order,x
+    bne -
+    lda level
+    cpx #0
+    beq _won
+    cpx #5
+    bcs _slower
+    cmp #0
+    beq _same
+    bmi _same
+_slower:
+    sec
+    sbc #LEVEL_BY
+    cmp #256 - LEVEL_MOST
+    bcs _same           ; -LEVEL_MOST to -1
+    cmp #LEVEL_MOST + 1
+    bcs _stay
+    bcc _same           ; always
+_won:
+    clc
+    adc #LEVEL_BY
+    cmp #256 - LEVEL_MOST
+    bcs _same
+    cmp #LEVEL_MOST + 1
+    bcs _stay
+_same:
+    sta level
+_stay:
     lda cup
     beq _single
     ldx #CRAFTS - 1

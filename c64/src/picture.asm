@@ -1,7 +1,7 @@
 ; The camera, the sprites and the ground
 
-LOOK_X = 52             ; so many points the camera looks ahead, at most
-LOOK_Y = 34
+LOOK_X = 80             ; so many points the camera looks ahead, at most
+LOOK_Y = 56
 
 camera:                 ; off moves towards the direction in which we drive; the texel in the corner -> cam_x, cam_y
     ldy course+1

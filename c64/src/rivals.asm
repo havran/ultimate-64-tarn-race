@@ -2,7 +2,7 @@
 
 NEAR_US = 20            ; a point of the way is passed so near, 4 texels
 NEAR_RIVAL = 13         ; they would cut the corners
-PILOT_SPEED = 150       ; our speed behind the finish
+PILOT_SPEED = 128       ; our speed behind the finish
 TOUCH = 4               ; 4 texels
 PUSH_BY = 48
 RIVAL_TURN = 7          ; in 4 steps, 256 = a full turn
@@ -290,6 +290,8 @@ _ahead:
     asl
     clc
     adc speeds,x
+    clc
+    adc level
     sec
     sbc wb
     sta wb
@@ -386,7 +388,7 @@ _north:
     rts
 limit_1  .byte 3, 3, 3, 2                    ; of our laps
 limit_2 .byte 256 - 5, 256 - 5, 256 - 5, 256 - 3
-speeds  .byte PILOT_SPEED, 170, 171, 172, 172, 173, 174, 174
+speeds  .byte PILOT_SPEED, 134, 135, 136, 136, 137, 138, 138
 slots   .byte 0, 0, 0, 256 - 1, 256 - 1, 256 - 2, 256 - 2, 256 - 3
 aside_y .byte 0, 4, 6, 4, 0, 256 - 4, 256 - 6, 256 - 4, 0, 4       ; the lanes: a circle around the point of the way, 4 texels
 aside_x = aside_y + 2

@@ -3,7 +3,7 @@
 The hovercraft race on the half melted moon Tarn, seen from above, for **any C64** (PAL or NTSC, no expansion needed): four tracks, seven rivals, drifts, boosts, items and a cup.
 It scrolls in all directions with 50 pictures a second. The same race in 3D, for the Ultimate 64 at 64 MHz: [ultimate-64-tarn-race](https://github.com/havran/ultimate-64-tarn-race).
 
-**The cartridge** (`tarn-race.crt`, Magic Desk) has both. At the start it looks for 64 MHz and a REU: with them the 3D race is chosen beforehand, without them the 2D one. Left / right changes it, fire starts.
+**The cartridge** (`tarn-race.crt`, Magic Desk) has both. At the start it looks for 64 MHz and a REU: the 3D race needs both, the 2D race runs everywhere. Left / right chooses, fire starts; RUN/STOP + RESTORE comes back to this choice.
 
 ## How to play
 Joystick in port 2. The hovercraft drives by itself, three laps.
@@ -16,7 +16,7 @@ Joystick in port 2. The hovercraft drives by itself, three laps.
 | up | use the item from the box |
 | down | brake |
 
-In the title: left / right a track, up / down one race or the cup, fire starts. **RUN/STOP + RESTORE** goes back to the title. The best laps are lost when the machine is switched off.
+In the title: left / right a track, up / down one race or the cup, fire starts. **RUN/STOP + RESTORE** goes back to the title, or with the cartridge to the choice of 2D and 3D. With the stick in the middle the hovercraft follows the road a little by itself. The best laps are lost when the machine is switched off.
 
 ## Building
 Python 3, 64tass, Rust (only for the packer):

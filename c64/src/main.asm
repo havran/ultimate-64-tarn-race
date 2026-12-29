@@ -57,6 +57,7 @@ ntsc    .byte ?
 seen    .byte ?         ; the timer against the raster: show.asm
 track   .byte ?         ; 0 to 3
 cup     .byte ?         ; 0: a single race, else the number of the race
+level   .byte ?         ; so much faster are the rivals than at the start (slower: negative), table.asm
 points  .fill CRAFTS
 ; ---- the picture. What the interrupt takes over when "ready" is set
 ready   .byte ?
@@ -119,6 +120,7 @@ hop_in  .byte ?
 wrong   .byte ?
 wet     .byte ?
 late    .byte ?
+pull    .byte ?         ; half of how much it turns towards the way by itself, signed: race.asm
 lap     .byte ?
 lapmsg  .byte ?
 place   .byte ?
@@ -263,8 +265,21 @@ stop_key:               ; RESTORE: with RUN/STOP back to the title
     sei
     lda #$7f
     sta $dc00
-    lda #0
+    lda #$37            ; from the cartridge: to its first screen, cart.asm
+    sta $01
+    lda #0              ; Magic Desk: bank 0, on
     sta $d01a
+    sta $de00
+    lda $8009           ; "TA", behind the CBM80 of the cartridge
+    cmp #$54
+    bne _title
+    lda $800a
+    cmp #$41
+    bne _title
+    jmp ($8000)
+_title:
+    lda #$35
+    sta $01
     jmp restart
 +   pla
     sta $01

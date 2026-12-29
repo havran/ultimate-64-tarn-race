@@ -1,6 +1,6 @@
 ; The cartridge (Magic Desk, 8 KB banks at $8000, $de00 = the bank, bit 7 = off): bank 0 looks what the machine can do and starts the race in 3D (../tarn-race: Ultimate 64
 ; with 64 MHz and REU) or in 2D (any C64). ../cart.py puts it together and writes build/cart.inc: where the two programs lie, our letters.
-; Nothing starts by itself (the wish of the user): what fits the machine is only chosen beforehand, fire starts it.
+; Nothing starts by itself, and 2D is chosen first on each machine (the wishes of the user).
 ; It looks like the titles of both (tools/title.py): 13 rows in multicolour, below them text in hires. No interrupts: it waits for the lines
 
     .cpu "6502"
@@ -27,7 +27,6 @@ frames   = $05
 turbo_in = $06          ; so often in a row 64 MHz: 3 are enough
 reu_in   = $07          ; 1: it is there
 held     = $08          ; the joystick before
-said     = $09          ; 1: somebody has chosen, or 3D was found: the choice does not change by itself any more
 probe    = $0a
 pages    = $0b
 ticks    = $0c          ; for the tests: the timer
@@ -57,24 +56,50 @@ copy .macro             ; from, to, bytes: whole pages
     * = $8000
     .word cold, $febc   ; RESTORE does nothing
     .byte $c3, $c2, $cd, $38, $30
+    .byte $54, $41      ; "TA": RUN/STOP with RESTORE in both races looks for it and comes back to "cold" (stop_key in main.asm, leave.asm in ../tarn-race)
 cold:
     sei
     cld
+    lda #<$fec1         ; RESTORE: an rti in the KERNAL
+    sta $0318
+    lda #>$fec1
+    sta $0319
+    lda #$0b
+    sta $d011
     ldx #$ff
     txs
     inx
-    stx $d016
+    stx TURBO           ; 1 MHz
+    stx $d015
+    stx $d01a
+    stx $d020
+    stx $d418
     jsr $fda3           ; the I/O
-    jsr $fd50           ; the memory
-    jsr $fd15           ; the vectors
-    jsr $ff5b           ; the screen
-    lda #$0b
-    sta $d011
     lda #$7f
     sta $dc0d
     lda $dc0d
-    lda #0
-    sta $d020
+    lda $df1d           ; the Command Interface of an Ultimate: its own colours again, the 3D race has changed them
+    cmp #$c9
+    bne _colours
+    lda #4              ; control target: the palette as it is set in the menu
+    sta $df1d
+    lda #$54
+    sta $df1d
+    lda #1
+    sta $df1c
+    ldx #0
+    ldy #0
+-   lda $df1c           ; at most 0.6 s
+    and #$30
+    cmp #$20
+    beq +
+    inx
+    bne -
+    iny
+    bne -
++   lda #2
+    sta $df1c
+_colours:
     #copy ram_from, launcher, ram_end - ram_from        ; the program runs in RAM: no bank in the way
     #copy picture, BITS, 4160
     ldx #0
@@ -131,7 +156,6 @@ launcher:
     sta turbo_in
     sta reu_in
     sta frames
-    sta said
     sta beat
     sta half
     lda #$1f
@@ -226,16 +250,6 @@ wait_line:              ; a = line
 
 decide:                 ; once in a frame: joystick, time
     inc beat
-    lda turbo_in        ; found: 3D, if nobody has chosen
-    cmp #3
-    bcc _stick
-    lda reu_in
-    beq _stick
-    lda said
-    bne _stick
-    lda #0
-    jsr _choose
-_stick:
     lda $dc00
     and #$1f
     cmp held
@@ -286,8 +300,6 @@ _right:
     lda #1
 _choose:
     sta chosen
-    lda #1
-    sta said
     lda #0
     sta beat
     jmp choice
