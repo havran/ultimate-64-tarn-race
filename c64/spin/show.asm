@@ -129,10 +129,13 @@ black:
     lda #$35
     sta $01
     lda #$57            ; from here on the rows of characters begin at 183 and 191, wherever those of the map did: or the panel would jump by a row
+    ldx $d012
+    cpx #BLACK_AT       ; already? Something stopped the CPU (the menu of an Ultimate, a reading over REST)
+    bcs +
     ldx #BLACK_AT
 -   cpx $d012
     bne -
-    sta $d011
++   sta $d011
     lda #PANEL_18
     sta $d018
     #irq_to PANEL_AT, panel_line
