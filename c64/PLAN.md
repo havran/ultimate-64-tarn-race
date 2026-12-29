@@ -11,7 +11,7 @@
 
 ## Skúšané
 - 2D verzia ako PRG spustená na skutočnom Ultimate 29. 12. 2026 (ešte so starou titulkou), čakáme na dojmy.
-- Cartridge v ue2emu: všetkých 6 kombinácií turba, REU a ručnej voľby, PAL aj NTSC. Vo VICE spustí 2D. Na skutočný Ultimate som 29. 12. 2026 nahral staršiu cartridge (bez opravy zamrznutia a ešte s druhou čakacou obrazovkou).
+- Cartridge v ue2emu: všetkých 6 kombinácií turba, REU a ručnej voľby, PAL aj NTSC. Vo VICE spustí 2D. Na skutočnom Ultimate je od 29. 12. 2026 nahraná aj s jednou prvou obrazovkou a opravou zamrznutia, čakáme na dojmy.
 
 ## Ďalej
 - Vyskúšať cartridge na Ultimate: raz s turbom a REU, raz bez nich.
