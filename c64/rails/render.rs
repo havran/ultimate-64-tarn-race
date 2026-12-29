@@ -324,6 +324,17 @@ fn plain(folder: &str, path: &[[f64; 2]], ground: &World, labs: &[[f64; 3]; 16])
         all.insert((0..32).map(|j| out[start + (i / m.across * 8 + j / 4) * m.across * 4 + i % m.across * 4 + j % 4]).collect()); } start += m.needs.len() * 32 } all };
     println!("plain: {} different characters in all angles", every.len());
     assert!(every.len() <= 256);
+    // for the C64 (turn/gen.py): the characters, first those of one colour, then the cells of all angles, one byte each
+    let mut set: Vec<Vec<u8>> = every.into_iter().collect();
+    set.sort_by_key(|c| (c.iter().any(|&v| v != c[0]), SHARED.iter().position(|&s| s as u8 == c[0]), c.clone()));
+    let number: std::collections::HashMap<&Vec<u8>, u8> = set.iter().enumerate().map(|(i, c)| (c, i as u8)).collect();
+    let mut data: Vec<u8> = (0..2048).map(|i| set.get(i / 8).map_or(0, |c| (0..4).fold(0, |v, j| v << 2 | SHARED.iter().position(|&s| s as u8 == c[i % 8 * 4 + j]).unwrap() as u8))).collect();
+    let mut start = 0;
+    for m in &maps {
+        data.extend((0..m.needs.len()).map(|i| number[&(0..32).map(|j| out[start + (i / m.across * 8 + j / 4) * m.across * 4 + i % m.across * 4 + j % 4]).collect::<Vec<u8>>()]));
+        start += m.needs.len() * 32;
+    }
+    fs::write(format!("{folder}/plain.bin"), data).unwrap();
     fs::write(format!("{folder}/plain.raw"), out).unwrap();
     fs::write(format!("{folder}/plain.txt"), maps.iter().map(|m| m.text.clone()).collect::<String>()).unwrap();
 }

@@ -1,0 +1,357 @@
+; The cartridge of the map that turns (Magic Desk, 512 KB: the Ultimate has 6 bits for the bank): bank 0 this, 1 to 4 the program ($0800 to $87ff), then a stream of packed blocks for the REU:
+; where it goes (3 bytes), how long it is (2 bytes), the packed bytes (tools/pack.rs). The place $ff.... ends it.
+    .include "../build/turn/cart.inc"       ; REU_BLOCKS (0: it needs none), REU_FIRST
+REU  = $df00
+TURBO = $d031           ; of an Ultimate 64, if its "Turbo Control" is "U64 Turbo Registers": only for loading
+LINE = $0400 + 11 * 40
+ptr  = $fb
+HERE = $2000            ; a block is unpacked here
+
+from    = $20           ; into the bank at $8000
+bank    = $22
+to      = $23
+source  = $25
+length  = $27
+offset  = $29
+bits    = $2b
+place   = $2c           ; in the REU
+size    = $2f
+done    = $31
+
+get_bit .macro          ; -> carry. y stays 0
+    asl bits
+    bne +
+    lda (from),y
+    inc from
+    bne _in
+    jsr next_page
+_in sec                 ; the marker
+    rol
+    sta bits
++
+    .endm
+
+* = $8000
+    .word cold, $febc
+    .byte $c3, $c2, $cd, $38, $30
+cold:
+    sei
+    cld
+    ldx #$ff
+    txs
+    stx $8000           ; (the 6510 needs nothing here: a place to stop at for the tests)
+    inx
+    stx $d01a
+    stx $d015
+    stx $d020
+    stx $d021
+    lda #<$fec1
+    sta $0318
+    lda #>$fec1
+    sta $0319
+    jsr $fda3
+    lda #$17
+    sta $d018
+    lda #3
+    sta $dd00
+    lda #$1b
+    sta $d011
+    lda #8
+    sta $d016
+    ldx #0
+-   lda #32
+    sta $0400,x
+    sta $0500,x
+    sta $0600,x
+    sta $06e8,x
+    lda #15
+    sta $d800,x
+    sta $d900,x
+    sta $da00,x
+    sta $dae8,x
+    lda copier,x
+    sta $c000,x
+    lda copier + $100,x
+    sta $c100,x
+    lda copier + $200,x
+    sta $c200,x
+    inx
+    bne -
+    jmp run
+
+copier:
+    .logical $c000
+run:
+    ldx #0
+-   lda wait_text,x
+    sta LINE + 10,x
+    inx
+    cpx #wait_end - wait_text
+    bne -
+    .if REU_BLOCKS
+    lda #0
+    sta REU + 9
+    sta REU + 10
+    ldx #1              ; 1 MB? What is written at the end of it must not be seen 512 KB before
+-   txa
+    sta ptr
+    ldy _where,x
+    jsr _byte
+    lda #$90
+    sta REU + 1
+    dex
+    bpl -
+    ldx #1
+-   lda #$ff
+    sta ptr
+    ldy _where,x
+    jsr _byte
+    lda #$91
+    sta REU + 1
+    cpx ptr
+    beq +
+    jmp _no_reu
++   dex
+    bpl -
+    lda #0
+    sta from
+    sta done
+    lda #$80
+    sta from+1
+    ldx #REU_FIRST
+    stx bank
+    stx $de00
+_block:
+    lda #$8f            ; again and again: it is there only some seconds after a reset
+    sta TURBO
+    ldx #0
+-   jsr next
+    sta place,x
+    inx
+    cpx #5
+    bne -
+    lda place+2
+    cmp #$ff
+    beq _all
+    lda #<HERE
+    sta to
+    lda #>HERE
+    sta to+1
+    jsr unpack
+    ldx #2
+-   lda place,x
+    sta REU + 4,x
+    dex
+    bpl -
+    lda #<HERE
+    sta REU + 2
+    lda #>HERE
+    sta REU + 3
+    lda size
+    sta REU + 7
+    lda size+1
+    sta REU + 8
+    lda #$90
+    sta REU + 1
+    lda done            ; a bar
+    lsr
+    tay
+    lda #160
+    sta LINE + 80 + 2,y
+    inc done
+    jmp _block
+_all:
+    .endif
+    lda #$0b
+    sta $d011
+    ldx #1
+-   stx $de00
+    txa
+    asl
+    asl
+    asl
+    asl
+    asl
+    sec
+    sbc #$18
+    tay
+    lda #$80
+    jsr copy
+    inx
+    cpx #5
+    bne -
+    sei
+    lda #$80            ; the cartridge off
+    sta $de00
+    lda #$35
+    sta $01
+    ldx #0
+    stx TURBO           ; the race itself is for 1 MHz
+    jmp $0800
+
+_byte:                  ; "ptr", and the last byte of the bank y
+    lda #ptr
+    sta REU + 2
+    lda #0
+    sta REU + 3
+    sta REU + 8
+    lda #$ff
+    sta REU + 4
+    sta REU + 5
+    sty REU + 6
+    lda #1
+    sta REU + 7
+    rts
+_where .byte $07, $0f
+_no_reu:
+    ldx #0
+-   lda none_text,x
+    sta LINE + 5,x
+    inx
+    cpx #none_end - none_text
+    bne -
+-   jmp -
+
+copy:                   ; 8 KB from page a to page y
+    sta ptr+1
+    sty ptr+3
+    stx _x+1
+    ldy #0
+    sty ptr
+    sty ptr+2
+    ldx #$20
+-   lda (ptr),y
+    sta (ptr+2),y
+    iny
+    bne -
+    inc ptr+1
+    inc ptr+3
+    dex
+    bne -
+_x  ldx #0
+    rts
+
+next:                   ; the next byte of the stream -> a. x stays
+    ldy #0
+    lda (from),y
+    inc from
+    bne +
+next_page:              ; a stays
+    inc from+1
+    pha
+    lda from+1
+    cmp #$a0
+    bne _in
+    lda #$80
+    sta from+1
+    inc bank
+    lda bank
+    sta $de00
+_in pla
++   rts
+
+unpack:                 ; the format is in tools/pack.rs
+    lda #$80
+    sta bits
+    ldy #0
+    sty offset+1
+    iny
+    sty offset
+    dey
+_literals:
+    jsr _gamma
+    ldx length
+    beq +
+    inc length+1
++
+-   lda (from),y
+    inc from
+    bne +
+    jsr next_page
++   sta (to),y
+    inc to
+    bne +
+    inc to+1
++   dex
+    bne -
+    dec length+1
+    bne -
+    #get_bit
+    bcs _new
+    jsr _gamma          ; the same offset
+_copy:
+    sec
+    lda to
+    sbc offset
+    sta source
+    lda to+1
+    sbc offset+1
+    sta source+1
+    ldx length
+    beq +
+    inc length+1
++
+-   lda (source),y
+    sta (to),y
+    iny
+    beq _page
+_on dex
+    bne -
+    dec length+1
+    bne -
+    tya
+    clc
+    adc to
+    sta to
+    bcc +
+    inc to+1
++   ldy #0
+    #get_bit
+    bcc _literals
+_new:
+    jsr _gamma
+    lda length+1
+    bne _end
+    lda (from),y        ; offset = high * 256 + low + 1, and high is 1 less than what came
+    inc from
+    bne +
+    jsr next_page
++   ldx length
+    dex
+    clc
+    adc #1
+    sta offset
+    bcc +
+    inx
++   stx offset+1
+    jsr _gamma
+    inc length
+    bne _copy
+    inc length+1
+    bne _copy           ; always
+_page:
+    inc source+1
+    inc to+1
+    bne _on
+_end:
+    rts
+_gamma:
+    lda #1
+    sta length
+    sty length+1
+-   #get_bit
+    bcs +
+    #get_bit
+    rol length
+    rol length+1
+    jmp -
++   rts
+    .enc "screen"
+wait_text .text "loading lagoon loop"
+wait_end
+none_text .text "this needs a reu of 1 mb or more"
+none_end
+    .cerror * > $c300
+    .here
+    .cerror * > $a000
+    .fill $a000 - *, $ff

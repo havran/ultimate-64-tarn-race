@@ -1,0 +1,66 @@
+"""python3 turn/build.py [--ram]: build/turn.crt, a Magic Desk cartridge with the map that turns and what it needs in the REU; --ram: build/turn_ram.crt, without a REU"""
+import json
+import os
+import struct
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "build", "turn")
+ram = "--ram" in sys.argv
+name = "turn_ram" if ram else "turn"
+crt = os.path.join(ROOT, "build", name + ".crt")
+if os.path.exists(crt):
+    os.remove(crt)
+subprocess.run([sys.executable, os.path.join(ROOT, "turn", "gen.py")], check=True)
+if ram:
+    subprocess.run([sys.executable, os.path.join(ROOT, "turn", "gen_ram.py")], check=True)
+BANK = 0x2000
+
+
+def asm(source, out, *more):
+    subprocess.run(["64tass", "-a", "-q", "--nostart", "-B", os.path.join(ROOT, "turn", source), "-o", os.path.join(OUT, out), "-l", os.path.join(ROOT, "build", name + ".lbl" if source == "main.asm" else name + "_cart.lbl"), *more], check=True)
+
+
+def read(name):
+    with open(os.path.join(OUT, name), "rb") as f:
+        return f.read()
+
+
+asm("main.asm", "program.bin", "-D", "RAM=%d" % ram)
+program = read("program.bin")
+if len(program) > 4 * BANK:
+    sys.exit("the program: %d bytes" % len(program))
+banks = lambda data: [data[i:i + BANK].ljust(BANK, b"\0") for i in range(0, len(data), BANK)]
+stream, blocks = b"", 0
+if not ram:                                     # each block of the REU packed by itself
+    packer = os.path.join(OUT, "pack")
+    subprocess.run(["rustc", "-O", "-A", "warnings", "-o", packer, os.path.join(ROOT, "tools", "pack.rs")], check=True)
+    with open(os.path.join(OUT, "blocks.json")) as f:
+        places = json.load(f)
+    reu = read("reu.bin")
+
+    def pack(place):
+        at, size = place
+        path = os.path.join(OUT, "block_%06x" % at)
+        with open(path, "wb") as f:
+            f.write(reu[at:at + size])
+        subprocess.run([packer, "data", path, path + ".p"], check=True, stdout=subprocess.DEVNULL)
+        with open(path + ".p", "rb") as f:
+            return at.to_bytes(3, "little") + size.to_bytes(2, "little") + f.read()
+    with ThreadPoolExecutor(8) as e:
+        stream = b"".join(e.map(pack, places)) + b"\xff" * 5
+    blocks = len(places)
+with open(os.path.join(OUT, "cart.inc"), "w") as f:
+    f.write("REU_BLOCKS = %d\nREU_FIRST = 5\n" % blocks)
+asm("cart.asm", "cart.bin")
+rom = banks(read("cart.bin")) + (banks(program) + [bytes(BANK)] * 4)[:4] + banks(stream)
+size = next(s for s in (8, 16, 32, 64) if s >= len(rom))
+used = len(rom)
+rom += [b"\xff" * BANK] * (size - used)
+with open(crt, "wb") as f:
+    f.write(b"C64 CARTRIDGE   " + struct.pack(">IHHBB6x", 64, 0x100, 19, 0, 1) + b"TARN RACE TURN".ljust(32, b"\0"))
+    for i, data in enumerate(rom):
+        f.write(b"CHIP" + struct.pack(">IHHHH", 16 + BANK, 0, i, 0x8000, BANK) + data)
+print("build/%s.crt: %d of %d banks, program %d bytes, packed %d" % (name, used, size, len(program), len(stream)))
