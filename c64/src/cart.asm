@@ -1,5 +1,6 @@
 ; The cartridge (Magic Desk, 8 KB banks at $8000, $de00 = the bank, bit 7 = off): bank 0 looks what the machine can do and starts the race in 3D (../tarn-race: Ultimate 64
-; with 64 MHz and REU) or in 2D (any C64). ../cart.py puts it together and writes build/cart.inc: where the two programs lie
+; with 64 MHz and REU) or in 2D (any C64). ../cart.py puts it together and writes build/cart.inc: where the two programs lie, our letters.
+; It looks like the titles of both (tools/title.py): 13 rows in multicolour, below them text in hires. No interrupts: it waits for the lines
 
     .cpu "6502"
     .include "../build/cart.inc"
@@ -8,41 +9,49 @@ TURBO    = $d031
 FAST     = $8f
 REU      = $df00
 SCREEN   = $0400
+SPRITES  = $0800        ; and the boxes in front of them
+BITS     = $2000
 COLOURS  = $d800
 PATIENCE = 6            ; so many seconds for the turbo: it comes some time after a reset (ue2emu: 2 s)
 QUICK    = 3            ; so many when 3D is possible
-AT_3D    = SCREEN + 40 * 13
-AT_2D    = SCREEN + 40 * 15
-AT_TURBO = SCREEN + 40 * 9 + 20
-AT_REU   = SCREEN + 40 * 10 + 20
+SHINE    = 7            ; the frame of what is chosen; it blinks
+PALE     = 12
+LOGO_X   = 88
+LOGO_Y   = 54
+BOX_ROW  = 9
 
-ptr      = $fb
-col      = $fd
 cnt      = $02
 chosen   = $03          ; 0 3D, 1 2D
 seconds  = $04          ; $ff: the choice was made by hand, nothing starts by itself
 frames   = $05
-turbo_in = $06          ; 1: 64 MHz
+turbo_in = $06          ; so often in a row 64 MHz: 3 are enough
 reu_in   = $07          ; 1: it is there
 held     = $08          ; the joystick before
 said     = $09
 probe    = $0a
 pages    = $0b
-ticks    = $0c          ; for the tests: the timer, high byte
+ticks    = $0c          ; for the tests: the timer
+beat     = $0d
+due      = $0e          ; rows of text that are new, a bit for each
+tone     = $0f
+left     = $10
+half     = $11          ; of a row of text: the second one comes next
+ptr      = $fb
+col      = $fd
+wa       = $f7
+wb       = $f9
 
-    .enc "cart"
-    .cdef " ?", 32
-    .cdef "AZ", 1
-    .cdef "@@", $a0     ; a block of the logo
-
-at  .macro row, column, colour
-    .byte \colour
-    .word SCREEN + 40 * \row + \column
-    .endm
-print .macro what
-    lda #<\what
-    ldy #>\what
-    jsr print_it
+copy .macro             ; from, to, bytes: whole pages
+    lda #<\1
+    sta ptr
+    lda #>\1
+    sta ptr+1
+    lda #<\2
+    sta col
+    lda #>\2
+    sta col+1
+    ldx #>(\3 + 255)
+    jsr copy_pages
     .endm
 
     * = $8000
@@ -59,15 +68,53 @@ cold:
     jsr $fd50           ; the memory
     jsr $fd15           ; the vectors
     jsr $ff5b           ; the screen
-    lda #<ram_from      ; all the rest runs in RAM: no bank in the way, no slow ROM
-    sta ptr
-    lda #>ram_from
-    sta ptr+1
-    lda #>launcher
-    sta col+1
-    ldx #>(ram_end - ram_from + 255)
-    ldy #<launcher
-    sty col
+    lda #$0b
+    sta $d011
+    lda #$7f
+    sta $dc0d
+    lda $dc0d
+    lda #0
+    sta $d020
+    #copy ram_from, launcher, ram_end - ram_from        ; the program runs in RAM: no bank in the way
+    #copy picture, BITS, 4160
+    ldx #0
+-   lda #0              ; the rest of the picture
+    .for i = 16, i < 31, i += 1
+    sta BITS + $100 * i + 64,x
+    .endfor
+    sta BITS + $1e40,x
+    lda #$10
+    sta SCREEN + 13 * 40,x
+    sta SCREEN + 1000 - 256,x
+    lda picture + 4160,x
+    sta SCREEN,x
+    lda picture + 4160 + 256,x
+    sta SCREEN + 256,x
+    lda picture + 4680,x
+    sta COLOURS,x
+    lda picture + 4680 + 256,x
+    sta COLOURS + 256,x
+    lda picture + 5200,x
+    sta SPRITES - 320 + 1024,x
+    lda picture + 5200 + 320,x
+    sta SPRITES + 1024,x
+    inx
+    bne -
+    ldx #63
+-   lda picture + 5200 + 256,x
+    sta SPRITES + 1024 - 64,x
+    dex
+    bpl -
+    ldx #7
+-   lda picture + 4160 + 512,x
+    sta SCREEN + 512,x
+    lda picture + 4680 + 512,x
+    sta COLOURS + 512,x
+    dex
+    bpl -
+    jmp launcher
+copy_pages:
+    ldy #0
 -   lda (ptr),y
     sta (col),y
     iny
@@ -76,108 +123,211 @@ cold:
     inc col+1
     dex
     bne -
-    jmp launcher
+    rts
 ram_from:
     .logical $c000
-    .cerror * & $ff
 launcher:
-    ldx #0
-    stx $d020
-    stx $d021
-    stx turbo_in
-    stx reu_in
-    stx frames
-    stx said
+    lda #0
+    sta turbo_in
+    sta reu_in
+    sta frames
+    sta said
+    sta beat
+    sta half
     lda #$1f
     sta held
     lda #PATIENCE
     sta seconds
     lda #1
     sta chosen
-    #print words
-    cli
-
-loop:                   ; once in a picture
--   bit $d011
+    lda #%01111111
+    sta due
+    ldx #7
+-   txa
+    asl
+    tay
+    lda _logo_x,x
+    sta $d000,y
+    lda _logo_y,x
+    sta $d001,y
+    txa
+    and #3
+    ora #(SPRITES + 1024) / 64
+    sta SCREEN + $3f8,x
+    lda #0              ; the shadow
+    sta $d027,x
+    dex
     bpl -
--   bit $d011
-    bmi -
-    lda reu_in          ; what is found stays found
-    bne +
-    jsr reu_test
-+   lda turbo_in
-    bne +
-    lda frames
-    and #$0f
-    bne +
-    jsr speed_test
-+   jsr show
-    lda turbo_in           ; found: 3D, if nobody has chosen
-    and reu_in
-    beq _keys
+    ldx #0
+    stx $d010
+    stx $d01b
+    stx $d01c
+    lda #$18
+    sta $d018
+    jsr choice
+    lda #251
+    jsr wait_line
+    ldx #$ff
+    stx $d015
+    stx $d017
+    stx $d01d
+    lda #$3b
+    sta $d011
+_frame:                 ; we are behind the picture
+    lda #$18
+    sta $d016
+    lda #1
+    sta $d021
+    lda #7
+    sta $d027
+    sta $d028
+    sta $d029
+    sta $d02a
+    jsr decide
+    lda #74             ; the lower half of the logo
+    jsr wait_line
+    ldx #7
+-   dex
+    bne -
+    lda #8
+    sta $d027
+    sta $d028
+    sta $d029
+    sta $d02a
+    lda #110
+    jsr wait_line
+    lda #0
+    sta $d021
+    lda #153            ; the texts
+    jsr wait_line
+    lda #$08
+    sta $d016
+    lda beat            ; in turn: a row of text, the tests
+    lsr
+    bcs +
+    jsr one_text
+    jmp _next
++   lsr
+    bcs _next
+    jsr tests
+_next:
+    lda #251
+    jsr wait_line
+    jmp _frame
+_logo_x .byte range(LOGO_X, LOGO_X + 192, 48), range(LOGO_X + 3, LOGO_X + 195, 48)
+_logo_y .fill 4, LOGO_Y
+    .fill 4, LOGO_Y + 3
+    .cerror ((SPRITES + 1024) / 64) & 3
+
+wait_line:              ; a = line
+-   cmp $d012
+    bne -
+    rts
+
+decide:                 ; once in a frame: joystick, time
+    inc beat
+    lda turbo_in        ; found: 3D, if nobody has chosen
+    cmp #3
+    bcc _stick
+    lda reu_in
+    beq _stick
     lda said
-    bne _keys
+    bne _stick
     inc said
     lda seconds
-    bmi _keys
+    bmi _stick
     lda #QUICK
     sta seconds
     lda #0
     sta frames
     sta chosen
-_keys:
-    jsr $ffe4
-    cmp #$33            ; 3
-    beq _up
-    cmp #$32            ; 2
-    beq _down
-    cmp #13
-    beq _go
+    lda #%1001
+    jsr _new
+_stick:
     lda $dc00
     and #$1f
     cmp held
     beq _time
     sta held
     lsr
-    bcc _up
+    bcc _other
     lsr
-    bcc _down
+    bcc _other
     lsr
+    bcc _left
     lsr
+    bcc _right
     lsr
-    bcc _go
-_time:
-    inc frames
-    lda seconds
-    bmi loop
-    lda frames
-    cmp #50
-    bcc loop
-    lda #0
-    sta frames
-    dec seconds
-    bne loop
+    bcs _time
 _go lda chosen
     bne start_it
     lda turbo_in
-    and reu_in
+    cmp #3
+    bcc _cannot
+    lda reu_in
     bne start_it
-    #print words_needs  ; 3D by hand, but the machine is not ready for it. Goes on looking: the settings can change now
-    lda #$ff
-    sta seconds
-    jmp loop
-_up lda #0
+_cannot:                ; 3D by hand, but the machine is not ready for it. It goes on looking: the settings can change now
+    lda #<text_needs
+    sta texts_l + 4
+    lda #>text_needs
+    sta texts_h + 4
+    lda #<(text_needs + 40)
+    sta texts_l + 5
+    lda #>(text_needs + 40)
+    sta texts_h + 5
+    lda #<(text_needs + 80)
+    sta texts_l + 6
+    lda #>(text_needs + 80)
+    sta texts_h + 6
+    lda #%01111000
+    bne _hand           ; always
+_other:
+    lda chosen
+    eor #1
+    jmp +
+_left:
+    lda #0
     beq +
-_down:
+_right:
     lda #1
 +   sta chosen
-    lda #$ff
-    sta seconds
-    jmp loop
+    lda #%1000
+_hand:
+    ldx #$ff
+    stx seconds
+_new:
+    ora due
+    sta due
+    lda #0
+    sta beat
+    jmp choice
+_time:
+    lda beat
+    and #15
+    bne +
+    jsr choice
++   inc frames
+    lda seconds
+    bmi _r
+    lda frames
+    cmp #50
+    bcc _r
+    lda #0
+    sta frames
+    lda due
+    ora #%1000
+    sta due
+    dec seconds
+    beq _go
+_r  rts
 
 start_it:               ; the program of "chosen" from its banks to $0801, the cartridge off, go
-    #print words_loading
-    sei
+    lda #$0b
+    sta $d011
+    lda #0
+    sta $d015
+    sta $d017
+    sta $d01d
     ldx chosen
     lda first_bank,x
     sta BANK
@@ -226,16 +376,21 @@ pages_of   .byte PAGES_3D, PAGES_2D
 start_lo   .byte <START_3D, <START_2D
 start_hi   .byte >START_3D, >START_2D
 
-speed_test:             ; the same as in the 3D race: 41 ms at 1 MHz, 0.6 ms at 64
-    sei
-    lda #FAST
+tests:                  ; what is found stays found
+    lda reu_in
+    bne +
+    jsr reu_test
++   lda turbo_in
+    cmp #3
+    bcs _r
+    lda #FAST           ; 3860 cycles: 61 to 64 ticks at 64 MHz, 80 at 48 (the first Ultimate 64: too slow for 3D)
     sta TURBO
     lda #$ff
     sta $dd04
     sta $dd05
     lda #$19
     sta $dd0e
-    ldx #31
+    ldx #3
 -   ldy #0
 -   dey
     bne -
@@ -243,17 +398,26 @@ speed_test:             ; the same as in the 3D race: 41 ms at 1 MHz, 0.6 ms at 
     bne --
     lda #$08
     sta $dd0e
-    lda $dd05
-    sta ticks
-    cmp #$fd
-    beq _yes
-    lda #0              ; no turbo, or one that is too slow (the first Ultimate 64 has 48 MHz)
+    lda #0
     sta TURBO
-    cli
-    rts
-_yes:
+    lda $dd04
+    eor #$ff
+    sta ticks
+    ldx $dd05
+    inx
+    bne _no
+    cmp #72
+    bcs _no
     inc turbo_in
-    cli
+    lda turbo_in
+    cmp #3
+    bne _r
+    lda #%10
+    ora due
+    sta due
+_r  rts
+_no lda #0
+    sta turbo_in
     rts
 
 reu_test:               ; a byte there and back, twice
@@ -264,6 +428,9 @@ reu_test:               ; a byte there and back, twice
     jsr _one
     bne _no
     inc reu_in
+    lda #%100
+    ora due
+    sta due
 _no rts
 _one:
     sta probe
@@ -292,164 +459,174 @@ _set .word probe, 0
     .word 1
     .byte 0, 0
 
-show:                   ; what was found, the choice, the seconds
-    lda turbo_in
-    ldy #<AT_TURBO
-    jsr _found
-    lda reu_in
-    ldy #<AT_REU
-    jsr _found
-    ldx #27
--   lda chosen
-    eor #1
-    jsr _tone
-    sta AT_3D + 6 + COLOURS - SCREEN,x
-    lda chosen
-    jsr _tone
-    sta AT_2D + 6 + COLOURS - SCREEN,x
-    dex
-    bpl -
-    ldx #32
-    ldy #$a0
-    lda chosen
+choice:                 ; the two boxes. 0 the left one
+    lda beat
+    and #16
     beq +
-    ldx #$a0
-    ldy #32
-+   sty AT_3D + 4
-    stx AT_2D + 4
-    lda seconds
-    bmi +
-    ora #$30
-    sta SCREEN + 40 * 18 + 19
-    rts
-+   #print words_fire
-    rts
-_tone:                  ; 1: chosen
-    tay
-    lda _tones,y
-    rts
-_tones .byte 11, 7
-_found:                 ; a: found or not, y: the place
-    sty ptr
-    ldy #>AT_TURBO
-    sty ptr+1
+    lda #(SHINE ^ 1) << 4
++   eor #SHINE << 4
+    sta tone
     ldx #0
-    tay
+_box:
+    stx cnt
+    ldy _twenties,x     ; where in the box as it is when it is chosen
+    lda tone
+    cpx chosen
     beq +
-    ldx #10
-+   ldy #0
--   lda _words,x
-    sta (ptr),y
+    ldy _twenties + 2,x
+    lda #PALE << 4
++   pha
+    lda _twenties,x
+    tax
+    lda #20
+    sta left
+-   lda SPRITES + 1024 - 320,y
+    sta SCREEN + 40 * (BOX_ROW + 1),x
+    lda SPRITES + 1024 - 320 + 40,y
+    sta SCREEN + 40 * (BOX_ROW + 2),x
+    lda SPRITES + 1024 - 320 + 80,y
+    sta COLOURS + 40 * (BOX_ROW + 1),x
+    lda SPRITES + 1024 - 320 + 120,y
+    sta COLOURS + 40 * (BOX_ROW + 2),x
+    pla
+    pha
+    sta SCREEN + 40 * BOX_ROW,x
+    sta SCREEN + 40 * (BOX_ROW + 3),x
+    iny
     inx
-    iny
-    cpy #10
+    dec left
     bne -
+    pla
+    sta SCREEN + 40 * (BOX_ROW + 1) - 1,x
+    sta SCREEN + 40 * (BOX_ROW + 2) - 1,x
+    sta SCREEN + 40 * (BOX_ROW + 1) - 20,x
+    sta SCREEN + 40 * (BOX_ROW + 2) - 20,x
+    ldx cnt
+    inx
+    cpx #2
+    bne _box
     rts
-_words .text "NOT FOUND FOUND     "
-    .cerror (>AT_TURBO) != (>AT_REU)
+_twenties .byte 0, 20, 160, 180
 
-print_it:               ; parts: colour, place, text, $ff; behind the last one $ff again
-    sta _get+1
-    sty _get+2
-_part:
-    jsr _next
-    cmp #$ff
+one_text:               ; half a row, if one is new: there is no time for more
+    ldy half
+    bne _print
+    lda due
     beq _r
-    sta cnt
-    jsr _next
-    sta ptr
-    sta col
-    jsr _next
-    sta ptr+1
+    ldx #$ff
+-   inx
+    lsr
+    bcc -
+    lda _bits,x
+    eor due
+    sta due
+    lda texts_l,x
+    sta wa
+    lda texts_h,x
+    sta wa+1
+    cpx #1              ; not found: the second one
+    bne +
+    lda turbo_in
+    cmp #3
+    bcc _second
++   cpx #2
+    bne +
+    lda reu_in
+    beq _second
++   cpx #3
+    bne _put
+    lda seconds
+    bmi _second
+    sta text_time + 15
+    bpl _put            ; always
+_second:
+    lda wa
     clc
-    adc #>(COLOURS - SCREEN)
+    adc #40
+    sta wa
+    bcc _put
+    inc wa+1
+_put:
+    lda _tones,x
+    pha
+    lda _rows_l,x
+    sta wb
+    lda _rows_h,x
+    sta wb+1
+    lda _cells_l,x
+    sta col
+    lda _cells_h,x
     sta col+1
+    pla
+    ldy #39
+-   sta (col),y
+    dey
+    bpl -
     ldy #0
--   jsr _next
-    cmp #$ff
-    beq _part
-    sta (ptr),y
-    lda cnt
-    sta (col),y
+_print:
+    lda #20
+    sta left
+_char:
+    sty cnt
+    lda (wa),y
+    sta ptr
+    lda #0
+    asl ptr
+    asl ptr
+    rol
+    asl ptr
+    rol
+    adc #>letters
+    sta ptr+1
+    ldy #7
+-   lda (ptr),y
+    sta (wb),y
+    dey
+    bpl -
+    lda wb
+    clc
+    adc #8
+    sta wb
+    bcc +
+    inc wb+1
++   ldy cnt
     iny
-    bne -
-_next:
-_get lda $ffff
-    inc _get+1
-    bne _r
-    inc _get+2
+    dec left
+    bne _char
+    cpy #40
+    bne +
+    ldy #0
++   sty half            ; 20 or 0
 _r  rts
-
-words:
-    #at 2, 3, 1
-    .text "@@@ @@@ @@@ @  @  @@@ @@@ @@@ @@@"
-    .byte $ff
-    #at 3, 3, 3
-    .text " @  @ @ @ @ @@ @  @ @ @ @ @   @  "
-    .byte $ff
-    #at 4, 3, 3
-    .text " @  @@@ @@  @ @@  @@  @@@ @   @@ "
-    .byte $ff
-    #at 5, 3, 3
-    .text " @  @ @ @ @ @  @  @ @ @ @ @   @  "
-    .byte $ff
-    #at 6, 3, 6
-    .text " @  @ @ @ @ @  @  @ @ @ @ @@@ @@@"
-    .byte $ff
-    #at 13, 4, 7
-    .text " "
-    .byte $ff
-    #at 15, 4, 7
-    .text " "
-    .byte $ff
-    #at 9, 6, 5
-    .text "TURBO 64 MHZ"
-    .byte $ff
-    #at 10, 6, 5
-    .text "REU"
-    .byte $ff
-    #at 9, 20, 5
-    .text "          "
-    .byte $ff
-    #at 10, 20, 5
-    .text "          "
-    .byte $ff
-    #at 13, 6, 11
-    .text "3D RACE - ULTIMATE 64"
-    .byte $ff
-    #at 15, 6, 11
-    .text "2D RACE - ANY C64"
-    .byte $ff
-    #at 18, 6, 1
-    .text "IT STARTS IN   SECONDS "
-    .byte $ff
-    #at 20, 6, 1
-    .text "JOYSTICK 2 CHOOSES"
-    .byte $ff
-    .byte $ff
-words_fire:
-    #at 18, 6, 1
-    .text "FIRE STARTS            "
-    .byte $ff
-    .byte $ff
-words_loading:
-    #at 18, 6, 7
-    .text "GET READY!             "
-    .byte $ff
-    .byte $ff
-words_needs:
-    #at 20, 6, 2
-    .text "3D NEEDS AN ULTIMATE 64 ELITE II"
-    .byte $ff
-    #at 21, 6, 12
-    .text "TURBO CONTROL: U64 TURBO REGISTERS"
-    .byte $ff
-    #at 22, 6, 12
-    .text "RAM EXPANSION UNIT: ENABLED"
-    .byte $ff
-    .byte $ff
+_bits   .byte 1, 2, 4, 8, 16, 32, 64
+_rows   = [13, 15, 16, 18, 20, 21, 22]
+_tones  .byte $f0, $50, $50, $70, $10, $10, $10
+_rows_l .byte <(BITS + 320 * _rows)
+_rows_h .byte >(BITS + 320 * _rows)
+_cells_l .byte <(SCREEN + 40 * _rows)
+_cells_h .byte >(SCREEN + 40 * _rows)
+texts_l .byte <[text_under, text_turbo, text_reu, text_time, text_keys, text_keys + 40, text_keys + 40]
+texts_h .byte >[text_under, text_turbo, text_reu, text_time, text_keys, text_keys + 40, text_keys + 40]
+    .enc "race"
+text_under .text "   64 MHZ AND REU          ANY C64      "
+text_turbo .text "   TURBO 64 MHZ      FOUND              "
+           .text "   TURBO 64 MHZ      NOT FOUND          "
+text_reu   .text "   REU               FOUND              "
+           .text "   REU               NOT FOUND          "
+text_time  .text "   STARTS IN - 0 SECONDS                "
+           .text "   FIRE - START                         "
+text_keys  .text "   JOYSTICK 2 - LEFT RIGHT - FIRE       "
+           .text "                                        "
+text_needs .text "   3D NEEDS THE ULTIMATE 64 ELITE II    "
+           .text "   TURBO CONTROL - U64 TURBO REGISTERS  "
+           .text "   RAM EXPANSION UNIT - ENABLED         "
+    .cerror * - text_under != 40 * 12
+    .align 256
+letters:
+    .binary "../build/font.bin"
     .here
 ram_end:
-    .cerror ram_end - ram_from > $0f00, "too long for $c000"
-    .cerror * > $a000
+picture:
+    .binary "../build/launcher.bin"
+    .cerror * > $a000, * - $a000
     .fill $a000 - *, $ff

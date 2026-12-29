@@ -7,6 +7,10 @@ import struct
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tools"))
+import gen
+import title
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 BUILD = os.path.join(ROOT, "build")
 BANK, BANKS = 0x2000, 16
@@ -26,8 +30,9 @@ for name, path in PROGRAMS.items():
     rom += [data[i:i + BANK].ljust(BANK, b"\xff") for i in range(0, len(data), BANK)]
     print("%s: %d bytes, starts at $%04x" % (name, len(data), start))
 with open(os.path.join(BUILD, "cart.inc"), "w") as f:
-    f.write("\n".join(lines) + "\n")
-subprocess.run(["64tass", "-a", "-q", "--nostart", "-C", "src/cart.asm", "-o", "build/cart.bin", "-l", "build/cart.lbl"], cwd=ROOT, check=True)
+    f.write("\n".join(lines) + "\n    .enc \"race\"\n" + "".join('    .cdef "%s%s", %d\n' % (c, c, i) for i, c in enumerate(gen.ORDER)))
+gen.write("launcher.bin", title.launcher())
+subprocess.run(["64tass", "-a", "-q", "--nostart", "-C", "-B", "src/cart.asm", "-o", "build/cart.bin", "-l", "build/cart.lbl"], cwd=ROOT, check=True)
 with open(os.path.join(BUILD, "cart.bin"), "rb") as f:
     rom.insert(0, f.read())
 if len(rom) > BANKS or len(rom[0]) != BANK:

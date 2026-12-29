@@ -1,8 +1,9 @@
 ; TARN RACE for a plain C64, 1 MHz, seen from above. Memory map and main loop.
 ;
-; $0200 what each racer has   $0400 and $c800 packed tracks (at the start behind this file, boot moves them)   $0801 program
+; $0200 what each racer has   $0801 program   $c800 packed tracks (at the start at $8000, boot moves them)
 ; $4000, $4400 two screens for the ground   $4800 its 256 characters   $5000 what a track has besides (build/track.inc)   $5400 the screen of the panel (2 rows)
-; $5800 letters   $5c00 sprites   $7800 the characters of the title   $8000 the map, 128 x 128 characters   $c000 tables
+; $5800 letters   $5c00 sprites   $7500 texts of the title   $8000 the map, 128 x 128 characters; or the title: $8000 screen, $a000 bitmap   $c000 tables
+; The packed parts of the title lie in the holes behind the panel, the letters and the sprites (packed.asm)
 ; A texel of the world (1024 x 1024) is a point of the screen. Places: 1/64 texel in 16 bits, for us 1/256 of that below them.
 
 SCREEN_A = $4000

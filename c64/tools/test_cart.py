@@ -14,15 +14,16 @@ CASES = (("plain", False, False, "",          "2D"),
          ("reu",   False, True,  "",          "2D"),
          ("turbo", True,  False, "",          "2D"),
          ("both",  True,  True,  "",          "3D"),
-         ("hand",  True,  True,  "down fire", "2D"),
-         ("wish",  False, True,  "up fire",   "none"))
+         ("hand",  True,  True,  "right fire", "2D"),
+         ("wish",  False, True,  "left fire",   "none"))
+MENU = b"\xa9\0\x85" + bytes([names["turbo_in"]])
 wrong = 0
 for name, turbo, reu, sticks, want in CASES:
     with emu.Ultimate(ntsc=ntsc, turbo=turbo, reu=reu) as u:
         shot = lambda what: u.cmd("png " + os.path.join(emu.ROOT, "build", "cart_%s_%s.png" % (name, what)))
         u.run_crt("tarn-race")
         u.cmd("wait 1500")
-        while u.read(names["launcher"], 3) != b"\xa2\0\x8e" or u.read(names["chosen"])[0] > 1:
+        while u.read(names["launcher"], 4) != MENU or not 0 < u.read(names["seconds"])[0] < 9:
             u.cmd("wait 200")
         u.cmd("wait 3000")          # the turbo comes after a while
         shot("menu")
@@ -34,7 +35,7 @@ for name, turbo, reu, sticks, want in CASES:
         u.cmd("wait 9000")
         shot("game")
         here = u.read(0x080d, 0x300)
-        lie = "2D" if sum(a == b for a, b in zip(here, flat[2 + 0xc:])) > 700 else "none" if u.read(names["launcher"], 3) == b"\xa2\0\x8e" and u.read(0x0400 + 40 * 13 + 6, 2) == b"3\x04" else "3D"
+        lie = "2D" if sum(a == b for a, b in zip(here, flat[2 + 0xc:])) > 700 else "none" if u.read(names["launcher"], 4) == MENU and u.read(names["seconds"])[0] == 255 else "3D"
         wrong += lie != want
         print("%-4s %-6s turbo %d REU %d stick %-10s -> %s%s" % ("NTSC" if ntsc else "PAL", name, turbo, reu, sticks or "-", lie, "" if lie == want else "  WRONG, not " + want), flush=True)
 sys.exit(wrong)

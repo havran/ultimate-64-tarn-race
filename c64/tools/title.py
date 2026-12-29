@@ -61,6 +61,25 @@ CUP = """
 .8888888888."""
 
 
+ABOVE = """
+.......7777.............
+.......777777...........
+......77777777..........
+......771177777.........
+......7711771777........
+......77117711777.......
+......771177111777......
+......7711771117777.....
+......7711771117777.....
+......771177111777......
+......77117711777.......
+......7711771777........
+......771177777.........
+......77777777..........
+.......777777...........
+.......7777............."""
+
+
 def panorama():
     """160 x 56 points: 0 sky, 1 snow and clouds, 2 the bright side of a mountain, 3 the dark one"""
     W = 160
@@ -131,6 +150,15 @@ def write(pic, x, y, words, c):
         x += 6
 
 
+def two_boxes(pic, top, what):
+    for x0, (art, x, words) in zip((0, 80), what):
+        frame(pic, x0 + 2, top + 2, 76, 28, GREY)
+        for y, row in enumerate(art.split()):
+            for u, v in enumerate(row):
+                pic[top + 8 + y][x0 + 8 + u] = int(v.replace(".", "0"), 16)
+        write(pic, x0 + x + 4, top + 13, words, WHITE)
+
+
 def points():
     """What stands there at the start: the first track is chosen"""
     pic = [[BLACK] * 160 for _ in range(200)]
@@ -145,36 +173,32 @@ def points():
         for y, row in enumerate(small(t)):
             pic[CARDS + y][x0:x0 + 32] = row
         frame(pic, x0 - 2, CARDS - FRAME, 36, 64 + 2 * FRAME, GREY)
-    for x0, art, x, words in (0, CRAFT, 32, "1 RACE"), (80, CUP, 24, "THE CUP"):
-        frame(pic, x0 + 2, BOXES + 2, 76, 28, GREY)
-        for y, row in enumerate(art.split()):
-            for u, v in enumerate(row):
-                pic[BOXES + 8 + y][x0 + 8 + u] = int(v.replace(".", "0"), 16)
-        write(pic, x0 + x + 4, BOXES + 13, words, WHITE)
+    two_boxes(pic, BOXES, ((CRAFT, 32, "1 RACE"), (CUP, 24, "THE CUP")))
     return pic
 
 
-def region(y):
-    return WHITE if y < 64 else ROAD if y < BOXES else BLACK
+def region(y, boxes=BOXES):
+    return WHITE if y < 64 else ROAD if y < boxes else BLACK
 
 
 def near(a, b):
     return sum((u - v) ** 2 for u, v in zip(ground.C64[a], ground.C64[b]))
 
 
-def cells(pic):
+def cells(pic, last=22, boxes=BOXES):
     """-> bitmap (22 rows), screen, colours. Frames have their colour in the upper half of "screen" (01), black in the lower one"""
     bits, screen, colours, lost = [], [], [], 0
-    for row in range(22):
+    for row in range(last):
         for col in range(40):
-            back = region(row * 8)
+            back = region(row * 8, boxes)
             here = [pic[row * 8 + v][col * 4 + u] for v in range(8) for u in range(4)]
             n = collections.Counter(c for c in here if c != back)
             for c in YELLOW, WHITE:                     # small things count more
-                if c in n and 9 <= row <= 16:
+                if c in n and 9 <= row <= 16 and box < 0:
                     n[c] += 6
             order = [c for c, _ in n.most_common(3)]
-            if row in (8, 17, 18, 21) or col % 10 in (0, 9) and 8 < row < 17 or col % 20 in (0, 19) and row > 17:
+            box = row - boxes // 8
+            if box in (0, 3) or col % 20 in (0, 19) and box > 0 or box < 0 and (row in (8, 17) or col % 10 in (0, 9) and 8 < row < 17):
                 order = [GREY, BLACK] if back else [GREY]
             order += [0] * (3 - len(order))
             use = {c: i + 1 for i, c in reversed(list(enumerate(order)))} | {back: 0}
@@ -215,8 +239,20 @@ def parts():
     bits, screen, colours = cells(points())
     text = [0x10] * 80 + [0x70] * 40
     on = screen[760:840] + colours[760:840]
-    dim = [DIM[v >> 4] << 4 | DIM[v & 15] for v in screen[760:840]] + [DIM[v] for v in colours[760:840]]
+    dim = dimmed(screen[760:840], colours[760:840])
     return bits[:2560], bits[2560:5760], bits[5760:], (screen + text + [0] * 24 + colours + [0] * 144 + sprites() + on + dim)
+
+
+def dimmed(screen, colours):
+    return [DIM[v >> 4] << 4 | DIM[v & 15] for v in screen] + [DIM[v] for v in colours]
+
+
+def launcher():
+    """The first screen of the cartridge (src/cart.asm): the same mountains and two boxes, 13 rows. -> bitmap, screen, colours, rows 10 and 11 chosen and not chosen, sprites"""
+    pic = [row[:] for row in points()[:64]] + [[BLACK] * 160 for _ in range(136)]
+    two_boxes(pic, 72, ((CRAFT, 36, "IN 3D"), (ABOVE, 36, "IN 2D")))
+    bits, screen, colours = cells(pic, 13, 72)
+    return bits + screen + colours + screen[400:480] + colours[400:480] + dimmed(screen[400:480], colours[400:480]) + sprites()
 
 
 def look(name, pic):

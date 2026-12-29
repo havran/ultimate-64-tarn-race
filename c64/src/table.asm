@@ -122,7 +122,7 @@ time_to:                  ; the time at x to column y of row 20
     lda 1,x
     jsr _two
     lda #38
-    sta _to+2,y
+    sta _to+1,y
     lda 0,x
 _two:
     iny
@@ -146,7 +146,7 @@ words_race:
     .byte $ff
 _times:
     #at 20, 4, 3
-    .text "YOUR TIME            LAP"
+    .text "YOUR TIME            LAP          "
     .byte $ff, 0, 0
 words_cup:
     #at 1, 10, 7
@@ -156,7 +156,7 @@ words_cup:
     .text "FIRE - THE POINTS"
     .byte $ff
     #at 20, 4, 3
-    .text "YOUR TIME            LAP"
+    .text "YOUR TIME            LAP          "
     .byte $ff, 0, 0
 words_after:
     #at 1, 10, 7

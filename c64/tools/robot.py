@@ -9,7 +9,7 @@ def start(u, name="race", track=1):
     names = emu.labels(name)
     u.cmd("wait 3500")
     for _ in range(track - 1):
-        u.cmd("joy 2 down 100")
+        u.cmd("joy 2 right 100")
         u.cmd("wait 900")
     u.cmd("joy 2 fire 100")
     while u.read(names["state"])[0] != 1:
