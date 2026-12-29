@@ -68,22 +68,16 @@ _t2 sta $f000,x
     sta $fffa
     lda #>restore_key
     sta $fffb
-    ldx #0
--   lda #WHITE
-    sta $d800 + 8 * 40,x
-    lda #0
-    sta $d800,x
+    ldx #0              ; all black: there is program where the characters are. Only the row of the message is seen, and that only when we have to wait
+    txa
+-   .for i = 0, i < 4, i += 1
+    sta $d800 + i * 256,x
+    .endfor
     inx
     bne -
     ldx #39
--   lda #8 + YELLOW     ; 8: multicolour. The colour of bits 11 in the rows of the sky
-    .for i = 0, i < 3, i += 1
-    sta $d800 + i * 40,x
-    .endfor
-    lda #8 + VIOLET
-    .for i = 3, i < 8, i += 1
-    sta $d800 + i * 40,x
-    .endfor
+-   lda #WHITE
+    sta $d800 + 9 * 40,x
     lda _wait,x
     sta TEXT + 9 * 40,x
     dex
@@ -95,7 +89,7 @@ _t2 sta $f000,x
     sta $dd00
     lda #$08
     sta $d016
-    lda #$1b
+    lda #$0b
     sta $d011
     lda #WHITE
     sta $d022
@@ -126,7 +120,26 @@ _t2 sta $f000,x
 -   sta $d400,x
     dex
     bpl -
-    jsr start_show      ; the pictures of the hovercraft into the ends of the pages: over all this here, so from another place
+    jsr start_show
+    lda #$0b            ; dark until the title is there
+    sta $d011
+    ldx #0
+-   lda #WHITE
+    sta $d800 + 8 * 40,x
+    inx
+    bne -
+    ldx #39
+-   lda #8 + YELLOW     ; 8: multicolour. The colour of bits 11 in the rows of the sky
+    .for i = 0, i < 3, i += 1
+    sta $d800 + i * 40,x
+    .endfor
+    lda #8 + VIOLET
+    .for i = 3, i < 8, i += 1
+    sta $d800 + i * 40,x
+    .endfor
+    dex
+    bpl -
+    ; the pictures of the hovercraft into the ends of the pages: over all this here, so from another place
     ldx #_holes_end - _holes - 1
 -   lda _holes,x
     sta HOLES,x
@@ -210,6 +223,8 @@ _again:
     lda $dd05
     cmp #$fd
     beq +
+    lda #$1b            ; the message
+    sta $d011
     lda #0
     sta cnt
 +   lda cnt
@@ -384,6 +399,8 @@ _c  lda _parts,x
     bpl -
     jmp strips
 _none:
+    lda #$1b
+    sta $d011
     ldx #39
 -   lda _no_reu,x
     sta TEXT + 9 * 40,x
