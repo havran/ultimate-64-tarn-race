@@ -17,7 +17,7 @@
     cpx #$ff
     bne -
 _no_gaps:
-; ---- after a race: another favourite, and all a little faster or slower
+; ---- after a race: the speeds go round, and all get a little slower, or faster again
     lda begin
     cmp #2
     beq _stay
@@ -42,7 +42,7 @@ _no_gaps:
     adc wa
     cmp #PILOT_SPEED - LEVEL_MOST
     bcc _turn
-    cmp #PILOT_SPEED + LEVEL_MOST + 1
+    cmp #PILOT_SPEED + 1    ; never faster than at the start: 168 is our own speed on the road
     bcs _turn
     ldx #CRAFTS - 1
 -   lda speeds,x

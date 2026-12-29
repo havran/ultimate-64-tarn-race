@@ -77,7 +77,10 @@ _there:
     cpy split
     beq _ours
     bcc _ours
-    lda gifts,y
+    jsr random          ; a rival finds each of them equally often
+    and #3
+    clc
+    adc #1
     sta item,y
     jsr random
     and #127
@@ -116,8 +119,8 @@ _mine:
     tya
     tax
     jsr hit
-    ldx cnt
-    bpl _next           ; always
+    ldy #0              ; and nobody else
+    beq +               ; always
 +   dey
     bpl -
     ldx cnt
@@ -251,8 +254,6 @@ aim_at:                 ; the place y behind pos_x -> wa, wb. x stays
     lda pos_y+2,y
     sta wb+1
     rts
-gifts   = * - 1         ; what rival 1 to 7 find in a box
-    .byte 4, 3, 1, 3, 2, 1, 4
 goal    .fill 2         ; of the shots: to whom, GONE: nobody
 owner   .fill 2
 mine_n  .byte 0

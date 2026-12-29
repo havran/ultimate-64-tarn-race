@@ -28,12 +28,18 @@
 - Súperi majú mená podľa farieb: Cinder (červený), Brine (modrozelený), Thistle (fialový), Sulphur (žltý), Basalt (tmavý), Coral (ružový), Glacier (ľadový).
 - Druhá prehliadka konzultanta, opravené: kolo platí len po celej trati (dalo sa vyhrať otočením v polovici), tabuľka nezmizne, keď ešte zatáčaš, zrýchlenie druhého hráča pri náraze platí tiež, strely v boxoch podľa vlastného poradia,
   medzera medzi obrazmi je čierna aj pri opakovaní, za skratkou cez lagúnu nič nestojí, pípnutie varuje už len pred strelou.
-- Nové: po každých pretekoch je favoritom iný súper a súperi sa mierne prispôsobia tvojmu umiestneniu; zrýchlenie na štarte treba trafiť (fire tesne pred GO); jazda v závese dá krátke zrýchlenie; nápis LAST LAP; kto sa 5 sekúnd nedostane k ďalšiemu bodu trate, toho hra vráti na cestu.
+- Nové: súperi sa mierne prispôsobia tvojmu umiestneniu; zrýchlenie na štarte treba trafiť (fire tesne pred GO); jazda v závese dá krátke zrýchlenie; nápis LAST LAP; kto sa 5 sekúnd nedostane k ďalšiemu bodu trate, toho hra vráti na cestu.
 
 - Pohár cez štyri trate: v úvode vľavo od prvej (alebo vpravo od poslednej) trate, svietia všetky štyri mapky. Body 10, 8, 6, 5, 4, 3, 2, 1. Po každých pretekoch fire ukáže tabuľku bodov, ďalší fire spustí nasledujúcu trať.
-  Pred ďalším štartom sa ukáže, koho treba poraziť a o koľko bodov. V poslednom závode je favoritom najlepší súper z tabuľky, takže je to duel. Páka dole v tabuľkách pohára nič nerobí (body by zmizli), von sa ide cez RUN/STOP + RESTORE.
+  Pred ďalším štartom sa ukáže, koho treba poraziť a o koľko bodov. Páka dole v tabuľkách pohára nič nerobí (body by zmizli), von sa ide cez RUN/STOP + RESTORE.
   Po štvrtej: kto vyhral pohár, naše miesto a pre prvých troch soška (zlatá, strieborná, bronzová). Ide aj pre dvoch hráčov. Najvyšší počet bodov je v úvode (do vypnutia).
 
+- Vyrovnaní súperi (tvoja pripomienka z hrania na Ultimate): základná rýchlosť nikoho nie je viac ako 168, čo je aj tvoja rýchlosť na ceste; kto zaostáva, dobieha rýchlejšie (predtým mal prvý 174 a utiekol). Kto ide vpredu, má najnižšiu rýchlosť, zozadu v poslednom kole doťahujú.
+  V boxoch nájde každý všetko rovnako často (dvaja mali vždy zrýchlenie), v poslednom závode pohára už nikto nedostane najvyššiu rýchlosť navyše a kto je ako rýchly, sa žrebuje pred každými pretekmi.
+- V menu po RUN/STOP + RESTORE už nehučí motor.
+- Medzi tabuľkou výsledkov a obrazom sú dva čierne riadky.
+- Verejné repo na GitHube: havran/ultimate-64-tarn-race, licencia MIT.
+
 ## Ďalej
-1. Vyskúšať na skutočnom Ultimate (bol vypnutý): zbalený súbor, úvodná obrazovka, zmena trate a farieb, osem vznášadiel, okolie, výsledky, pohár.
+1. Skúsiť na skutočnom Ultimate: celý pohár, vyrovnaní súperi, medzera pod tabuľkou.
 2. Ukladanie rekordov, hudba. V súbore je na to asi 85 bajtov, v pamäti asi 60 (zriedkavé veci idú do REU): hudba by chcela disk alebo cartridge.

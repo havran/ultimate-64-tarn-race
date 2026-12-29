@@ -96,20 +96,18 @@ with emu.Ultimate(ntsc=ntsc, turbo=True, reu=True) as u:
     do("joy 2 left 100", "wait 200", "joy 2 fire 100")
     check("fire: the first race", until("state", 1) and get("cup") == [1] and get("points", 8) == [0] * 8 and get("split") == [players - 1])
 
-    total, speeds, fast = [0] * 8, None, [174, 170, 170, 166, 164, 160, 158]
+    total, speeds, fast = [0] * 8, None, [164, 165, 166, 166, 167, 168, 168]
     now = get("speeds", 8)[1:]
-    check("one of them is the favourite", any(now == fast[k:] + fast[:k] for k in range(7)), now)
+    check("the speeds, somewhere in the round", any(now == fast[k:] + fast[:k] for k in range(7)), now)
     for race in range(1, 5):
         check("race %d: its track" % race, get("cup") == [race] and get("track") == [race - 1] and get("loaded") == [race])
         now = get("speeds", 8)
         if speeds:
             more = 3 if best < 3 else -3 if best > 5 else 0
+            if not 150 - 12 <= speeds[0] + more <= 150:     # never faster than at the start
+                more = 0
             want = [v + more for v in speeds[:1] + speeds[2:] + speeds[1:2]]
-            if race == 4:               # the best of the others is the favourite of the last race
-                k, top = rival, max(range(1, 8), key=lambda k: want[k])
-                check("the best of the others is the favourite", now[k] == max(now[1:]) and get("slots", 8)[k] == 0, NAMES[k])
-                want[k], want[top] = want[top], want[k]
-            check("another favourite, all %+d" % more, now == want, now)
+            check("the speeds go round, all %+d" % more, now == want, now)
         speeds = now
         if race == 4 and wanted == 1:   # nobody can catch us
             total[0] = 60

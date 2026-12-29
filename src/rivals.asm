@@ -4,7 +4,7 @@ NEAR_US = 20            ; a point of the way is passed so near, 4 texels
 NEAR_RIVAL = 13         ; they would cut the corners
 RIVAL_TURN = $01c0
 PILOT_SPEED = 150             ; our speed behind the finish
-LEVEL_BY = 3            ; so much faster (slower) are all after a race in which we were 1st or 2nd (6th to 8th); record.asm
+LEVEL_BY = 3            ; so much slower are all after a race in which we were 6th to 8th, and faster again after a 1st or 2nd place, never above the numbers of "speeds"; record.asm
 LEVEL_MOST = 12
 
 offset  .byte range(0, 6 * ACTORS, 6)
@@ -80,11 +80,12 @@ places:                 ; of 0
     rts
 
 rival:                  ; x = who
-    lda nxt,x           ; it drives on another lane now and then
+    lda key_h,x         ; it drives on another lane now and then, in each lap on others
     lsr
     lsr
     lsr
     adc who
+    adc speeds+1        ; and in each race: so on a track it is not always the same one who has the short way at the end
     and #7
     sta cnt
     ldy nxt,x
@@ -165,10 +166,11 @@ _go lda r_speed_l,x
     tax
     jmp go
 _limit  .byte 3, 3, 3, 1                    ; of our laps
-_limit_2 .byte 256 - 5, 256 - 5, 256 - 5, 256 - 2
+_limit_2 .byte 256 - 5, 256 - 5, 256 - 5, 256 - 3
 ; of us behind the finish, and of rival 1 to 7: speed on the straights, its place in the field (record.asm turns both round after each race), does it push
-speeds .byte PILOT_SPEED, 174, 170, 170, 166, 164, 160, 158
-slots   .byte 0, 0, 0, 256 - 1, 256 - 1, 256 - 2, 256 - 3, 256 - 4
+; Nearly the same chances for all: who drives in front has not the highest speed, those behind come in the last lap
+speeds .byte PILOT_SPEED, 164, 165, 166, 166, 167, 168, 168
+slots   .byte 0, 0, 0, 256 - 1, 256 - 1, 256 - 2, 256 - 2, 256 - 3
 _wild   .byte 0, 0, 0, 0, 1, 0, 0, 0
 _aside_y .byte 0, 4, 6, 4, 0, 256 - 4, 256 - 6, 256 - 4, 0, 4       ; the lanes: a circle around the point of the way, 4 texels
 _aside_x = _aside_y + 2

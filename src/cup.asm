@@ -68,50 +68,6 @@ _sort:
     inx
     cpx #CRAFTS
     bne _sort
-; ---- before the last race: the best of the others gets what the favourite has, the highest speed and the first place in the field
-    lda cup
-    cmp #TRACKS - 1
-    bne _go
-    ldx #$ff
-_best:
-    inx
-    ldy ORDER,x
-    cpy menu
-    beq _best
-    bcc _best
-    iny                 ; record.asm gives each of them what the next one has
-    cpy #CRAFTS
-    bne +
-    ldy #1
-+   sty wb
-    ldy #1
-    ldx #CRAFTS - 1
--   lda speeds,x
-    cmp speeds,y
-    bcc +
-    txa
-    tay
-+   dex
-    bne -
-    ldx wb
-    jsr _change
-    txa
-    clc
-    adc #slots - speeds
-    tax
-    tya
-    adc #slots - speeds
-    tay
-    jsr _change
-_go:
     lda #$46            ; standings.asm
     jmp cold_part
-_change:                ; x and y stay
-    lda speeds,x
-    pha
-    lda speeds,y
-    sta speeds,x
-    pla
-    sta speeds,y
-    rts
 _gets   .byte GETS

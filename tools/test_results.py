@@ -58,6 +58,12 @@ with emu.Ultimate(ntsc=ntsc, turbo=True, reu=True) as u:
     u.cmd("wait 100")
     shot("first")
     table, times = play.table(u)
+    u.again("PUT", "machine:pause")
+    line = 112 * get("shown")[0]
+    top = [u.read((0x40 + c + (0x10 if c >= 0x90 else 0)) * 256 + line, 3) for c in range(0, 160, 5)]
+    u.again("PUT", "machine:resume")
+    u.cmd("wait 300")                # or the picture is broken
+    check("two black lines below the table", all(t[:2] == b"\0\0" for t in top) and any(t[2] for t in top))
     shot("all")
     check("all came", get("home_n")[0] == 8, get("done", 8))
     print("\n".join("|%s|" % r for r in table))

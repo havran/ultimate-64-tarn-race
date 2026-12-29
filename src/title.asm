@@ -108,6 +108,8 @@ _same:
     jmp _loop
 _start:
     sei
+    lda beat            ; other boxes and lanes in each race
+    sta seed+1
     lda #$0b            ; load.asm switches it on again
     sta $d011
     jsr clear
@@ -129,20 +131,20 @@ _start:
 -   sta points,x
     dex
     bpl -
-    ldx #<_fire         ; what fire does when the table is there: into the text of words.asm
-    ldy #>_fire
-    lda cup
-    beq _go
-    lda #0
-    sta track
-    lda beat            ; the favourites of this cup are others each time
+    lda beat            ; who has which speed is another one each time
     and #7
     sta cnt
 -   dec cnt
     bmi +
     jsr next_favourite
     jmp -
-+   ldx #<_fire_cup
++   ldx #<_fire         ; what fire does when the table is there: into the text of words.asm
+    ldy #>_fire
+    lda cup
+    beq _go
+    lda #0
+    sta track
+    ldx #<_fire_cup
     ldy #>_fire_cup
 _go stx REU+2
     sty REU+3

@@ -19,7 +19,7 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - `python3 tools/test_menu.py [--ntsc] folder` the title (small maps against the model, records, what a race finds after it) and RUN/STOP + RESTORE; `tools/test_craft.py` does the drawing write over the pictures of the hovercraft (4 minutes)?
 - `python3 tools/test_push.py` puts a rival onto us: they must push each other away.
 - `python3 tools/test_rivals.py [--ntsc]` how the rivals drive: laps, distance from the middle of the road (3 minutes).
-- `python3 tools/test_rules.py` the small rules: start with a boost, no lap without the whole way, slipstream, the table that stays while one still steers, another favourite after each race, boost of both players (1 minute).
+- `python3 tools/test_rules.py` the small rules: start with a boost, no lap without the whole way, slipstream, the table that stays while one still steers, the speeds that go round after each race, boost of both players (1 minute).
 - `python3 tools/test_results.py [--players 2] [--place 1] folder` the table after a race, against the times in it, then next track, again, menu; the race is only its last line (1 minute).
 - `python3 tools/test_cup.py [--players 2] [--ntsc] [--place 1] folder` the cup: chosen in the title, four races of which each is only the last line, the points against its own sums (5 minutes).
   `python3 tools/drive_cup.py [--drift] [--items] [--ntsc] [--pictures folder]` a robot (`play.Robot`) drives a whole cup (12 minutes): how do the points go?
@@ -65,11 +65,13 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - The way has `way_n` points, all as far from each other. Rivals steer to the next one (`nxt`); one may leave out `ahead_n` - 1, so the jump over the lagoon is a
   short cut. A lap counts at the line when all points were passed (`round` at least `lap`), for us as for the rivals. Before, being at half of the way was enough: one could turn round there and win with laps of 0.02 s (found by the consultant). Place = who has more points (`key_h`), then who is nearer to the next.
 - Eight racers (`CRAFTS`): 0 = we, 1 to 7 = rivals; places `pos_x` + 6 * number, behind them the two shots (`ACTORS`). What each one has is in `tables`, behind the program (`low_end`), not in the zero page.
-- `rivals.asm`: each rival has a speed (`_speeds`) and a place of its own in the field (`_slot`, points in front of the first of us); for each point beside it 8 faster or slower, at most `_limit`.
-  In the last lap the limits are small, so one can get away. So a slow driver has company and a good one can win. Lanes: a circle around the point of the way, another one after each 8 points.
-  After each finished race (`record.asm`) speeds and places in the field move on by one rival, so another one is the favourite, and all get 3 faster when we were 1st or 2nd, 3 slower after 6th to 8th, at most 12.
-  `speeds` 0 is our own behind the finish and tells how far they have moved.
-  Rival 4 steers at us when we are near and on the road (`_wild`). What each one finds in a box is fixed (`gifts` in `items.asm`): 1 and 7 boost, 2 and 4 shield, 3 and 6 shot, 5 mine.
+- `rivals.asm`: each rival has a speed (`speeds`, 164 to 168) and a place of its own in the field (`slots`, points in front of the first of us); for each point beside it 8 faster or slower, at most `_limit`.
+  In the last lap the limits are small, so one can get away. So a slow driver has company and a good one can win.
+  168 is our own speed on the road, and no rival has more (the wish of the user, who saw on the Ultimate that the one with 174 always got away); those that drive in front have the lowest speeds, those behind come in the last lap. Lanes: a circle around the point of the way, another one after each 8 points
+  that were passed (`key_h`, so another one in each lap) and in each race (`speeds` + 1 turns with the speeds). When the lane at a point was always the same one, the numbers 3 to 5 were last in nearly all of 12 races whatever their speed.
+  After each finished race (`record.asm`) speeds and places in the field move on by one rival, and all get 3 slower when we were 6th to 8th, at most 12, and 3 faster again after a 1st or 2nd place, never above the numbers of the start.
+  `speeds` 0 is our own behind the finish and tells how far they have moved. The title turns them a random number of times (`beat` = the time in the menu) before each race or cup.
+  Rival 4 steers at us when we are near and on the road (`_wild`). Each finds everything equally often in a box (before, two of them always got a boost).
 - `touching.asm`: pairs nearer than 12 texels push each other away and both lose a little; with a boost the other one loses its speed.
 - `behind.asm`: the slipstream. Each step looks at one other racer (`timer` counts, it has nothing else to do in the race): 16 to 56 texels in front and less than 8 to the side for about a second gives a boost of 30 steps.
 - The boost at the start: fire pressed in the last `START_IN` = 20 steps before GO (`held`), not all the time.
@@ -97,16 +99,18 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
   The title has its own palette (`title.PALETTE`); `land` in `tracks.py` = which numbers a track has there. In the sky it has 38 columns, so the left edge needs no sprites. Picture B has the maps without the dots.
 - Results: a rival at the line with 3 rounds (`arrivals.asm`) or one of us (`line.asm`) starts `arrive.asm`: `done` = its place (also what `place` shows then), its row of the table goes into the REU behind the
   rows of the sky (pages 0 to 7, from 200 on), with its time (`race_t`, a clock of its own that goes on). When all of us are there `step` calls `set_mode` with y = 2: the view of one player comes, but nothing starts
-  again; then `result.asm` changes the program at OVER: the sky is no picture any more but column 200, characters in two colours, eight rows for eight racers. `words.asm` writes the rows below. With each one more that comes
+  again; then `result.asm` changes the program at OVER (also `hud`: it draws two black lines below the table instead, the wish of the user): the sky is no picture any more but column 200, characters in two colours, eight rows for eight racers. `words.asm` writes the rows below. With each one more that comes
   both run again. It takes the stick and fire only after 1.5 s, and only what is pressed newly: one still steers when it comes. The race goes on below: state 3 = `pilot` in `race.asm`, we drive like a rival. `record.asm` puts back what `result.asm` changed outside of OVER.
 - The cup (`cup` = 1 to 4, which race; 0 = a race alone; `points`, cleared by the title): in the table fire goes to the points (`begin` = 3), then to the next track, after the fourth to the menu (`table.asm`). The page of points is made
   by four small programs one after the other: `cup.asm` gives places to those who still drive (as they are just now), adds `GETS` and sorts (`ORDER` in the scratch memory at `$0180`; with as many points the better one of this race
   is in front), `standings.asm` writes the rows into the REU, `result.asm` colours them, `cup_words.asm` writes below and at the end shows the cup for the first three: sprite 5, else a part of the left edge; `record.asm` puts it back. `done` has the places in the cup
   meanwhile, then again those in the race, because `record.asm` looks at them. What fire does (`fire_row` in the text of `words.asm`, in the REU) is written there by the title.
   Only fire counts in both tables of the cup: down is the brake, and one tap threw all points away (found by the consultant). The way out is RUN/STOP + RESTORE.
-  Before the last race the best of the others gets the speed and the place of the favourite (`_best` in `cup.asm`), so it is a duel. Before races 2 to 4 one player reads who must be beaten: `whom_to_beat.asm` writes it over
-  "HOLD FIRE AND STEER" in page 8 of the REU, the title puts that back. `cup_best` = the most points ever, seen in the title. The title turns the favourites a random number of times before a cup.
-  The favourite changes in the cup too: with the same one all the time it won all races of the robot (40 points), and the table stayed as it was. A robot in two whole cups: before the last race 21, 20, 19, 18 and 24, 23, 19, 14 points for the first four, it came 4th and 5th. With the duel: 4th with 21 points (the first one 30) and 6th with 18 (29).
+  Before races 2 to 4 one player reads who must be beaten: `whom_to_beat.asm` writes it over
+  "HOLD FIRE AND STEER" in page 8 of the REU, the title puts that back. `cup_best` = the most points ever, seen in the title.
+  The speeds go round in the cup too: with the same favourite all the time it won all races of the robot (40 points).
+  Two whole cups of a robot with the equal rivals (ue2emu): 27, 26, 23, 23, 22 points for the first five on PAL (the robot 4th), 24, 23, 23, 22, 20 on NTSC (2nd), with 6 different winners in 8 races; before, 30 and 29 points for the first one. In 12 races
+  alone, with the lanes for each lap: 5 winners, the first one 0.8 s in front of the second on average (0.04 to 1.6).
 - The names of the rivals belong to their colours (`_names` in `arrive.asm`, `colours.asm`): with two players number 1 is the second player in the colours of BRINE, so number 2 is CINDER then.
 - RUN/STOP + RESTORE (`keys.asm`): the NMI only sets `restore`, the next step looks at RUN/STOP and calls `to_title`.
 - Items (`items.asm`): 1 shot, 2 mine, 3 shield, 4 boost; stick up, or the second or third button (POT X, POT Y), uses one. Shots are 8 and 9 in all tables of the
@@ -161,7 +165,7 @@ Without interrupts (simulator): one player 14.9 ms (of it the ground 85 %), befo
 Robot with 4 drifts: best lap 26.2 s and 2nd; it never uses an item.
 Not tried: VICE, items on the real machine (the rivals run there, says the user).
 Real Ultimate 64-II (firmware 3.16, core 1.51, PAL, 28 December 2026, the first version without rivals): 22.8 ms, 25 pictures a second, 0 late lines (one reading during the countdown); the user
-saw it and says that all looks right, so `SHIFT` = -47 is confirmed. NTSC not tried there.
+saw it and says that all looks right, so `SHIFT` = -47 is confirmed. NTSC not tried there. The emulator X64U 0.2.1 on the PC of the user shows the ground 9 points too far to the right with it, there -118 is right (says the user); not built, the user does not want it.
 The fast drawing, two players and the black lines (commit fe3d699) ran there on the same day: the user says that all looks right; the time of a picture was not read.
 Four tracks (PAL, a robot with drifts, one player): best laps 26.3, 29.0, 39.6 and 45.4 s, the race 1:22, 1:35, 2:00 and 2:21; the robot came 2nd or 3rd. A picture takes the same time on all four:
 21 ms, two players 25 on PAL and 28 on NTSC, 0 to 2 late lines in 45 s with five readings in between. Loading a track, its palette and tracks 2 to 4 are not tried on the real machine.
