@@ -20,6 +20,7 @@ import scene
 
 ANGLES, TILT, KERB = 64, .6, 6
 SEVENTHS, MIDDLE, BIAS, FIRST, PAGES = 7, 13, 13, 8, 24
+UNIT, SHIFT = 1, 1                              # texels in one of "how far"; the sum is shifted by so many bits to get the page. spin/data.py has others: no shift, 1.5 texels a page
 BAND = 8                                        # so far from an edge (texels, middle of the cell) it can still be seen, nearly always
 COLUMN, ROW = 19, 11                            # the cell in whose middle an entry lies exactly
 COLUMNS, ROWS = 39, 16
@@ -56,7 +57,7 @@ def world(t):
                 dx = at(u + h, v)[kind] - at(u - h, v)[kind]
                 dy = at(u, v + h)[kind] - at(u, v - h)[kind]
                 what[y][x] = 128 + 64 * kind + round(math.atan2(dy, dx) * 16 / math.pi) % 32
-                far[y][x] = max(0, min(2 * MIDDLE, round(values[kind]) + MIDDLE))
+                far[y][x] = max(0, min(2 * MIDDLE, round(values[kind] / UNIT) + MIDDLE))
             elif road < 0:
                 what[y][x] = pads.get((x // 2, y // 2)) or (LINE if s < 17 else DOTS if patch < .3 else ROAD)
             elif sea < 1:
@@ -70,7 +71,11 @@ def world(t):
 
 
 # ---- the tables
-near = [[round(8 * (((k % SEVENTHS + .5) / SEVENTHS - .5) * math.cos(d * math.pi / 16) + ((k // SEVENTHS + .5) / SEVENTHS - .5) * math.sin(d * math.pi / 16))) + BIAS for d in range(32)] for k in range(SEVENTHS ** 2)]
+def near_table():
+    return [[round(8 / UNIT * (((k % SEVENTHS + .5) / SEVENTHS - .5) * math.cos(d * math.pi / 16) + ((k // SEVENTHS + .5) / SEVENTHS - .5) * math.sin(d * math.pi / 16))) + BIAS for d in range(32)] for k in range(SEVENTHS ** 2)]
+
+
+near = near_table()
 
 
 def tile(kind, rel, d):
@@ -91,7 +96,7 @@ def characters():
     for c, rows in ART.items():
         chars[c] = tuple({"W": 1, "B": 2, "R": 3, ".": chars[c][0]}[p] for r in rows for p in r)
     plain = {(0,) * 32: ROAD, (1,) * 32: SNOW, (2,) * 32: SEA}
-    table = [[[tile(kind, rel, 2 * (p + FIRST) + .5 - MIDDLE - 2 * BIAS) for rel in range(32)] for kind in (0, 1)] for p in range(PAGES)]
+    table = [[[tile(kind, rel, (((p + FIRST) << SHIFT) + SHIFT / 2 - MIDDLE - 2 * BIAS) * UNIT) for rel in range(32)] for kind in (0, 1)] for p in range(PAGES)]
     used = {}
     for page in table:
         for rels in page:
@@ -189,7 +194,7 @@ def picture(what, far, table, u, v, a):
             if b >= 128:
                 edges += 1
                 d = b & 31
-                b = table[(far[y][x] + near[ck][d] + near[rk][d] >> 1) - FIRST][b >> 6 & 1][(d + rot) % 32]
+                b = table[(far[y][x] + near[ck][d] + near[rk][d] >> SHIFT) - FIRST][b >> 6 & 1][(d + rot) % 32]
             out.append(b)
     return [bytes(out[r * COLUMNS:(r + 1) * COLUMNS]) for r in range(ROWS)], edges
 

@@ -45,7 +45,8 @@ TABLES = [("kinds", 256), ("way_x", 48), ("way_y", 48), ("spot_x", MAX_SPOTS), (
 KINDS = "ROAD", "SNOW", "WATER", "PAD", "RAMP", "MIXED", "BOX", "MINE"
 
 
-def track(i):
+def values(i):
+    """-> the characters and the rows of the map of a track, and its tables (spin/data.py takes some of them too)"""
     t, k = tracks.TRACKS[i], ground.track(i)
     chars = k["chars"] + [0] * (256 - len(k["chars"]))
     rows = [r[:] for r in k["rows"]]
@@ -70,18 +71,23 @@ def track(i):
             spots.append((x_, y_, c))
     assert len(spots) <= MAX_SPOTS and len(k["boxes"]) == 9
     look = ground.LOOKS[i]
-    values = dict(kinds=kinds, way_x=[round(p[0] * 4) for p in k["points"]], way_y=[round(p[1] * 4) for p in k["points"]],
+    tables = dict(kinds=kinds, way_x=[round(p[0] * 4) for p in k["points"]], way_y=[round(p[1] * 4) for p in k["points"]],
                   start_x=[round(road(row + .5 + b / 4) * 4) + s * side for b, s in zip(BEHIND, (1, -1) * 4)], start_y=[row * 4 + 2 + b for b in BEHIND],
                   spot_x=[s[0] for s in spots], spot_y=[s[1] for s in spots], spot_c=[s[2] | 8 for s in spots], box_under=under,
                   way_n=[t["points"]], ahead_n=[t["ahead"]], fin_y=[row * 4 + 2], fin_x2=[(x + 8) * 4], spots_n=[len(spots)],
                   c_road=[look[0]], c_water=[look[1]], c_ice=[look[2]], c_kerb=[look[3] | 8])
+    return chars, rows, tables
+
+
+def track(i):
+    t, (chars, rows, values_) = tracks.TRACKS[i], values(i)
     tables = []
     for name, size in TABLES:
-        assert len(values[name]) <= size, name
-        tables += values[name] + [0] * (size - len(values[name]))
+        assert len(values_[name]) <= size, name
+        tables += values_[name] + [0] * (size - len(values_[name]))
     data = b"".join(ground.bytes_of(c) for c in chars) + bytes(tables)
     parts = [packed("track_%d" % (i + 1), data), packed("map_%d" % (i + 1), [c for r in rows for c in r])]
-    print("%s: kinds %s, %d spots, packed %s" % (t["name"], [kinds.count(v) for v in range(len(KINDS))], len(spots), [len(p) for p in parts]))
+    print("%s: kinds %s, %d spots, packed %s" % (t["name"], [values_["kinds"].count(v) for v in range(len(KINDS))], values_["spots_n"][0], [len(p) for p in parts]))
     return parts
 
 

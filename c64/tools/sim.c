@@ -108,20 +108,43 @@ static int sym(int n, char **v, const char *name) {
     fprintf(stderr, "no symbol %s\n", name); exit(1);
 }
 #define S(x) sym(n, v, #x)
-static const char *part[] = {"step", "camera", "sprites_on", "picture", "hud", "hand_over", "noises"};
-#define PARTS 7
+static const char *above[] = {"step", "camera", "sprites_on", "picture", "hud", "hand_over", "noises", 0};
+static const char *spin[] = {"step", "step", "moves", "camera", "other_screen", "sprites_on", "dots", "draw", "hud", "noises", 0};     /* the map that turns: spin/ */
+#define PARTS 12
+static int has(int n, char **v, const char *name) { size_t l = strlen(name); for (int k = 6; k < n; k++) if (!strncmp(v[k], name, l) && v[k][l] == '=') return 1; return 0; }
 int main(int n, char **v) {
     FILE *f = fopen(v[1], "rb"); int k, i, load, pictures = atoi(v[3]), skill = atoi(v[4]);
-    long sum[PARTS + 1] = {0}, most[PARTS + 1] = {0}, over[12] = {0};
+    long each[PARTS], worst[PARTS + 1] = {0}, sum[PARTS + 1] = {0}, most[PARTS + 1] = {0}, over[12] = {0};
     srand(1); for (k = 0; k < 65536; k++) m[k] = rand();
     load = fgetc(f); load |= fgetc(f) << 8; if (!fread(m + load, 1, 65536 - load, f)) return 2;
     fclose(f);
     m[1] = 0x35;
+    int turning = has(n, v, "moves"), parts = 0; const char **part = turning ? spin : above;
     int at[PARTS], state = S(state), lap = S(lap), place = S(place), total = S(total), nxt = S(nxt), px = S(px_h), py = S(py_h), yaw = S(yaw), turn = S(turn), wx = S(way_x), wy = S(way_y),
         speed = S(speed), charge = S(charge), drift = S(drift), key = S(key_h), item = S(item), last = -1, tail = 0;
-    for (i = 0; i < PARTS; i++) at[i] = sym(n, v, part[i]);
+    while (part[parts]) { at[parts] = sym(n, v, part[parts]); parts++; }
+    if (turning) {      /* the memory with the track is in the file already */
+        const char *sq[4] = {"m1l", "m1h", "m2l", "m2h"};
+        m[1] = 0x34;
+        for (i = 0; i < 4; i++) m[sym(n, v, sq[i]) + 1] = (S(SQ_L) >> 8) + 2 * i;
+        m[S(seed)] = atoi(v[5]) >> 4 | 1; m[S(level)] = m[S(cup)] = 0; m[S(track)] = atoi(v[5]) & 15;
+        run(S(begin_race)); run(S(init_factors)); m[S(draw_to)] = 0x44; m[S(angle)] = 0xff; m[S(view)] = m[S(view) + 1] = m[S(said)] = m[S(bar)] = m[S(ready)] = 0;
+    } else {
     run(S(boot)); m[S(seed)] = atoi(v[5]) >> 4 | 1; m[S(track)] = atoi(v[5]) & 15;
-    cyc = 0; run(S(load_track)); printf("load_track: %ld cycles\n", cyc); run(S(begin_race)); m[S(front)] = 1; m[S(dirty)] = 1; m[S(ready)] = 0; memset(spent, 0, sizeof spent);
+    cyc = 0; run(S(load_track)); printf("load_track: %ld cycles\n", cyc); run(S(begin_race)); m[S(front)] = 1; m[S(dirty)] = 1; m[S(ready)] = 0;
+    }
+    if (!pictures) {                                /* no race: pictures at the places in stdin (spin/test_view.py): x and y of the eight, the view -> screen, scrolling, ground, sprites, cycles */
+        int q[17];
+        for (;;) {
+            for (i = 0; i < 17; i++) if (scanf("%d", q + i) != 1) return 0;
+            for (i = 0; i < 8; i++) { m[S(px_l) + i] = q[2 * i]; m[S(px_h) + i] = q[2 * i] >> 8; m[S(py_l) + i] = q[2 * i + 1]; m[S(py_h) + i] = q[2 * i + 1] >> 8; }
+            m[S(view) + 1] = q[16]; cyc = 0;
+            run(S(camera)); run(S(other_screen)); run(S(sprites_on)); run(S(draw)); long c = cyc; run(S(below));
+            fwrite(m + (m[S(draw_to)] << 8), 1, 640, stdout); putchar(m[S(make_d016)]); putchar(m[S(make_d011)]); putchar(m[S(tile)]); putchar(m[S(surface)]);
+            fwrite(m + S(next_x), 1, 8, stdout); fwrite(m + S(next_y), 1, 8, stdout); putchar(m[S(next_msb)]); fwrite(&c, 4, 1, stdout); m[S(ready)] = 0;
+        }
+    }
+    memset(spent, 0, sizeof spent);
     int wn = m[S(way_n)];
     for (k = 0; k < pictures && tail < 100; k++) {
         int p = m[nxt], x = m[px], y = m[py], dx = m[wx + p] - x, dy = m[wy + p] - y;
@@ -135,17 +158,22 @@ int main(int n, char **v) {
         if (m[state] == 3) stick = 0;
         else if (m[item] && skill & 256 && k % 64 == 0) stick |= 1;
         long c, all = 0;
-        m[S(frames)]++; for (i = 0; i < PARTS; i++) { cyc = 0; run(at[i]); c = cyc; sum[i] += c; all += c; if (c > most[i]) most[i] = c; }
-        sum[PARTS] += all; if (all > most[PARTS]) most[PARTS] = all;
-        for (i = 0; i < 12; i++) over[i] += all > 8000 + 1000 * i;
+        if (turning) { m[S(ran)] = 2; m[S(ready)] = 0; } m[S(frames)]++; for (i = 0; i < parts; i++) { cyc = 0; run(at[i]); c = cyc; sum[i] += c; each[i] = c; all += c; if (c > most[i]) most[i] = c; }
+        {   /* the worst 25 pictures one after the other */
+            static long ring[25][PARTS + 1], now[PARTS + 1]; int j = k % 25;
+            for (i = 0; i <= parts; i++) { now[i] += (i < parts ? each[i] : all) - ring[j][i]; ring[j][i] = i < parts ? each[i] : all; }
+            if (k > 60 && now[parts] > worst[parts]) memcpy(worst, now, sizeof now);
+        }
+        sum[parts] += all; if (all > most[parts]) most[parts] = all;
+        for (i = 0; i < 12; i++) over[i] += all > (turning ? 26000 + 2000 * i : 8000 + 1000 * i);
         if (m[lap] != last) { printf("lap %d after %d:%02d.%02d place %d\n", m[lap], m[total + 2], m[total + 1], m[total], m[place]); last = m[lap]; }
         if (m[state] == 3) tail++;
     }
     printf("end: place %d, %d:%02d.%02d, points", m[place], m[total + 2], m[total + 1], m[total]);
     for (i = 0; i < 8; i++) printf(" %d", m[key + i]);
     printf("\n%d pictures\n", k);
-    for (i = 0; i <= PARTS; i++) printf("%-12s %6ld on average %6ld at most\n", i < PARTS ? part[i] : "all", sum[i] / k, most[i]);
-    printf("pictures over"); for (i = 0; i < 12; i++) printf(" %dk: %.1f%%", 8 + i, 100.0 * over[i] / k); printf("\n");
+    for (i = 0; i <= parts; i++) printf("%-12s %6ld on average %6ld at most %6ld in the worst 25 pictures\n", i < parts ? part[i] : "all", sum[i] / k, most[i], worst[i] / 25);
+    printf("pictures over"); for (i = 0; i < 12; i++) printf(" %dk: %.1f%%", turning ? 26 + 2 * i : 8 + i, 100.0 * over[i] / k); printf("\n");
     f = fopen(v[2], "w");
     for (i = 0; i < 65536; i++) if (spent[i]) fprintf(f, "%x %.1f\n", i, (double)spent[i] / k);
     fclose(f);

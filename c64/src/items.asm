@@ -10,7 +10,7 @@ BOX_BACK = 3            ; 16 steps, when a rival took it: short, or there is not
 BOX_OURS = 9
 
 begin_items:
-    ldx #31
+    ldx #size(spot_there) - 1
     lda #1
 -   sta spot_there,x
     dex
@@ -54,6 +54,14 @@ _air:
     dec box_t,x
     bne _r
     inc spot_there,x
+    .if TURNING
+    jsr corner_of
+    lda #C_BOX
+    ldx #3
+-   jsr put_square
+    dex
+    bpl -
+    .else
     ldy #C_BOX
     jsr corner_of
     ldx #0
@@ -68,6 +76,7 @@ _air:
     cpx #4
     bne -
     stx dirty
+    .endif
 _r  rts
 
 corner_of:              ; box x -> ptr
@@ -75,6 +84,37 @@ corner_of:              ; box x -> ptr
     sta wa
     lda spot_y,x
 at_map:                 ; wa, a: a character of the map -> ptr. x, y stay
+    .if TURNING             ; ptr_2: the row below it
+    sty _y
+    tay
+    lda page_of,y
+    sta ptr+1
+    lda page_of + 1,y
+    sta ptr_2+1
+    lda wa
+    sta ptr
+    sta ptr_2
+    ldy _y
+    rts
+_y  .byte 0
+put_square:             ; a: the character number x of the 2 x 2 at ptr. a, x stay
+    ldy square,x
+    cpx #2
+    bcs +
+    sta (ptr),y
+    rts
++   sta (ptr_2),y
+    rts
+get_square:             ; -> a
+    ldy square,x
+    cpx #2
+    bcs +
+    lda (ptr),y
+    rts
++   lda (ptr_2),y
+    rts
+square  .byte 0, 1, 0, 1
+    .else
     lsr
     ora #>MAP
     sta ptr+1
@@ -84,6 +124,7 @@ at_map:                 ; wa, a: a character of the map -> ptr. x, y stay
     sta ptr
     rts
 square  .byte 0, 1, 128, 129
+    .endif
 
 under_it:               ; what is under racer x -> a: K_...; wa, wa+1: its character. y is gone
     lda px_h,x
@@ -95,6 +136,12 @@ under_it:               ; what is under racer x -> a: K_...; wa, wa+1: its chara
     jsr at_map
     ldy #0
     lda (ptr),y
+    .if TURNING
+    bpl +
+    lda #K_MIXED        ; an edge
+    rts
++
+    .endif
     tay
     lda kinds,y
     rts
@@ -170,6 +217,20 @@ _roll:
     jmp sound_on
 
 put_back:               ; the four of box x / 4 (its first in x) to ptr
+    .if TURNING
+    txa
+    tay                 ; the four in y to y + 3
+    ldx #0
+-   sty cnt
+    lda box_under,y
+    jsr put_square
+    ldy cnt
+    iny
+    inx
+    cpx #4
+    bne -
+    rts
+    .else
 -   lda box_under,x
     sty cnt
     pha
@@ -184,6 +245,7 @@ put_back:               ; the four of box x / 4 (its first in x) to ptr
     bne -
     sty dirty
     rts
+    .endif
 
 take_mine:              ; x = who is on it
     stx who
@@ -220,6 +282,19 @@ mine_off:               ; mine y: what was there before
     tya
     asl
     asl
+    .if TURNING
+    tay
+    ldx #0
+-   sty cnt
+    lda under,y
+    jsr put_square
+    ldy cnt
+    iny
+    inx
+    cpx #4
+    bne -
+    rts
+    .else
     tax
     ldy #0
 -   sty cnt
@@ -234,6 +309,7 @@ mine_off:               ; mine y: what was there before
     bne -
     sty dirty
     rts
+    .endif
 
 hit:                    ; x = who
     lda spun,x
@@ -384,13 +460,19 @@ _y  clc
     sta wa+1
     jsr at_map
     ldx #3              ; not on a box or another mine
--   ldy square,x
+-
+    .if TURNING
+    jsr get_square
+    bmi +               ; an edge
+    .else
+    ldy square,x
     lda (ptr),y
+    .endif
     tay
     lda kinds,y
     cmp #K_BOX
     bcs _r
-    dex
++   dex
     bpl -
     lda wa+1
     pha
@@ -418,6 +500,21 @@ _y  clc
     tya
     asl
     asl
+    .if TURNING
+    tay
+    ldx #0
+-   sty cnt
+    jsr get_square
+    ldy cnt
+    sta under,y
+    lda #C_MINE
+    jsr put_square
+    ldy cnt
+    iny
+    inx
+    cpx #4
+    bne -
+    .else
     tax
     ldy #0
 -   sty cnt
@@ -435,6 +532,7 @@ _y  clc
     cpy #4
     bne -
     sty dirty
+    .endif
     ldx who
     lda #0
     sta item,x

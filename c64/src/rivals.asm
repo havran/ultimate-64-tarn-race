@@ -115,6 +115,9 @@ rivals:                 ; a step. x = 7 to 1, behind the finish we are one of th
     ldx #0
     jsr steer_rival
 _all:
+    .if TURNING             ; there they move once for each picture: spin/things.asm
+    jmp touching
+    .else
     ldx #CRAFTS - 1
 -   jsr one_step
     dex
@@ -124,6 +127,7 @@ _all:
     bne +
     jsr one_step        ; we, x = 0
 +   jmp touching
+    .endif
 
 one_step:               ; of racer x
     clc
@@ -333,6 +337,22 @@ _up adc #6
 _is lda wb
 _set:
     sta spd_h,x
+    .if TURNING
+    jsr step_of
+    lda vx_l,x          ; and two steps in one
+    asl
+    sta vx2_l,x
+    lda vx_h,x
+    rol
+    sta vx2_h,x
+    lda vy_l,x
+    asl
+    sta vy2_l,x
+    lda vy_h,x
+    rol
+    sta vy2_h,x
+    rts
+    .endif
 step_of:                ; actor x moves by a (1/64 texel) in each step from now on, in its direction
     #times
     ldy yaw_h,x
@@ -442,10 +462,10 @@ _a  stx who
     clc
     adc #TOUCH
     sta wb
-_b  dey
+_c  sec
+_b  dey                 ; the carry is set
     bmi _next
     lda wa
-    sec
     sbc px_h,y
     cmp #2 * TOUCH
     bcs _b
@@ -457,13 +477,13 @@ _b  dey
     tya
     bne +
     lda lift+1          ; we are in the air
-    bne _b
+    bne _c
     lda #4              ; it is us
     sta sound
     lda #5
     sta sound_t
 +   jsr _push
-    jmp _b
+    jmp _c
 _next:
     dex
     dex

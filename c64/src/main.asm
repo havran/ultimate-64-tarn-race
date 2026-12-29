@@ -24,6 +24,7 @@ VIEW_H = 171
 FIRST_BLOCK = (SPRITES & $3fff) / 64
 STEPS_MOST = 3
 TRACKS = 4
+TURNING = 0              ; 1: the race on the map that turns (spin/main.asm), which shares some of these files
     .weak
 MEASURE = 0             ; 1: how long the parts of a picture take (tools/timing.py)
     .endweak

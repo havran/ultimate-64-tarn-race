@@ -3,12 +3,18 @@
 LEVEL_BY = 4
 LEVEL_MOST = 16
 GETS = [10, 8, 6, 5, 4, 3, 2, 1]
+    .if !TURNING
 sort_h  = make_x        ; what counts most,
 sort_m  = make_y        ; then this,
 sort_l  = make_p        ; then this
 order   = make_c        ; who is first, second ...
+    .endif
 
+    .if TURNING
+table_on:               ; spin/main.asm loads this first
+    .else
 results:
+    .endif
     ldx #$ff
     txs
     ldx track           ; the best lap on this track

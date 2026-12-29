@@ -1,11 +1,15 @@
 ; Products, directions
 
-SQ = $c000              ; f(n) = n * n / 4 for 0 to 510, low and high; then f(n - 255)
+; SQ: f(n) = n * n / 4 for 0 to 510, low and high; then f(n - 255)
+    .if !TURNING
+SQ = $c000
+    .endif
 SQ_L = SQ
 SQ_H = SQ + $200
 SQ2_L = SQ + $400
 SQ2_H = SQ + $600
 
+    .if !TURNING
 make_tables:
     ldx #0              ; the high bytes of the pointers never change
     lda #>SQ_L
@@ -71,6 +75,7 @@ _all:
     inx
     bne -
     rts
+    .endif
 
 mul_y:                  ; y times the number in m1l, m1h (and the other way round in m2l, m2h) -> wb. x stays
     sec
@@ -181,14 +186,6 @@ random:                 ; -> a. x, y stay
     eor seed+1
     rts
 
-sine    .for i = 0, i < 320, i += 1       ; without its sign, 255 = 1
-    .byte <int(255.4 * abs(sin(i * 3.14159265358979 / 128)) + 0.3)
-    .endfor
-cosine = sine + 64
-logs    .byte 0
-    .for i = 1, i < 256, i += 1
-    .byte <int(32 * log(i) / log(2) + 0.5)
-    .endfor
-atans   .for i = 0, i < 256, i += 1      ; of 2 ** (-i / 32), 256 = a full turn
-    .byte <int(atan(2.0 ** (-i / 32.0)) * 128 / 3.14159265358979 + 0.5)
-    .endfor
+    .if !TURNING
+    .include "tables.asm"
+    .endif

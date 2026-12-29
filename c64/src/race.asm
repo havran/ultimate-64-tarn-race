@@ -89,7 +89,13 @@ _beep:
     jmp sound_on
 
 read_joy:               ; port 2. fired: how long fire is held
+    .if TURNING
+    inc $01             ; $34 -> $35: the I/O
+    .endif
     lda $dc00
+    .if TURNING
+    dec $01
+    .endif
     eor #$ff
     and #31
     sta joy
@@ -574,6 +580,7 @@ _south:
     inc py_h,x
 +   rts
 
+    .if !TURNING            ; spin/view.asm has its own one
 below:                  ; tile and surface under the hovercraft: what is drawn there
     lda py_h
     lsr
@@ -646,6 +653,7 @@ _road:
 +   stx surface
     rts
 _mask .byte $c0, $30, $0c, $03
+    .endif
 
 laps:
     lda lapmsg

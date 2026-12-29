@@ -1,4 +1,4 @@
-"""python3 tools/profile.py [pictures] [--drift] [--items] [--look N] [--track N] [--seed N]: a race in the simulator (tools/sim.c): cycles of the parts of a picture and of each routine, laps and places"""
+"""python3 tools/profile.py [pictures] [--drift] [--items] [--look N] [--track N] [--seed N] [--spin]: a race in the simulator (tools/sim.c): cycles of the parts of a picture and of each routine, laps and places. --spin: the race on the map that turns"""
 import bisect
 import os
 import re
@@ -9,18 +9,29 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILD = os.path.join(ROOT, "build")
 
 
-def symbols():
-    with open(os.path.join(BUILD, "race.lbl")) as f:
+def symbols(name="race"):
+    with open(os.path.join(BUILD, name + ".lbl")) as f:
         return {m[1]: int(m[3], 16 if m[2] else 10) for m in re.finditer(r"^(\w+)\s*=\s*(\$?)([0-9a-f]+)\s*$", f.read(), re.M)}
+
+
+def simulator():
+    source, sim = os.path.join(ROOT, "tools", "sim.c"), os.path.join(BUILD, "sim")
+    if not os.path.exists(sim) or os.path.getmtime(sim) < os.path.getmtime(source):
+        subprocess.run(["gcc", "-O2", "-w", "-o", sim, source, "-lm"], check=True)
+    return sim
+
+
+def arguments(name):
+    return ["%s=%x" % (k, v) for k, v in symbols(name).items() if len(k) > 2]
 
 
 def race(pictures=6000, look=14, drift=False, items=False, track=1, seed=1, prg="race.prg"):
     """What the simulator prints, and the cycles a picture of each routine"""
-    source, sim = os.path.join(ROOT, "tools", "sim.c"), os.path.join(BUILD, "sim")
-    if not os.path.exists(sim) or os.path.getmtime(sim) < os.path.getmtime(source):
-        subprocess.run(["gcc", "-O2", "-w", "-o", sim, source, "-lm"], check=True)
-    names, prof = symbols(), os.path.join(BUILD, "race.prof")
-    out = subprocess.run([sim, os.path.join(BUILD, prg), prof, str(pictures), str(look + 128 * drift + 256 * items), str(track - 1 + 16 * seed)] + ["%s=%x" % (k, v) for k, v in names.items() if len(k) > 2], check=True, text=True, stdout=subprocess.PIPE).stdout
+    if prg == "spin":                           # the map that turns: a file with all of the memory for each track (spin/build.py)
+        prg = os.path.join("spin", "memory_%d.bin" % track)
+    program, prof = "spin" if "spin" in prg else "race", os.path.join(BUILD, "race.prof")
+    names = symbols(program)
+    out = subprocess.run([simulator(), os.path.join(BUILD, prg), prof, str(pictures), str(look + 128 * drift + 256 * items), str(track - 1 + 16 * seed)] + arguments(program), check=True, text=True, stdout=subprocess.PIPE).stdout
     places = sorted((v, k) for k, v in names.items() if k[0].islower() and v >= 0x801)
     sums = {}
     with open(prof) as f:
@@ -34,6 +45,6 @@ def race(pictures=6000, look=14, drift=False, items=False, track=1, seed=1, prg=
 if __name__ == "__main__":
     words = [int(a) for a in sys.argv[1:] if a.isdigit()]
     number = lambda name, usual: int(sys.argv[sys.argv.index(name) + 1]) if name in sys.argv else usual
-    out, sums = race(words[0] if words and words[0] > 200 else 9000, number("--look", 14), "--drift" in sys.argv, "--items" in sys.argv, number("--track", 1), number("--seed", 1))
+    out, sums = race(prg="spin" if "--spin" in sys.argv else "race.prg", pictures=words[0] if words and words[0] > 200 else 9000, look=number("--look", 14), drift="--drift" in sys.argv, items="--items" in sys.argv, track=number("--track", 1), seed=number("--seed", 1))
     print(out, end="")
     print(", ".join("%s %d" % (k, v) for k, v in sorted(sums.items(), key=lambda x: -x[1]) if v > 15))

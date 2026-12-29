@@ -25,6 +25,7 @@ at .macro               ; row, column, colour: before a text
 
 title:
     jsr dark
+    .if !TURNING            ; there it was loaded together with this
     ldx #3
 -   txa                 ; the picture
     pha
@@ -41,6 +42,7 @@ title:
     tax
     dex
     bpl -
+    .endif
     lda $dd00
     and #$fc
     ora #1
@@ -413,10 +415,12 @@ about_line:             ; the text about the track to T_LINE, with the best lap
     sta T_LINE + 38
     stx T_LINE + 37
 _e  rts
+    .if !TURNING
 title_to_l .byte <T_BITS, <(T_BITS + 2560), <(T_BITS + 5760), <T_SCREEN
 title_to_h .byte >T_BITS, >(T_BITS + 2560), >(T_BITS + 5760), >T_SCREEN
 title_from_l .byte <title_1, <title_2, <title_3, <title_4
 title_from_h .byte >title_1, >title_2, >title_3, >title_4
+    .endif
 logo_x_of .byte range(LOGO_X, LOGO_X + 192, 48), range(LOGO_X + 3, LOGO_X + 195, 48)
 logo_y_of .fill 4, LOGO_Y
     .fill 4, LOGO_Y + 3
@@ -434,9 +438,11 @@ ready_words:
 chosen  .byte 0
 due     .byte 0
 beat    .word 0
+    .if !TURNING
 best_m  .fill TRACKS, $ff   ; the best lap on each track
 best_s  .fill TRACKS, 0
 best_h  .fill TRACKS, 0
+    .endif
 
 dark:                   ; silence, no interrupts, nothing on the screen
     sei
