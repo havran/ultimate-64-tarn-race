@@ -6,9 +6,9 @@ It scrolls in all directions with 50 pictures a second. The same race in 3D, for
 | | |
 | --- | --- |
 | ![The choice at the start](docs/choice.png) | ![Seen from above](docs/above.png) |
-| ![The map turns](docs/turning.png) | ![In 3D](../docs/race.png) |
+| ![The map turns](docs/turning.png) | ![Results](docs/results.png) |
 
-**The cartridge** (`tarn-race.crt`, Magic Desk, 256 KB) has three versions of the race:
+**[The cartridge](https://github.com/havran/ultimate-64-tarn-race/releases/latest)** (CRT, Magic Desk, 256 KB) has three versions of the race:
 
 | | | runs on |
 | --- | --- | --- |

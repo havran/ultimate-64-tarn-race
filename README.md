@@ -4,7 +4,7 @@
 half melted moon Tarn, eight hovercraft, drifts, boosts and items, for one player or for two on a split screen.
 Written in 6502 assembly.
 
-**[Download the game](https://github.com/havran/ultimate-64-tarn-race/releases/latest)** (one PRG file)
+**[Download the game](https://github.com/havran/ultimate-64-tarn-race/releases/latest)**: a cartridge (CRT) with this race and two versions for any C64, or this race alone (PRG)
 
 | | |
 | --- | --- |
@@ -18,7 +18,7 @@ second on PAL and 30 on NTSC.
 
 [c64/](c64/README.md) has the same race for a plain C64 without turbo and REU, seen from above, in two versions: with a map
 that stands still and with one that turns. A cartridge has them and the 3D race together; one chooses at the start.
-There is no download of it yet, it has to be built.
+It is in the [download](https://github.com/havran/ultimate-64-tarn-race/releases/latest) too.
 
 | | |
 | --- | --- |
@@ -32,7 +32,7 @@ There is no download of it yet, it has to be built.
   switched on.
 - A joystick in port 2, a second one in port 1 for the second player.
 
-Load the PRG file and start it with `RUN`, or run it from the menu of the Ultimate. It is one packed file and unpacks
+Run the cartridge (CRT) or the PRG file from the menu of the Ultimate, or load the PRG file and start it with `RUN`. It is one packed file and unpacks
 itself. Records are lost when the machine is switched off.
 
 The colours of the ground are written to the cycle. If another machine shows the ground too far to the left or right, change
