@@ -56,6 +56,9 @@
      Pod zadávaním upozornenie (tvoje želanie): `NAME AND RECORDS ARE KEPT IN THE FLASH MEMORY OF THE ULTIMATE. A FIRMWARE UPDATE CAN ERASE THEM: ANSWER "NO" TO "REFORMAT FLASH DISK?"`
      Keď je Command Interface vypnuté, hra sa na meno nepýta a nič neukladá.
      Zadávanie pobeží ešte pred rozbalením hry (vlastný malý program), takže nezaberie tých pár voľných bajtov v 3D verzii (nápad, nevyskúšané).
+   - **Viac hráčov na jednom Ultimate** (tvoja otázka): súbor má zoznam najviac 6 mien, každé má svoje najlepšie kolo na každej trati a najviac bodov v pohári (asi 150 bajtov spolu). Hra si pamätá, kto hral naposledy, takže kto hrá sám, zoznam nevidí.
+     Kláves N na titulke: zoznam mien, NEW PLAYER, fire vyberie. Rekord trate ukazuje, kto ho má; z toho je aj miestny rebríček trate. V režime pre dvoch si druhý hráč vyberie zo zoznamu tiež, inak je PLAYER 2.
+     Online ide skóre vždy na účet prihlásený v prehliadači, preto preteky dvoch hráčov naraz neposielať.
    - **C64Cade:** ich [doplnok](https://www.c64cade.com) si číta pamäť Ultimate asi raz za sekundu, hra nič neposiela, meno dáva účet hráča. Do [c64-cheevos](https://github.com/hayesmaker/c64-cheevos) (MIT) treba pridať triedu našej hry; štyri trate a pohár = päť variantov.
      U nás: 16 bajtov na pevnej adrese, rovnakej vo všetkých verziách (značka, verzia hry, stav, trať, miesto, čas, najlepšie kolo, body, počítadlo pretekov). Ich rebríčky sú na body, preto body = o koľko si bol rýchlejší ako 5 minút, v stotinách sekundy.
      Čítanie 16 bajtov raz za sekundu dalo v 3D verzii 1 oneskorený riadok na 20 čítaní, PAL aj NTSC (ue2emu); na skutočnom Ultimate treba vyskúšať.
