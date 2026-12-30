@@ -3,6 +3,8 @@
 Racing game in the style of the kart games with a flat, turning track, for one player (joystick in port 2) or two on a split screen (the second one in port 1). Our own content only: the moon Tarn and the hovercraft
 come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names, characters, tracks, music). The aim: it must be fun.
 
+`c64/`: the same race for any C64, seen from above in two versions, and the cartridge with all three; it has its own `CLAUDE.md`. It uses `tools/` and `build/race.prg` of this folder: after a change here build the cartridge again (`python3 c64/cart.py`).
+
 ## Commands
 - `python3 build.py`: `build/race.prg` for the real Ultimate, packed; `build/race_emu.prg` for ue2emu (`SHIFT` differs), not packed. `--quick`: only this one.
 - `python3 tools/test_packed.py` does the packed program unpack itself (`race_emu_packed.prg`)?
@@ -159,7 +161,7 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 
 - The registers of the VIC for a mode come from the program loaded for it: `sky_fine` was 0 there, and the first frame of each race had a wrong sky.
 - One player draws where two have the black gap between the views: `record.asm` clears it before each race of two.
-- `leave.asm` (page 2): RUN/STOP + RESTORE in the race and in the title go back to the first screen of the common cartridge of `../tarn-race-c64`, when it is there ("TA" at `$8009` after `$de00` = 0); otherwise to the title as before.
+- `leave.asm` (page 2): RUN/STOP + RESTORE in the race and in the title go back to the first screen of the common cartridge (`c64/src/cart.asm`), when it is there ("TA" at `$8009` after `$de00` = 0); otherwise to the title as before.
 - `boot.asm` is dark (`$d011` = `$0b`) until the title is there; the message is seen only when `speed_test` fails or the REU is missing. Before, the program could be seen as garbage below the message.
 - Two things in the same page of the REU: the end of the title had the pattern of the tiles. Look at the sizes after each change of `_parts` in `boot.asm`.
 

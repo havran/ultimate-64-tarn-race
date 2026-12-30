@@ -369,7 +369,7 @@ fn main() {
     let count = t.n();
     let craft: Vec<(usize, Vec<P3>)> = (0..count).map(|_| { let (c, n) = (t.n(), t.n()); (c, (0..n).map(|_| [t.f(), t.f(), t.f()]).collect()) }).collect();
 
-    // ---- the ground. The rules are those of fields() in ../tarn-race/tools/gen.py: the distance to the way tells road, kerb and snow; shore and lakes
+    // ---- the ground. The rules are those of fields() in ../tools/gen.py: the distance to the way tells road, kerb and snow; shore and lakes
     let mut along = vec![0f64];
     for i in 0..n { let (a, b) = (path[i], path[(i + 1) % n]); along.push(along[i] + (a[0] - b[0]).hypot(a[1] - b[1])) }
     let mut rows: Vec<(Vec<[u8; 3]>, Vec<u8>, Vec<[u8; 3]>)> = (0..GROUND).map(|_| (vec![], vec![], vec![])).collect();

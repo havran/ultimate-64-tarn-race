@@ -1,5 +1,5 @@
 ; The cartridge (Magic Desk, 8 KB banks at $8000, $de00 = the bank, bit 7 = off): bank 0 looks what the machine can do and starts one of the three: 2D from above, 2D on the map
-; that turns (spin/), both on any C64, or 3D (../tarn-race: Ultimate 64 with 64 MHz and REU). ../cart.py puts it together and writes build/cart.inc: where they lie, our letters.
+; that turns (spin/), both on any C64, or 3D (the folder above: Ultimate 64 with 64 MHz and REU). ../cart.py puts it together and writes build/cart.inc: where they lie, our letters.
 ; Nothing starts by itself, and 2D is chosen first on each machine (the wishes of the user).
 ; It looks like the titles of all (tools/title.py): 15 rows in multicolour, below them text in hires. No interrupts: it waits for the lines
 
@@ -53,7 +53,7 @@ copy .macro             ; from, to, pages
     * = $8000
     .word cold, $febc   ; RESTORE does nothing
     .byte $c3, $c2, $cd, $38, $30
-    .byte $54, $41      ; "TA": RUN/STOP with RESTORE in both races looks for it and comes back to "cold" (stop_key in main.asm, leave.asm in ../tarn-race)
+    .byte $54, $41      ; "TA": RUN/STOP with RESTORE in both races looks for it and comes back to "cold" (stop_key in main.asm, ../src/leave.asm)
 cold:
     sei
     cld

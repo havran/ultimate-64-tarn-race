@@ -7,11 +7,11 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "turn"))
-import gen_ram as g                     # (it takes "gen" and "tracks" of ../tarn-race/tools)
+import gen_ram as g                     # (it takes "gen" and "tracks" of ../tools)
 
 OUT = os.path.join(ROOT, "build", "spin")
 sys.path.insert(0, os.path.join(ROOT, "tools"))      # from here on "title" and so on are those there
-for name in [k for k, m in sys.modules.items() if os.path.join("tarn-race", "tools") in (getattr(m, "__file__", None) or "") and k not in ("tracks",)]:
+for name in [k for k, m in sys.modules.items() if k != "tracks" and os.path.dirname(os.path.abspath(getattr(m, "__file__", None) or "/")) == os.path.join(os.path.dirname(ROOT), "tools")]:
     del sys.modules[name]               # gen_ram keeps the ones it has
 above = importlib.util.module_from_spec(importlib.util.spec_from_file_location("gen_above", os.path.join(ROOT, "tools", "gen.py")))
 above.__spec__.loader.exec_module(above)

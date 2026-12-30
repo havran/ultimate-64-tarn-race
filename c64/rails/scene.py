@@ -1,4 +1,4 @@
-"""python3 rails/scene.py [TRACK]: writes build/rails/scene.txt for rails/render.rs: the way of the camera, the ground and everything that stands on it, from the tracks of ../tarn-race.
+"""python3 rails/scene.py [TRACK]: writes build/rails/scene.txt for rails/render.rs: the way of the camera, the ground and everything that stands on it, from the tracks of the 3D race (../tools).
 Then renders all views, makes the pictures for the page (rails/page.html) and build/rails/look_*.png. All colours are those of the C64."""
 import json
 import math
@@ -12,7 +12,7 @@ import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "build", "rails")
-sys.path.insert(0, os.path.join(ROOT, "..", "tarn-race", "tools"))
+sys.path.insert(0, os.path.join(ROOT, "..", "tools"))
 import craft
 import gen
 import scenery

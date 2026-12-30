@@ -1,4 +1,4 @@
-"""The title, the same as that of the 3D race (../tarn-race/tools/title.py): mountains, the logo, the four tracks side by side, two boxes. python3 tools/title.py: build/look_title.png
+"""The title, the same as that of the 3D race (../tools/title.py): mountains, the logo, the four tracks side by side, two boxes. python3 tools/title.py: build/look_title.png
 
 A multicolour bitmap in the colours of the C64: 160 x 200 points, in each cell of 4 x 8 three free colours and one for the whole region:
 lines 0 to 63 white, 64 to 175 the grey of the road; below them three rows of hires text that the program writes. The logo are sprites."""

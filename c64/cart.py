@@ -1,4 +1,4 @@
-"""python3 cart.py: build/tarn-race.crt, one cartridge with the three races: 2D from above, 2D on the map that turns (spin/), 3D (../tarn-race, Ultimate 64). src/cart.asm chooses.
+"""python3 cart.py: build/tarn-race.crt, one cartridge with the three races: 2D from above, 2D on the map that turns (spin/), 3D (.., Ultimate 64). src/cart.asm chooses.
 
 Magic Desk (type 19), 32 banks of 8 KB: 0 the launcher, 1 its picture, then the programs 2D and 3D without their load address, then the banks of build/spin/rom.bin. Build all three before."""
 import os
@@ -14,7 +14,7 @@ import title
 ROOT = os.path.dirname(os.path.abspath(__file__))
 BUILD = os.path.join(ROOT, "build")
 BANK, BANKS = 0x2000, 32
-PROGRAMS = {"2D": os.path.join(BUILD, "race.prg"), "3D": os.path.join(ROOT, "..", "tarn-race", "build", "race.prg")}
+PROGRAMS = {"2D": os.path.join(BUILD, "race.prg"), "3D": os.path.join(ROOT, "..", "build", "race.prg")}
 HOME = 12               # "home" in spin/cart.asm: the number of its first bank
 
 rom, lines = [bytes(title.launcher()).ljust(BANK, b"\xff")], []

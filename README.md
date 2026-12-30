@@ -14,9 +14,19 @@ Written in 6502 assembly.
 The ground is a turning plane where each point has a colour of its own (16 colours of our own palette), 25 pictures a
 second on PAL and 30 on NTSC.
 
+## For any C64: `c64/`
+
+[c64/](c64/README.md) has the same race for a plain C64 without turbo and REU, seen from above, in two versions: with a map
+that stands still and with one that turns. A cartridge has them and the 3D race together; one chooses at the start.
+There is no download of it yet, it has to be built.
+
+| | |
+| --- | --- |
+| ![The choice at the start](c64/docs/choice.png) | ![The map turns](c64/docs/turning.png) |
+
 ## What you need
 
-- An Ultimate 64 with 64 MHz. A C64 without it, also with an Ultimate cartridge, is too slow. It was played on an
+- For the 3D race an Ultimate 64 with 64 MHz. A C64 without it, also with an Ultimate cartridge, is too slow. It was played on an
   Ultimate 64-II (firmware 3.16, PAL). NTSC was tested in an emulator only.
 - In its menu: *Turbo Control* = `U64 Turbo Registers`, *Command Interface* = `Enabled` (for our colours), and the REU
   switched on.
@@ -66,6 +76,7 @@ Left of the first track is the **cup**: all four tracks, 10, 8, 6, 5, 4, 3, 2, 1
 | | |
 | --- | --- |
 | `src/` | the game; `main.asm` has the memory map and the main loop |
+| `c64/` | the versions for any C64 and the cartridge, with their own `README.md` and `build.py` |
 | `tools/tracks.py`, `tools/scenery.py`, `tools/craft.py`, `tools/title.py` | tracks, things beside the road, hovercraft, title |
 | `tools/test_*.py`, `tools/check.py`, `tools/fuzz.py` | tests; most of them drive the game in the emulator ue2emu |
 | `CLAUDE.md` | how everything works, in detail |

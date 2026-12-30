@@ -42,7 +42,8 @@
 - Drift sa skončí aj vtedy, keď sa páka vráti do stredu (predtým len pustením fire, na joysticku to pôsobilo zaseknuto). Vznášadlo už občas neskočí samo. V drifte zatáča o 12 % pomalšie.
 - Keď vyhráš, všetci súperi v ďalších pretekoch o kúsok zrýchlia (najviac 4-krát po sebe), po 2. až 5. mieste sa vracajú späť a po 6. až 8. trochu spomalia.
 - Verejné repo na GitHube: havran/ultimate-64-tarn-race, licencia MIT.
-- Čistý štart: do titulky je tma, nápis o čakaní na 64 MHz sa ukáže len vtedy, keď turbo naozaj chýba (ešte nie je na GitHube). Spoločná cartridge s 2D verziou je v `../tarn-race-c64`. Z nej sa RUN/STOP + RESTORE vráti na výber 2D/3D.
+- Čistý štart: do titulky je tma, nápis o čakaní na 64 MHz sa ukáže len vtedy, keď turbo naozaj chýba (nie je ešte vo vydaní 1.0.0). Z cartridge sa RUN/STOP + RESTORE vráti na výber verzie.
+- C64 verzie (2D zhora, 2D s otáčavou mapou) a cartridge so všetkými tromi sú v priečinku `c64/`, plán k nim je v `c64/PLAN.md`.
 
 ## Ďalej
 1. Skúsiť na skutočnom Ultimate: celý pohár, vyrovnaní súperi, medzera pod tabuľkou.

@@ -1,4 +1,4 @@
-; RUN/STOP and RESTORE back to the first screen of the cartridge (../tarn-race-c64/src/cart.asm). Without that cartridge it comes back and does nothing
+; RUN/STOP and RESTORE back to the first screen of the cartridge (c64/src/cart.asm). Without that cartridge it comes back and does nothing
 
 leave:
     php

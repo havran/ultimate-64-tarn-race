@@ -13,6 +13,7 @@
 - 2D je ľahšie (tvoja pripomienka: ťažko sa udržať na ceste): rýchlosť asi o 14 % nižšia, kamera ukazuje viac cesty vpredu, s pákou v strede sa vznášadlo samo mierne stáča po trati, sneh brzdí menej.
   Robot, ktorý jazdí ako začiatočník, bol na tretej trati predtým 24 % času mimo cesty, teraz 10 %, na štvrtej 31 % a 14 % (ue2emu).
 - Súperi v 2D sú pomalší a prispôsobia sa: po tvojej výhre trochu zrýchlia, po 6. až 8. mieste spomalia.
+- Na GitHube: C64 verzie sú od 30. 12. 2026 v repozitári 3D hry `ultimate-64-tarn-race`, v priečinku `c64/` (predtým samostatný priečinok `tarn-race-c64`).
 
 ## Skúšané
 - 2D verzia ako PRG spustená na skutočnom Ultimate 29. 12. 2026 (ešte so starou titulkou), čakáme na dojmy.
@@ -34,4 +35,3 @@
   Beží na každom C64 bez REU: 25 obrázkov za sekundu na PAL, asi 30 na NTSC, s turbom Ultimate 64 rovno 50 (merané v emulátoroch). Podrobnosti sú v `docs/spin.md`.
   - Treba ju vyskúšať na Ultimate a povedať, či je obťažnosť dobrá.
   - Rozhodnuté: v spoločnej cartridge je ako tretia možnosť, predvolené ostáva 2D zhora.
-- Rozhodnúť, kam to dať na GitHub: do repozitára 3D verzie alebo samostatne.
