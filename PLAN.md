@@ -47,10 +47,13 @@
 
 ## Ďalej
 1. Skúsiť na skutočnom Ultimate: celý pohár, vyrovnaní súperi, medzera pod tabuľkou.
-2. **Meno hráča, uložené rekordy a rebríček na internete** (tvoj nápad, 30. 12. 2026). Čo som zistil z dokumentácie (neskúšané):
-   - Meno a rekordy: na Ultimate vie hra cez Command Interface zapísať súbor na USB, takže cartridge môže ostať. Obyčajný C64 by ich uložil na disketu v mechanike 8.
-   - Rebríček: [C64Cade](https://www.c64cade.com) si skóre číta sám z pamäte Ultimate asi raz za sekundu (doplnok do prehliadača), hra nič neposiela. Meno dáva účet hráča na ich stránke.
-     Hru treba pridať do [c64-cheevos](https://github.com/hayesmaker/c64-cheevos) (MIT, autori hier sú vítaní): trieda, ktorá pozná adresy v pamäti; štyri trate = štyri varianty.
-     Od nás to chce malý blok na pevnej adrese: preteky bežia / koniec, trať, čas, najlepšie kolo. Treba overiť, či ich rebríček vie „menej je lepšie", inak čas prepočítať na body, a či čítanie pamäte neruší obraz 3D verzie.
-     Ich verejné API skóre neprijíma, len ukazuje stav ich živého kanála.
-3. Ukladanie rekordov, hudba. V súbore je na to asi 85 bajtov, v pamäti asi 60 (zriedkavé veci idú do REU): hudba by chcela disk alebo cartridge.
+2. **Meno hráča, uložené rekordy a rebríček na internete** (tvoj nápad, 30. 12. 2026). Návrh, ešte nezačaté:
+   - **Kam ukladať:** Ultimate má vnútornú pamäť, disk `/Flash` (na U64-II asi 10,6 MB). Vyskúšané v ue2emu na firmvéri 3.15a: hra cez Command Interface zapíše 100 bajtov do `/Flash/tarnrace.sav`, zápis prežil reset aj vypnutie.
+     Otvára sa s `$0A` (zápis) a `$01` (čítanie); `$0E` z dokumentácie existujúci súbor odmietne. Ukladať len pri novom rekorde alebo mene a nikdy nie počas jazdy: zápis maže celé 4 KB a miesto sa neopotrebúva rovnomerne (zdrojový kód firmvéru).
+     Súbor zmizne, len keď ho niekto zmaže v menu alebo pri aktualizácii firmvéru povolí „Reformat Flash Disk?". Bez Command Interface sa hrá ako doteraz. Obyčajný C64: disketa v mechanike 8.
+   - **Meno:** najviac 8 písmen, zadá sa joystickom raz, potom je v tabuľke namiesto YOU a pri rekorde trate.
+   - **C64Cade:** ich [doplnok](https://www.c64cade.com) si číta pamäť Ultimate asi raz za sekundu, hra nič neposiela, meno dáva účet hráča. Do [c64-cheevos](https://github.com/hayesmaker/c64-cheevos) (MIT) treba pridať triedu našej hry; štyri trate a pohár = päť variantov.
+     U nás: 16 bajtov na pevnej adrese, rovnakej vo všetkých verziách (značka, verzia hry, stav, trať, miesto, čas, najlepšie kolo, body, počítadlo pretekov). Ich rebríčky sú na body, preto body = o koľko si bol rýchlejší ako 5 minút, v stotinách sekundy.
+     Čítanie 16 bajtov raz za sekundu dalo v 3D verzii 1 oneskorený riadok na 20 čítaní, PAL aj NTSC (ue2emu); na skutočnom Ultimate treba vyskúšať.
+   - Miesto: v súbore 3D verzie je voľných asi 85 bajtov, toto potrebuje asi 600 až 900 (odhad). Najprv treba rozbaľovať na dvakrát.
+3. Hudba. V súbore je na to asi 85 bajtov, v pamäti asi 60 (zriedkavé veci idú do REU): hudba by chcela disk alebo cartridge.
