@@ -1,0 +1,59 @@
+# TARN RACE for a plain C64, and the cartridge with all three races
+
+The race of `../tarn-race` (Ultimate 64, 3D) seen from above, on any C64 at 1 MHz without REU. 50 pictures a second, PAL and NTSC.
+The user is Slovak: answer in Slovak, `PLAN.md` is in Slovak and must be kept up to date. The code speaks simple English.
+
+## Rules
+- Our own content only: same tracks, names and look as `../tarn-race`, nothing from other games.
+- After a change of drawing or interrupts: `python3 build.py && python3 tools/test_edge.py && python3 tools/test_edge.py --ntsc`, then look at a picture (`tools/look.py`).
+- After a change of the title: `tools/test_title.py`, of the cartridge: `python3 cart.py`, `tools/test_cart.py`, `tools/test_title.py --cart`, `tools/test_back.py`, each also with `--ntsc`.
+- Numbers: say where they were measured.
+
+## Files
+- `build.py [--measure]` -> `build/race.prg` (not packed, 44.6 KB) or `race_m.prg` for the measurements. `cart.py` -> `build/tarn-race.crt` with 2D from above, 2D on the map that turns, 3D; needs all three to be built before
+  (`python3 build.py`, `python3 spin/build.py`, `python3 build.py` in `../tarn-race`). 256 KB, 25 of 32 banks used: 0 the launcher, 1 its picture, 2 to 7 2D, 8 to 11 3D, 12 to 24 `build/spin/rom.bin`.
+- `src/main.asm` memory map, variables, main loop, RUN/STOP + RESTORE. `show` interrupts, `picture` camera, sprites, ground, `numbers`, `race` driving, laps, `rivals`, `items`, `sound`,
+  `panel` (two rows), `load` start and unpacking, `title`, `table` results and cup, `packed` where the packed parts lie, `cart` the launcher of the cartridge.
+- `tools/tracks.py` the tracks (the same file as in `../tarn-race`), `ground.py` tracks -> characters, `crafts.py` sprites, `title.py` pictures of the title and the launcher, `gen.py` all of it into `build/`.
+- `tools/sim.c`, `profile.py` a whole race in a simulator (seconds): `--items --drift --track N`. `robot.py` drives in ue2emu, `timing.py` measures there, `look.py` takes pictures.
+  `test_edge.py`, `test_title.py` need VICE (cycles). `emu.py` starts our own emulators, `vice.py` registers and joystick there.
+
+## How it works
+- Multicolour characters, 4 colours for a track (`LOOKS` in `ground.py`), at most 256 characters: edges are clustered. `FIXED` numbers are the same on all tracks: points, waves, marks, boxes, mines.
+- Two screens; a new one is copied (23 x 39 characters) when the corner of the view goes to another character. The main loop may be one picture in front: `make_*` -> `hand_over` -> `next_*` -> interrupt 248.
+  A picture is a step; `missed` counts frames without a new one. NTSC shows each 5th picture for two frames.
+- Interrupts: 248 `bottom`, 66 `gap` (FLD: that is the fine scrolling, black by a forbidden mode), 72 `open` (switches the ground on behind line 75, in cycle 55, found with timer A of CIA 1 = length of a line).
+  When `open` comes too late (RESTORE, a reading over REST, the menu of the Ultimate) the timer has a value that is no place in the clock slide: `_late` leaves out the waiting. Before that check it jumped into nowhere
+  and the race stood still (once, ue2emu, NTSC). `test_edge.py` puts all 256 wrong values into it.
+  `camera` leaves out one phase, so line 75 is never a bad line. No row can begin from line 248 on: therefore 24 rows (`and #$17`) and `VIEW_H` = 171.
+- Staying on the road (the user: "2D is much harder"): from above one sees less of the way than in 3D, so speeds are 6/7 of those of `../tarn-race` (`TOP_ROAD` ... in `race.asm`), the camera looks farther ahead (`LOOK_X`, `LOOK_Y`), and with the stick
+  in the middle the hovercraft turns by itself towards the next point of the way (`pull`, at most `HELP`, less than `STEER`; not in a drift or in the air). `tools/human.py` drives like a beginner (reacts after 0.25 s, sees only the screen):
+  on track 3 it was 24 % of the time on the snow before and 10 % after, on track 4 31 % and 14 % (ue2emu, PAL). More `STEER` (340) did not help it.
+- Rivals: 134 to 138 against our 144, all 4 faster after a race that we won, 4 slower after 6th to 8th (`level`, `LEVEL_BY` in `table.asm`). A robot without mistakes (`robot.py`) wins tracks 1, 3 and 4, the beginner comes 7th or 8th.
+- Rivals steer every 4th step (two in one step) and move by a cached speed in between.
+- The colours of boxes, pads and ramps ("spots") are put into the colour RAM in `bottom`. A box in the last row has its lower half below the screen: behind the colour RAM are the registers of CIA 1 (`spots_1` = 1).
+- The title: a bitmap at `$a000` in the place of the map, no interrupts, it waits for lines; so everything that it does has to fit between two of them (`test_title.py` shows how many lines are left). Text only 20 letters a frame.
+- The cartridge: Magic Desk, 8 KB banks, only `$de00`, so the REU at `$df00` stays usable. The launcher runs at `$c000`. Three boxes with the same bend seen in three ways (`views` in `title.py`), left and right go round and round.
+  The map that turns has its own loader in its first bank; that knows from `home` (`$800c`, written by `cart.py`) where it lies, and `start` in `spin/main.asm` writes it into `load`. `spin/test_race.py --whole` plays it in this cartridge. It wants the turbo 3 times in a row: 3860 cycles in less than 72 ticks
+  (60 at 64 MHz in ue2emu, 61 on the real Ultimate 64-II, about 80 at 48 MHz: estimate). The turbo comes 2 s after the reset in ue2emu, 4.4 s on the real machine (read over REST, 29 December 2026); after 8 s (`PATIENCE`)
+  it says "not found" and goes on looking. 3D needs both 64 MHz and REU. **Nothing starts by itself, and 2D is always chosen first** (the wishes of the user, who missed the screen when it did).
+  RUN/STOP + RESTORE in all races (`stop_key` in `main.asm`, here and in `spin/`, `leave.asm` in `../tarn-race`) switches bank 0 on again, looks for "TA" at `$8009` and jumps through `($8000)`: back to the first screen. Without the cartridge: to the title, as before.
+  `cold` calls no `$fd50` or `$ff5b`, puts an `rti` behind `$0318` (RESTORE bounces) and lets the Ultimate take its own palette again: Command Interface, target 4, command `$54`; `$51` reads the palette, `$52` sets it (tried in ue2emu).
+  This is the only screen for choosing and waiting (the wish of the user): `boot.asm` of the 3D race stays dark until its title, its own message comes only when the turbo is really missing.
+
+## Memory
+The program may go up to `$4000` (now `$3ee0`). Free: `$0400` to `$0800` (since the title has no small maps of its own), about 1.2 KB behind `track_4` (`$7b1c` to `$7fff`).
+The map of memory is at the top of `main.asm`.
+
+## Lessons
+- 64tass does not tell `rows` from `ROWS`: a variable must not have the name of a constant. `_x` is local between two global labels.
+- After `tax`, `pha` and so on the flags are those of that value: a loop that asked the wrong register wrote over the zero page.
+- `emu.Vice.run_to`: a temporary checkpoint starts VICE by itself, an extra "go on" lets it run past the next stop.
+- A test must not rebuild while another one runs: `robot.py` reads the labels again for each race.
+- The letters: 0-9, space, A-Z and `: . / ! - # _`. No comma.
+- After `cmp` with a branch that was not taken the carry is known, but which way: `bcs` instead of `bcc` made each picture late.
+- `joy 2 right 100` and then a wait: the title sees a direction only when it is new. Up and down there change between race and cup.
+- `rails/`: a demo on the PC of a third way, 3D from the REU without turbo (`docs/rails3d.md`): `python3 rails/scene.py`, then `node rails/try_page.js FOLDER` and look at the pictures. It uses the tracks and crafts of `../tarn-race`.
+- `spin/`: the whole race on the map that turns, straight from the RAM, any C64 (`docs/spin.md`, read it before a change there). It shares most of `src/` with the race from above (`TURNING`): after a change of a shared file build and test both,
+  `python3 spin/test_view.py` after a change of `view.asm` or `things.asm`.
+- `turn/`: a first try of the map that turns on the C64, from the REU or straight from the RAM (`docs/turn.md`). `python3 turn/build.py [--ram]`, then `turn/test_ram.py`, `turn/lap.py --ram TRACK`. `import gen` there is the one of `../tarn-race/tools`.
