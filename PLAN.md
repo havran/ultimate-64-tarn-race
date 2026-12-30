@@ -51,7 +51,11 @@
    - **Kam ukladať:** Ultimate má vnútornú pamäť, disk `/Flash` (na U64-II asi 10,6 MB). Vyskúšané v ue2emu na firmvéri 3.15a: hra cez Command Interface zapíše 100 bajtov do `/Flash/tarnrace.sav`, zápis prežil reset aj vypnutie.
      Otvára sa s `$0A` (zápis) a `$01` (čítanie); `$0E` z dokumentácie existujúci súbor odmietne. Ukladať len pri novom rekorde alebo mene a nikdy nie počas jazdy: zápis maže celé 4 KB a miesto sa neopotrebúva rovnomerne (zdrojový kód firmvéru).
      Súbor zmizne, len keď ho niekto zmaže v menu alebo pri aktualizácii firmvéru povolí „Reformat Flash Disk?". Bez Command Interface sa hrá ako doteraz. Obyčajný C64: disketa v mechanike 8.
-   - **Meno:** najviac 8 písmen, zadá sa joystickom raz, potom je v tabuľke namiesto YOU a pri rekorde trate.
+   - **Meno** (tvoj návrh: na úvodnej obrazovke, keď ešte nie je uložené): najviac 8 písmen. Hore/dole mení písmeno, vľavo/vpravo posúva, fire potvrdí; alebo sa napíše na klávesnici a RETURN.
+     Potom je na titulke v rámčeku namiesto „1 PLAYER", v tabuľke namiesto YOU a pri rekorde trate. Zmena z titulky: kláves N (všetky smery páky aj fire sú tam obsadené). Prázdne meno = ostane YOU.
+     Pod zadávaním upozornenie (tvoje želanie): `NAME AND RECORDS ARE KEPT IN THE FLASH MEMORY OF THE ULTIMATE. A FIRMWARE UPDATE CAN ERASE THEM: ANSWER "NO" TO "REFORMAT FLASH DISK?"`
+     Keď je Command Interface vypnuté, hra sa na meno nepýta a nič neukladá.
+     Zadávanie pobeží ešte pred rozbalením hry (vlastný malý program), takže nezaberie tých pár voľných bajtov v 3D verzii (nápad, nevyskúšané).
    - **C64Cade:** ich [doplnok](https://www.c64cade.com) si číta pamäť Ultimate asi raz za sekundu, hra nič neposiela, meno dáva účet hráča. Do [c64-cheevos](https://github.com/hayesmaker/c64-cheevos) (MIT) treba pridať triedu našej hry; štyri trate a pohár = päť variantov.
      U nás: 16 bajtov na pevnej adrese, rovnakej vo všetkých verziách (značka, verzia hry, stav, trať, miesto, čas, najlepšie kolo, body, počítadlo pretekov). Ich rebríčky sú na body, preto body = o koľko si bol rýchlejší ako 5 minút, v stotinách sekundy.
      Čítanie 16 bajtov raz za sekundu dalo v 3D verzii 1 oneskorený riadok na 20 čítaní, PAL aj NTSC (ue2emu); na skutočnom Ultimate treba vyskúšať.
