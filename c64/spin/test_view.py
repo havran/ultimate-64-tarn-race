@@ -48,9 +48,10 @@ def test(track, count):
     mixed = data.KINDS.index("MIXED")
     for k, (places, view) in enumerate(todo):
         d = got[k * size:(k + 1) * size]
-        a = ((view + 2 & 0xfc) >> 2) - 16 & 63
+        a = view - 64 & 255
         px, py = ((v >> 1) - 16384 for v in places[0])
         u, v, sx, sy = g.anchor(px, py, a)
+        sy = max(sy, 1)                 # view.asm: found
         want, _ = g.picture(what, far, TABLE, u, v, a)
         # beyond the left border another page than in the model can come before the row: also sea
         bad = sum(p != q and max(p, q) >= g.ROAD for r in range(16) for p, q in zip(d[r * 40:r * 40 + 39], want[r]))
@@ -68,7 +69,7 @@ def test(track, count):
             s = far[y][x] + g.near[c][b & 31] - g.MIDDLE - g.BIAS
             tile, surface = mixed, (0 if s < 2 else 1) if b < 192 else 1 if s < 0 else 2
         ground += (d[642], d[643]) != (tile, surface)
-        w = (view + 2 & 0xfc) * math.pi / 128
+        w = view * math.pi / 128
         for i in range(1, 8):
             dx, dy = ((p - q) / 64 for p, q in zip(places[i], places[0]))
             x, y = OWN[0] + dx * math.cos(w) + dy * math.sin(w), OWN[1] + (dy * math.cos(w) - dx * math.sin(w)) * g.TILT

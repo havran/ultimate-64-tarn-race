@@ -32,6 +32,8 @@
   - **z RAM bez REU** (tvoj nápad): 25 obrázkov za sekundu (NTSC 28 až 29), hrany skoro rovnako pekné, všetky štyri trate sú už v jednej 128 KB cartridge a nahrajú sa asi za 3 s. Beží na každom C64.
   Podrobnosti sú v `docs/turn.md`.
   **Celá hra z RAM je hotová** (tvoje želanie „postaviť všetko na RAM, aj súperov"; `spin/`, cartridge `build/spin.crt`, 29. 12. 2026): sedem súperov, boxy, strely, míny, štít, drift, skok, zvuk, titulka, výsledky, pohár, štyri trate, malá mapka.
-  Beží na každom C64 bez REU: 25 obrázkov za sekundu na PAL, asi 30 na NTSC, s turbom Ultimate 64 rovno 50 (merané v emulátoroch). Podrobnosti sú v `docs/spin.md`.
+  Beží na každom C64 bez REU: 25 obrázkov za sekundu na PAL, asi 28 na NTSC, s turbom Ultimate 64 rovno 50, na NTSC 60 (merané v emulátoroch). Podrobnosti sú v `docs/spin.md`.
+  - **Plynulejšie otáčanie** (tvoja otázka, 30. 12. 2026): 256 uhlov namiesto 64, krok 1,4° namiesto 5,6°, stále z RAM a bez REU. Otáčanie je asi trikrát rovnomernejšie, pamäte to berie menej než predtým.
+  - Opravené: panel pod mapou asi raz za sto obrázkov poskočil o riadok hore. Na 1000 obrázkoch už nie (ue2emu, PAL aj NTSC, s turbom aj bez).
   - Treba ju vyskúšať na Ultimate a povedať, či je obťažnosť dobrá.
   - Rozhodnuté: v spoločnej cartridge je ako tretia možnosť, predvolené ostáva 2D zhora.

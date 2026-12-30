@@ -139,7 +139,7 @@ def steps(a):
     w = a * 2 * math.pi / ANGLES
     c, s = math.cos(w), math.sin(w)
     r = lambda v, k=256: round(v * k)
-    return dict(su=r(-s), sv=r(c), tu=r(c / TILT), tv=r(s / TILT), cos=r(c, 127), sin=r(s, 127), lcos=r(c * TILT, 127), lsin=r(s * TILT, 127), rot=-a // 2 % 32)
+    return dict(su=r(-s), sv=r(c), tu=r(c / TILT), tv=r(s / TILT), cos=r(c, 127), sin=r(s, 127), lcos=r(c * TILT, 127), lsin=r(s * TILT, 127), rot=-((a * 256 // ANGLES + 4) >> 3) % 32)
 
 
 def place(step, k):

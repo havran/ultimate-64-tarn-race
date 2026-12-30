@@ -5,20 +5,25 @@ The way ahead is always up on the screen, the island turns under us. Seven rival
 
 | | measured |
 |---|---|
-| pictures a second, PAL | 25.0 to 25.1 on the four tracks, 0.2 to 2.5 % of the pictures are seen for a frame more (VICE, 1900 pictures each); 24.1 to 24.8, at least 21 in a second, while a test reads the memory (ue2emu) |
-| NTSC | 29.5 to 30.8 (VICE); 26 to 27 while the test reads (ue2emu) |
-| with the turbo of an Ultimate 64 | 50 (ue2emu, PAL): it finds that by itself (`how_fast`) |
-| a picture with its two steps, without bad lines and interrupts | 30,900 to 31,900 cycles on average, 36,800 in the worst 25 pictures in a row (simulator); PAL leaves about 34,600 in two frames (estimate) |
+| pictures a second, PAL | 24.9 to 25.6 on the four tracks, 1.2 to 6 % of the pictures are seen for a frame more (VICE, 1300 to 1700 pictures each); 23 to 25, at least 19 in a second, while a test reads the memory (ue2emu) |
+| NTSC | 27.5 to 29.1 (VICE) |
+| with the turbo of an Ultimate 64 | 50 on PAL, 60 on NTSC (ue2emu): it finds that by itself (`how_fast`) |
+| a picture with its two steps, without bad lines and interrupts | 32,900 to 33,700 cycles on average, 40,300 in the worst 25 pictures in a row (simulator); PAL leaves about 34,600 in two frames (estimate) |
 
 ## How it is put together
 - `src/race, rivals, items, numbers, tables, sound, title, table` belong to both games. `TURNING` (0 in `src/main.asm`, 1 in `spin/main.asm`) switches what differs: how a square is put into the map, `below`, where rivals move, the title comes unpacked.
 - `spin/main.asm` memory map, variables, main loop. `view` the map (from `turn/from_ram.asm`), `things` view, camera, sprites, points on the small map, `show` interrupts, `panel`, `cart` the cartridge with the loader, `data.py` tables and tracks.
 - A picture: its steps (as many as frames went by, NTSC leaves out each 6th) -> `moves` (the rivals move once, by one or two steps; the view follows the hovercraft) -> `camera` -> wait until the other screen is free -> sprites -> `draw`.
-- The interrupt at line 186 takes over a picture when `ready` is set: after 6 rows (8 on NTSC), the others are drawn before the beam comes to them. In VICE the nearest was ready 24 lines before it on PAL, 37 on NTSC.
+- The interrupt at line 186 takes over a picture when `ready` is set: after 6 rows (8 on NTSC), the others are drawn before the beam comes to them. In VICE the nearest was ready 17 lines before it on PAL, 31 on NTSC.
 - Line 176: a forbidden mode shows black, and from there on the rows of characters begin at 183 and 191, wherever those of the map did (before that the panel jumped by a row when the fine scrolling was 6).
+  The fine scrolling of the map is never 0: line 176 would begin a row, the write to `$d011` stops that before cycle 14, and the VIC leaves out a whole row ("linecrunch"): the panel stood 8 lines higher in one picture of 100.
+  With 7 line 175 is a bad line, so the interrupt comes a line earlier then.
 
 ## The map
 - As in `docs/turn.md`, but the sum of the three distances is the page of the table at once (units of 1.5 texels, `UNIT` and `SHIFT` in `turn/gen_ram.py`): 4 cycles less for each edge, 1.98 instead of 1.79 wrong points in a cell with an edge (computed).
+- 256 angles (`camera`, `turned`), a new one for nearly each picture while we turn. All tables for it are half a sine wave without its sign, 128 bytes each (`of_...`, `data.py` checks that they give the same for all angles): less memory than 64 angles
+  took before. The change of the turning from picture to picture is 0.5 degrees a frame (that of the hovercraft itself 0.5), with 64 angles it was 1.6, with 128 0.8 (VICE, `test_vice.py` prints it). A new angle costs about 4900 cycles; waiting with a single step
+  when there is no time saved nearly nothing and was as rough as 128. The edges still have 32 directions (`turned_by`).
 - Boxes and mines are characters in it, as from above; under the hovercraft one reads the same map (`below`, exact at the edges).
 - Sprites: the distance (texels, up to 240) is turned with four products; their factors stay in the zero page for the angle of the picture. Within 2.5 points of the exact place (`test_view.py`).
 
@@ -29,11 +34,11 @@ without anybody at the joystick (`--idle`) it is always the last one. With `HELP
 ## Memory
 `$0200` variables (while loading: the loader), `$0400` tables, what a track has, `$0800` edges, `$2300` program, `$3800` squares, `$4000` two screens, `$4680` pages of the rows, `$4800` characters, `$5000` letters, small map, `$5400` sprites,
 `$68c0` program, `$7000` screen of the panel, `$7400` program, `$8300` to `$feff` the map, a page for a row, also under the I/O: the race runs with `$01` = `$34`.
-Free: 20 bytes in the zero page, 166 before `$3800`, 112 before `$7280`, 166 before `$8300`, `$4280` to `$43f7`. The title and the table are loaded to `$c000` when they are needed.
+Free: 16 bytes in the zero page, 198 before `$3800`, 112 before `$7280`, 166 before `$8300`, `$4280` to `$43f7`. The title and the table are loaded to `$c000` when they are needed.
 
 ## Tests
 - `spin/test_view.py [PLACES [TRACK]]`: pictures, ground and sprites at places by lot against the model, in the simulator. 8000 places: no picture and no ground wrong.
-- `spin/test_vice.py [--ntsc] [TRACK [PICTURES]]`: frames for each picture, and whether each row is ready before the beam.
+- `spin/test_vice.py [--ntsc] [TRACK [PICTURES]]`: frames for each picture, whether each row is ready before the beam, how evenly the map turns.
 - `spin/test_race.py [back] [single] [cup]`: RUN/STOP + RESTORE, the table, again, the menu, a cup with its points (ue2emu).
 - `spin/lap.py [--ntsc] [--turbo] TRACK`: a robot drives a race; `spin/look.py TRACK "wait 3000; shot a; say"` pictures. `tools/profile.py --spin --track N --items`: where the time goes.
 

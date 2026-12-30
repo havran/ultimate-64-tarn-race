@@ -142,7 +142,7 @@ int main(int n, char **v) {
         m[1] = 0x34;
         for (i = 0; i < 4; i++) m[sym(n, v, sq[i]) + 1] = (S(SQ_L) >> 8) + 2 * i;
         m[S(seed)] = atoi(v[5]) >> 4 | 1; m[S(level)] = m[S(cup)] = 0; m[S(track)] = atoi(v[5]) & 15;
-        run(S(begin_race)); run(S(init_factors)); m[S(draw_to)] = 0x44; m[S(ready_at)] = 6; m[S(angle)] = 0xff; m[S(view)] = m[S(view) + 1] = m[S(said)] = m[S(bar)] = m[S(ready)] = 0;
+        run(S(begin_race)); run(S(init_factors)); m[S(draw_to)] = 0x44; m[S(ready_at)] = 6; m[S(turned_by)] = 0xff; m[S(view)] = m[S(view) + 1] = m[S(said)] = m[S(bar)] = m[S(ready)] = 0;
     } else {
     run(S(boot)); m[S(seed)] = atoi(v[5]) >> 4 | 1; m[S(track)] = atoi(v[5]) & 15;
     cyc = 0; run(S(load_track)); printf("load_track: %ld cycles\n", cyc); run(S(begin_race)); m[S(front)] = 1; m[S(dirty)] = 1; m[S(ready)] = 0;

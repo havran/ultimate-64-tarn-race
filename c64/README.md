@@ -13,7 +13,7 @@ It scrolls in all directions with 50 pictures a second. The same race in 3D, for
 | | | runs on |
 | --- | --- | --- |
 | **2D** | from above, 50 pictures a second | any C64 |
-| **2D TURNING** | from above, the map turns so that we always drive up; 25 pictures a second on PAL, about 30 on NTSC, 50 with the turbo of an Ultimate 64 | any C64 |
+| **2D TURNING** | from above, the map turns so that we always drive up; 25 pictures a second on PAL, about 28 on NTSC, 50 or 60 with the turbo of an Ultimate 64 | any C64 |
 | **3D** | the race of the Ultimate 64 | 64 MHz and a REU |
 
 At the start it looks for 64 MHz and a REU. Left / right chooses, fire starts; RUN/STOP + RESTORE comes back to this choice. The cartridge and 2D TURNING were tested in emulators only.

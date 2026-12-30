@@ -237,4 +237,10 @@ next_one:
     sta $d001 + 2 * i
     .endfor
     #irq_to BLACK_AT - 1, black
-    jmp leave
+    lda now_d011        ; fine scrolling 7: line 175 begins a row of characters and takes the time of the CPU, so a line earlier
+    and #7
+    cmp #7
+    bne +
+    lda #BLACK_AT - 2
+    sta $d012
++   jmp leave

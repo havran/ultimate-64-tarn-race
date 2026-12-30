@@ -27,6 +27,7 @@ if __name__ == "__main__":
         pc(n["again"])
         v.run_to(n["main"])
         v.write(n["timer"], [1])            # GO
+        looks = []
         wn = v.read(n["way_n"])[0]
         wx, wy = v.read(n["way_x"], wn), v.read(n["way_y"], wn)
         seen, late, rows, least, shown = collections.Counter(), 0, 0, 999, None
@@ -37,6 +38,7 @@ if __name__ == "__main__":
             if shown and p != shown[1]:
                 seen[(f - shown[0]) / (p - shown[1])] += 1
             shown = f, p
+            looks.append((f, low[n["look"]], low[n["yaw"] + 1]))
             i = v.read(n["nxt"])[0]
             if math.hypot(wx[i] - px, wy[i] - py) < 14:
                 i = (i + 1) % wn
@@ -60,4 +62,7 @@ if __name__ == "__main__":
         total = sum(seen.values())
         print("track %d, %d pictures: frames for each %s, so %.1f a second; %d of %d rows too late, the nearest was ready %d lines before the beam" % (
             track, total, dict(sorted(seen.items())), (60 if "--ntsc" in sys.argv else 50) / (sum(k * c for k, c in seen.items()) / total), late, rows, least))
+        turn = lambda k: [((b[k] - a[k] + 128) % 256 - 128) * 360 / 256 / max(1, b[0] - a[0]) for a, b in zip(looks, looks[1:])]     # degrees a frame
+        jerk = lambda t: (sum((b - a) ** 2 for a, b in zip(t, t[1:])) / len(t)) ** .5
+        print("   the turning changes from picture to picture by %.2f degrees a frame (the hovercraft itself: %.2f)" % (jerk(turn(1)), jerk(turn(2))))
         sys.exit(late > 0)

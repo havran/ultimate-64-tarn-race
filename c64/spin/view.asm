@@ -148,8 +148,7 @@ pauses = * - EARLY      ; behind EARLY rows the picture is ready, at 7 and 13 a 
 row_offset .byte <(40 * range(MAP_ROWS))
 last_pointer .byte 0
 
-add .macro              ; next = fine + or - the table
-    ldx angle
+add .macro              ; next = fine + or - what belongs to the angle
     .if \2
     clc
     .else
@@ -157,9 +156,9 @@ add .macro              ; next = fine + or - the table
     .endif
     lda \1
     .if \2
-    adc \3,x
+    adc \3
     .else
-    sbc \3,x
+    sbc \3
     .endif
     .endm
 neighbour .macro        ; is the entry beside it (\5: 1 one more, 0 one less, of \6) better?
@@ -198,28 +197,24 @@ anchor:
     ror
     eor #$80
     sta wd+1
-    ldx angle
     lda wd+1
-    ldy t_cos,x
+    ldy cos_a
     jsr part_of
     sta fine_x
-    ldx angle
     lda wd
-    ldy t_sin,x
+    ldy sin_a
     jsr part_of
     sta wb
     sec
     lda fine_x
     sbc wb
     sta fine_x
-    ldx angle
     lda wd
-    ldy t_lcos,x
+    ldy lcos_a
     jsr part_of
     sta fine_y
-    ldx angle
     lda wd+1
-    ldy t_lsin,x
+    ldy lsin_a
     jsr part_of
     clc
     adc fine_y
@@ -233,10 +228,10 @@ anchor:
     sta near_y
     jsr good
     bcc found
-    #neighbour 1, t_sin, 1, t_lcos, 1, at_u
-    #neighbour 0, t_sin, 0, t_lcos, 0, at_u
-    #neighbour 0, t_cos, 1, t_lsin, 1, at_v
-    #neighbour 1, t_cos, 0, t_lsin, 0, at_v
+    #neighbour 1, sin_a, 1, lcos_a, 1, at_u
+    #neighbour 0, sin_a, 0, lcos_a, 0, at_u
+    #neighbour 0, cos_a, 1, lsin_a, 1, at_v
+    #neighbour 1, cos_a, 0, lsin_a, 0, at_v
     lda fine_x          ; none: as near as possible
     sta near_x
     lda fine_y
@@ -248,7 +243,9 @@ found:
     sta make_d016
     lda near_y
     jsr to_scroll
-    ora #$10
+    bne +               ; never 0: line 176 would begin a row of characters, "black" (show.asm) stops that, and the VIC leaves out a whole row: the panel jumped. A line too low is better
+    lda #1
++   ora #$10
     sta make_d011
     sec
     lda at_u
@@ -306,20 +303,64 @@ part_of:                ; a * y / 256, both with sign -> a, rounded down
 +   rts
 
 ; ---- a new angle: the places of the columns and rows, and the code for them
+sized   .macro          ; what belongs to the angle: table, place in it (x or y), where to, sign (bit 7)
+    lda \1,\2
+    bit \4
+    bpl +
+    eor #$ff
+    clc
+    adc #1
++   sta \3
+    .endm
+wide    .macro          ; the same with two bytes: table, x or y, by_u or by_v, sign, 0: the lower bit of of_hi, 1: the other one; \6: turned round
+    lda \1,\2
+    sta \3
+    lda of_hi,\2
+    .if \5
+    lsr
+    .else
+    and #1
+    .endif
+    sta \3 + 1
+    bit \4
+    .if \6
+    bmi +
+    .else
+    bpl +
+    .endif
+    sec
+    lda #0
+    sbc \3
+    sta \3
+    lda #0
+    sbc \3 + 1
+    sta \3 + 1
++
+    .endm
+sine_and_cosine .macro  ; x, y: the places of the sine and the cosine in the tables of half a wave, wd: their signs
+    lda angle
+    sta wd
+    and #127
+    tax
+    lda angle
+    clc
+    adc #64
+    sta wd+1
+    and #127
+    tay
+    .endm
 turned:
-    ldx angle
-    lda off_u,x
+    #sine_and_cosine
+    lda of_off,x
     sta offset_u
-    lda off_v,x
+    lda of_off,y
     sta offset_v
-    lda su_lo,x
-    sta by_u
-    lda su_hi,x
-    sta by_u+1
-    lda sv_lo,x
-    sta by_v
-    lda sv_hi,x
-    sta by_v+1
+    #sized of_127, x, sin_a, wd
+    #sized of_127, y, cos_a, wd+1
+    #sized of_76, x, lsin_a, wd
+    #sized of_76, y, lcos_a, wd+1
+    #wide of_256, x, by_u, wd, 0, 1
+    #wide of_256, y, by_v, wd+1, 0, 0
     lda offset_v        ; so many pointers: 2 * offset_v + 1
     asl
     asl
@@ -375,8 +416,16 @@ turned:
     sta row_code + 15
     lda near_hi + 24
     sta row_code + 16
-    ldx angle
-    lda t_rot,x         ; each second angle has another one
+    lda angle           ; the edges have 32 directions
+    clc
+    adc #4
+    lsr
+    lsr
+    lsr
+    eor #$ff
+    clc
+    adc #1
+    and #31
     cmp turned_by
     beq +
     sta turned_by
@@ -452,15 +501,9 @@ class_here .macro       ; -> y
     #columns 17, 3
 
     ; ---- the rows
-    ldx angle
-    lda tu_lo,x
-    sta by_u
-    lda tu_hi,x
-    sta by_u+1
-    lda tv_lo,x
-    sta by_v
-    lda tv_hi,x
-    sta by_v+1
+    #sine_and_cosine
+    #wide of_427, y, by_u, wd+1, 1, 1
+    #wide of_427, x, by_v, wd, 1, 1
     lda #0
     sta acc_u+1
     sta acc_v+1

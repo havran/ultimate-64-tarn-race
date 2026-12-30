@@ -26,6 +26,7 @@ SMALL = g.SMALL
 KINDS = above.KINDS
 g.EDGES, g.SEGMENTS, g.OUT, g.SMALL_AT = EDGES, [(MAP_FROM, MAP_TO)], OUT, len(above.ORDER)
 first_world = g.world
+g.ANGLES = 256
 g.UNIT, g.SHIFT, g.MIDDLE, g.BIAS, g.PAGES = 1.5, 0, 7, 7, 27      # the sum of three numbers is the page: 4 cycles less for each edge than in turn/, 10 % more wrong points in it
 g.near = g.near_table()
 KIND = {**{c: "WATER" for c in range(g.ROAD)}, g.ROAD: "ROAD", g.DOTS: "ROAD", g.SNOW: "SNOW", g.SPECKS: "SNOW", g.LINE: "ROAD", g.PAD: "PAD", g.RAMP: "RAMP", BOX: "BOX", MINE: "MINE"}
@@ -89,12 +90,22 @@ def main():
         for kind in (0, 1):
             for d in range(32):
                 pages[(k >> 1) * 256 + (k & 1) * 32 + kind * 64 + d] = g.near[k][d]
-    all_steps = [g.steps(a) for a in range(g.ANGLES)]
-    halves = [(name + end, [t[name] * (-1 if name[0] == "t" else 1) >> shift & 255 for t in all_steps]) for name in ("su", "sv", "tu", "tv") for end, shift in (("_lo", 0), ("_hi", 8))]
-    holes = [p * 256 + e for p in range(g.SEVENTHS ** 2 + 1 >> 1, g.PAGES) for e in (0, g.ANGLES)]     # lower halves that are free
-    in_tables = {name: at for (name, _), at in zip(halves, holes)}
-    for (_, values), at in zip(halves, holes):
-        pages[at:at + g.ANGLES] = bytes(values)
+    # half a wave is enough for all angles: the sine without its sign (view.asm: turned)
+    half = [g.steps(a) for a in range(128)]
+    waves = [("of_256", [-t["su"] & 255 for t in half]), ("of_427", [t["tv"] & 255 for t in half]), ("of_hi", [(-t["su"] >> 8) + 2 * (t["tv"] >> 8) for t in half]),
+             ("of_127", [t["sin"] for t in half]), ("of_76", [t["lsin"] for t in half]), ("of_off", [abs(g.place(t["su"], g.COLUMN)[0]) for t in half])]
+    table = dict(waves)
+    for a in range(256):                # is it really so?
+        t, s, c = g.steps(a), a & 127, a + 64 & 127
+        sine, cosine = (-1 if a & 128 else 1), (-1 if a + 64 & 128 else 1)
+        wide = lambda name, k: table[name][k] + 256 * (table["of_hi"][k] & 1 if name == "of_256" else table["of_hi"][k] >> 1)
+        assert (t["su"], t["sv"], t["tu"], t["tv"]) == (-sine * wide("of_256", s), cosine * wide("of_256", c), cosine * wide("of_427", c), sine * wide("of_427", s))
+        assert (t["cos"], t["sin"], t["lcos"], t["lsin"]) == (cosine * table["of_127"][c], sine * table["of_127"][s], cosine * table["of_76"][c], sine * table["of_76"][s])
+        assert [abs(g.place(t[k], g.COLUMN)[0]) for k in ("su", "sv")] == [table["of_off"][s], table["of_off"][c]]
+    holes = [p * 256 for p in range(g.SEVENTHS ** 2 + 1 >> 1, g.PAGES)]     # lower halves that are free
+    in_tables = {name: at for (name, _), at in zip(waves, holes)}
+    for (_, values), at in zip(waves, holes):
+        pages[at:at + 128] = bytes(values)
     write("tables.bin", pages[:256 * g.PAGES])
     squares = lambda f: [f(i) ** 2 // 4 for i in range(512)]
     plus, minus = squares(lambda i: i), squares(lambda i: i - 255)
@@ -102,18 +113,15 @@ def main():
     byte = lambda k, v: "%s .byte %s\n" % (k, ",".join(str(b & 255) for b in v))
     with open(os.path.join(OUT, "angles.inc"), "w") as f:
         f.write("; made by spin/data.py\n")
-        for name, values in halves:
+        for name, values in waves:
             f.write("%s = TABLES + $%04x\n" % (name, in_tables[name]) if name in in_tables else byte(name, values))
-        for name in "cos", "sin", "lcos", "lsin", "rot":
-            f.write(byte("t_" + name, [t[name] for t in all_steps]))
-        f.write(byte("off_u", [abs(g.place(t["su"], g.COLUMN)[0]) for t in all_steps]) + byte("off_v", [abs(g.place(t["sv"], g.COLUMN)[0]) for t in all_steps]))
     with open(os.path.join(OUT, "classes.inc"), "w") as f:
         f.write("; made by spin/data.py\n")
         f.write(byte("other_hi", [g.FIRST + (48 - k >> 1) - 1 for k in range(49)]))     # of the class on the other side; its low byte is the same
         f.write(byte("near_lo", [(k & 1) * 32 + 128 for k in range(49)]) + byte("near_hi", [g.FIRST + (k >> 1) - 1 for k in range(49)]))
     with open(os.path.join(OUT, "consts.inc"), "w") as f:
-        f.write("; made by spin/data.py\nANGLES = %d\nTABLES = $%04x\nTABLES_END = $%04x\nROAD_TO = %d\nSNOW_TO = %d\nMAP_AT = $%04x\nSMALL = %d\nSMALL_AT = %d\n" % (
-            g.ANGLES, g.FIRST * 256, g.FIRST * 256 + 256 * g.PAGES, g.MIDDLE + g.BIAS + 2, g.MIDDLE + g.BIAS, MAP_FROM * 256, SMALL, g.SMALL_AT))
+        f.write("; made by spin/data.py\nTABLES = $%04x\nTABLES_END = $%04x\nROAD_TO = %d\nSNOW_TO = %d\nMAP_AT = $%04x\nSMALL = %d\nSMALL_AT = %d\n" % (
+            g.FIRST * 256, g.FIRST * 256 + 256 * g.PAGES, g.MIDDLE + g.BIAS + 2, g.MIDDLE + g.BIAS, MAP_FROM * 256, SMALL, g.SMALL_AT))
         f.write("".join("K_%s = %d\n" % (a, v) for v, a in enumerate(KINDS)) + "KINDS_OF = [%s]\n" % ", ".join("K_" + KIND[c] for c in range(EDGES)))
         f.write("".join("B_%s = %d\n" % (a.upper(), v) for a, v in above.crafts.BLOCKS.items()) + "C_BOX = %d\nC_MINE = %d\n" % (BOX, MINE))
         f.write("LOAD_PROGRAM = 0\nLOAD_MENU = 1\nLOAD_PICTURE = 2\nLOAD_TRACK = 3\n")

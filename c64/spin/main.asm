@@ -74,7 +74,7 @@ ran     .byte ?         ; so many of them were made: things.asm
 fifth   .byte ?
 turn_of .byte ?         ; what the panel shows next
 look    .byte ?         ; the direction of the picture, 256 = a full turn, 0 = north
-angle   .byte ?         ; its number in the tables of the map
+angle   .byte ?         ; 0 = east
 view    .word ?         ; where the picture should look to
 make_d016 .byte ?
 make_d011 .byte ?
@@ -95,6 +95,10 @@ by_v    .word ?
 offset_u .byte ?
 offset_v .byte ?
 turned_by .byte ?
+sin_a   .byte ?         ; sine and cosine of the angle, 127 = 1; and how much is left of them in the direction in which we see less (76)
+cos_a   .byte ?
+lsin_a  .byte ?
+lcos_a  .byte ?
 both_u  .byte ?         ; the places of two columns on both sides together
 both_v  .byte ?
 fine_x = acc_u          ; anchor comes behind turned

@@ -57,23 +57,25 @@ moved   .macro
     sta \1_h,x
     .endm
 
-camera:                 ; the nearest of the 64 angles, and where in its picture we are
-    clc
+camera:                 ; the nearest of the 256 angles, and where in its picture we are
+    lda view
+    asl
     lda view+1
-    adc #2
-    and #$fc
-    sta look
-    lsr
-    lsr
+    adc #0
+    tax
     sec
-    sbc #ANGLES / 4     ; the tables of the map begin with a view to the east
-    and #ANGLES - 1
+    sbc #64             ; the tables of the map begin with a view to the east
+    ldy turned_by       ; the first picture of all?
+    bmi _new
     cmp angle
-    beq +
+    beq _same
+_new:
+    stx look
     sta angle
     jsr turned
     jsr look_there
-+   jmp anchor
+_same:
+    jmp anchor
 
 look_there:             ; the factors for the sprites: cosine and sine of the view, and .6 of them
     ldy look
