@@ -27,7 +27,7 @@ if __name__ == "__main__":
         pc(n["again"])
         v.run_to(n["main"])
         v.write(n["timer"], [1])            # GO
-        looks = []
+        looks, stick = [], n["read_joy"] + v.read(n["read_joy"], 20).index(b"\xae\x00\xdc")         # ldx $dc00
         wn = v.read(n["way_n"])[0]
         wx, wy = v.read(n["way_x"], wn), v.read(n["way_y"], wn)
         seen, late, rows, least, shown = collections.Counter(), 0, 0, 999, None
@@ -43,7 +43,7 @@ if __name__ == "__main__":
             if math.hypot(wx[i] - px, wy[i] - py) < 14:
                 i = (i + 1) % wn
             off = (math.atan2(wx[i] - px, py - wy[i]) * 128 / math.pi - low[n["yaw"] + 1] + 128) % 256 - 128
-            v.write(n["read_joy"] + 2, (0xa9, 255 - (8 if off > 5 else 4 if off < -5 else 0), 0xea))
+            v.write(stick, (0xa2, 255 - (8 if off > 5 else 4 if off < -5 else 0), 0xea))
             for row in range(EARLY + 1, 17) if k % 8 == 0 else [16]:        # so many rows are ready
                 if row < 16:
                     v.run_to(n["row_done"])

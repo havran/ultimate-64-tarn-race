@@ -25,11 +25,11 @@ UNIT, SHIFT = 1, 1                              # texels in one of "how far"; th
 BAND = 8                                        # so far from an edge (texels, middle of the cell) it can still be seen, nearly always
 COLUMN, ROW = 19, 11                            # the cell in whose middle an entry lies exactly
 COLUMNS, ROWS = 39, 16
-SEA, WAVES, ROAD, DOTS, SNOW, SPECKS, LINE, PAD, RAMP, EDGES = 0, 24, 27, 28, 29, 30, 31, 32, 33, 34
+SEA, WAVES, ROAD, SNOW, SPECKS, LINE, PAD, RAMP, EDGES = 0, 24, 27, 28, 29, 30, 31, 32, 33     # no dots on the road: they jump from cell to cell when the map turns (the user)
 ART = {WAVES: ["....", "..WW", "....", "....", "....", "WW..", "....", "...."], WAVES + 1: ["....", "....", "WWW.", "....", "....", "....", "....", "...."], WAVES + 2: ["....", "....", "....", "....", ".WWW", "....", "....", "...."],
-       DOTS: ["....", ".W..", ".W..", "....", "....", "....", "....", "...."], SPECKS: ["....", "...B", "....", "....", "....", "B...", "....", "...."],
+       SPECKS: ["....", "...B", "....", "....", "....", "B...", "....", "...."],
        LINE: ["WW..", "WW..", "WW..", "WW..", "..WW", "..WW", "..WW", "..WW"], PAD: [".WW.", "WRRW", "R..R", "....", ".WW.", "WRRW", "R..R", "...."], RAMP: ["WWWW", "WWWW", "BBBB", "BBBB", "WWWW", "WWWW", "BBBB", "BBBB"]}
-GROUND = {**{c: 6 for c in range(ROAD)}, ROAD: 0, DOTS: 0, SNOW: 1, SPECKS: 1, LINE: 0, PAD: 2, RAMP: 3}
+GROUND = {**{c: 6 for c in range(ROAD)}, ROAD: 0, SNOW: 1, SPECKS: 1, LINE: 0, PAD: 2, RAMP: 3}
 
 
 def hash_(x, y):
@@ -60,7 +60,7 @@ def world(t):
                 what[y][x] = 128 + 64 * kind + round(math.atan2(dy, dx) * 16 / math.pi) % 32
                 far[y][x] = max(0, min(2 * MIDDLE, round(values[kind] / UNIT) + MIDDLE))
             elif road < 0:
-                what[y][x] = pads.get((x // 2, y // 2)) or (LINE if s < 17 else DOTS if patch < .3 else ROAD)
+                what[y][x] = pads.get((x // 2, y // 2)) or (LINE if s < 17 else ROAD)
             elif sea < 1:
                 what[y][x] = SPECKS if patch < .3 else SNOW
             else:
@@ -92,7 +92,7 @@ def tile(kind, rel, d):
 def characters():
     """-> the set, and the table [page][kind][rel] of numbers"""
     chars = [(2,) * 32 for _ in range(EDGES)]
-    for c, ground in (ROAD, 0), (DOTS, 0), (SNOW, 1), (SPECKS, 1), (LINE, 0), (PAD, 0), (RAMP, 0):
+    for c, ground in (ROAD, 0), (SNOW, 1), (SPECKS, 1), (LINE, 0), (PAD, 0), (RAMP, 0):
         chars[c] = (ground,) * 32
     for c, rows in ART.items():
         chars[c] = tuple({"W": 1, "B": 2, "R": 3, ".": chars[c][0]}[p] for r in rows for p in r)

@@ -414,9 +414,7 @@ results:                ; the race is over: the table comes from the cartridge
     jmp table_on
 
 load:                   ; a = the number of a part (cart.asm). No interrupts; comes back with $01 = $35
-    sei
-    ldx #$37
-    stx $01
+    jsr rom_on
 home_bank:
     ldx #0
     stx $de00
@@ -432,12 +430,13 @@ stop_key:               ; RESTORE: with RUN/STOP back to the start of the cartri
     sta $dc00
     lda $dc01
     bmi +
-    sei
-    lda #$37
-    sta $01
-    lda #0
-    sta $d01a
-    sta $de00
+    jsr rom_on
+    stx $d01a
+    stx $d031           ; 1 MHz
+-   stx $de00           ; bank 0; until it is there
+    lda $8004
+    cmp #$c3
+    bne -
     jmp ($8000)
 +   lda #$ff
     sta $dc00
@@ -446,10 +445,21 @@ stop_key:               ; RESTORE: with RUN/STOP back to the start of the cartri
     pla
     rti
 
+rom_on:                 ; the ROMs, x = 0, a stays. A RESTORE goes through $0318 then, and there are variables of the race: first an rti for it. The key bounces, a second one comes at once
+    sei
+    ldx #<$fec1
+    stx $0318
+    ldx #>$fec1
+    stx $0319
+    ldx #$37
+    stx $01
+    ldx #0
+    rts
+
     .include "show.asm"
     .include "view.asm"
     .include "things.asm"
-    .include "../src/finish.asm"
+    .include "../src/rest.asm"
     .include "../build/spin/angles.inc"
 kinds   .byte KINDS_OF
 program_1
@@ -497,6 +507,7 @@ program_2
     .include "../src/sound.asm"
     .include "../src/race.asm"
     .include "../src/rivals.asm"
+    .include "../src/finish.asm"
     .include "panel.asm"
 program_3
     .cerror * > MAP_AT, "the third part of the program is too long"

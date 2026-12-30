@@ -10,7 +10,7 @@ The way ahead is always up on the screen, the island turns under us. Four colour
 | a track, on the C64 / packed | 877 KB / 223 KB for 64 angles, 112 KB for 32 | 34 KB / 9 KB |
 | four tracks | about 0.9 MB (64 angles): more than the 512 KB of a Magic Desk; or 0.45 MB with 32 angles | in the cartridge now: 13 of 16 banks (128 KB) with the program |
 | loading | 44 s, with the turbo of an Ultimate 64 5.5 s (ue2emu) | about 3 s |
-| looks | things on the island (floes, rock, snowman), dots in their places | no things; the dots jump a little between cells |
+| looks | things on the island (floes, rock, snowman), dots in their places | no things; the specks on the snow jump a little between cells, so the road has no dots any more |
 
 ## From the REU
 - `gen.py` puts the maps of all angles into `reu.bin`, `from_reu.asm` copies 16 rows of 40 bytes below the picture (line 186 on), so one screen is enough.

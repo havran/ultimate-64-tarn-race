@@ -26,6 +26,7 @@ The way ahead is always up on the screen, the island turns under us. Seven rival
 - 256 angles (`camera`, `turned`), a new one for nearly each picture while we turn. All tables for it are half a sine wave without its sign, 128 bytes each (`of_...`, `data.py` checks that they give the same for all angles): less memory than 64 angles
   took before. The change of the turning from picture to picture is 0.5 degrees a frame (that of the hovercraft itself 0.5), with 64 angles it was 1.6, with 128 0.8 (VICE, `test_vice.py` prints it). A new angle costs about 4900 cycles; waiting with a single step
   when there is no time saved nearly nothing and was as rough as 128. The edges still have 32 directions (`turned_by`).
+- The road has no dots (the wish of the user): a character is put to the nearest cell, so dots jump when the map turns. The specks on the snow do that too.
 - Boxes and mines are characters in it, as from above; under the hovercraft one reads the same map (`below`, exact at the edges).
 - Sprites: the distance (texels, up to 240) is turned with four products; their factors stay in the zero page for the angle of the picture. Within 2.5 points of the exact place (`test_view.py`).
 
@@ -42,6 +43,7 @@ Free: 16 bytes in the zero page, 198 before `$3800`, 112 before `$7280`, 166 bef
 - `spin/test_view.py [PLACES [TRACK]]`: pictures, ground and sprites at places by lot against the model, in the simulator. 8000 places: no picture and no ground wrong.
 - `spin/test_vice.py [--ntsc] [TRACK [PICTURES]]`: frames for each picture, whether each row is ready before the beam, how evenly the map turns.
 - `spin/test_results.py [--ntsc] [--turbo] [--above]`: the table and the cup with short races (4 minutes), `--above`: in the race seen from above.
+- `tools/test_restore.py [--ntsc]`: RUN/STOP with a RESTORE that bounces, for both 2D races.
 - `spin/test_panel.py [--ntsc]`: the panel begins at the same line with each fine scrolling and each delay of the interrupt, and the picture ends in line 175.
 - `spin/test_race.py [back] [single] [cup]`: RUN/STOP + RESTORE, the table, again, the menu, a cup with its points (ue2emu).
 - `spin/lap.py [--ntsc] [--turbo] TRACK`: a robot drives a race; `spin/look.py TRACK "wait 3000; shot a; say"` pictures. `tools/profile.py --spin --track N --items`: where the time goes.

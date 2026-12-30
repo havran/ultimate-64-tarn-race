@@ -30,7 +30,7 @@ map_3   .binary "../build/map_3.pck"
 map_4   .binary "../build/map_4.pck"
 track_1 .binary "../build/track_1.pck"
 high_end
-    .cerror * > $fffa
+    .cerror * > $ff00       ; boot copies whole pages, and the vectors are there already
     .here
 file_end
     .cerror * > $c000

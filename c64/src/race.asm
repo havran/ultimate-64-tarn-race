@@ -96,11 +96,16 @@ _beep:
 
 read_joy:               ; port 2. fired: how long fire is held
     .if TURNING
-    inc $01             ; $34 -> $35: the I/O
-    .endif
+    lda $01             ; $34 in the race, $35 in the title
+    pha
+    lda #$35            ; the I/O
+    sta $01
+    ldx $dc00
+    pla
+    sta $01
+    txa
+    .else
     lda $dc00
-    .if TURNING
-    dec $01
     .endif
     eor #$ff
     and #31

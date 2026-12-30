@@ -20,6 +20,9 @@
   Rozdiel oproti 3D: tabuľka je na samostatnej obrazovke, pod ňou nebežia preteky.
 - Opravené (našiel nový test výsledkov): 2D s otáčavou mapou ťa v tabuľke aj v pohári dala vždy na prvé miesto, nech si skončil kdekoľvek. Preto aj súperi po každých pretekoch zrýchlili, akoby si vyhral.
 
+- Opravené (tvoje hlásenie): RUN/STOP + RESTORE mohlo hru zamraziť. Tlačidlo RESTORE pri stlačení zakmitá a druhý signál prišiel v zlej chvíli, v oboch 2D verziách. Emulátor to sám nerobí, preto je na to nový test (`tools/test_restore.py`).
+- 2D s otáčavou mapou nemá bodky na ceste (tvoje želanie): pri otáčaní skákali. Vydanie 1.1.0 ich ešte má, aj zamŕzanie po RESTORE.
+
 ## Skúšané
 - 2D verzia ako PRG spustená na skutočnom Ultimate 29. 12. 2026 (ešte so starou titulkou), čakáme na dojmy.
 - Cartridge s tromi verziami v ue2emu 29. 12. 2026: 10 prípadov (turbo, REU, voľba do oboch strán, 3D bez turba, nič nestlačené) na PAL aj NTSC, návrat na prvú obrazovku zo všetkých titulkov a pretekov, celý pohár na otáčavej mape.

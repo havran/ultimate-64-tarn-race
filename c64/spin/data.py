@@ -18,7 +18,7 @@ above.__spec__.loader.exec_module(above)
 import ground
 above.BEHIND = 30, 26, 9, 5, 16, 12, 23, 19    # the places at the start: farther apart, because this picture is lower
 
-BOX, MINE, EDGES = 34, 35, 36           # two characters more than there
+BOX, MINE, EDGES = 33, 34, 35           # two characters more than there
 BOX_ART = "WWWW WRRW WRRW WWRW WWRW WWWW WWRW WWWW"
 MINE_ART = "GBBG BBBB BRRB BRRB BRRB BRRB BBBB GBBG"
 MAP_FROM, MAP_TO = 0x83, 0xff           # pages for the map: one piece, under the I/O too
@@ -29,7 +29,7 @@ first_world = g.world
 g.ANGLES = 256
 g.UNIT, g.SHIFT, g.MIDDLE, g.BIAS, g.PAGES = 1.5, 0, 7, 7, 27      # the sum of three numbers is the page: 4 cycles less for each edge than in turn/, 10 % more wrong points in it
 g.near = g.near_table()
-KIND = {**{c: "WATER" for c in range(g.ROAD)}, g.ROAD: "ROAD", g.DOTS: "ROAD", g.SNOW: "SNOW", g.SPECKS: "SNOW", g.LINE: "ROAD", g.PAD: "PAD", g.RAMP: "RAMP", BOX: "BOX", MINE: "MINE"}
+KIND = {**{c: "WATER" for c in range(g.ROAD)}, g.ROAD: "ROAD", g.SNOW: "SNOW", g.SPECKS: "SNOW", g.LINE: "ROAD", g.PAD: "PAD", g.RAMP: "RAMP", BOX: "BOX", MINE: "MINE"}
 
 
 def write(name, data):

@@ -268,8 +268,10 @@ stop_key:               ; RESTORE: with RUN/STOP back to the title
     lda $dc01
     bmi +
     sei
-    lda #$7f
-    sta $dc00
+    lda #<$fec1         ; with the ROMs a RESTORE goes through $0318, and there are variables of the race: an rti for it. The key bounces, a second one comes at once
+    sta $0318
+    lda #>$fec1
+    sta $0319
     lda #$37            ; from the cartridge: to its first screen, cart.asm
     sta $01
     lda #0              ; Magic Desk: bank 0, on
@@ -360,6 +362,7 @@ gap_late .byte 0      ; of the interrupt behind the panel
     .include "numbers.asm"
     .include "race.asm"
     .include "finish.asm"
+    .include "rest.asm"
     .include "rivals.asm"
     .include "items.asm"
     .include "sound.asm"

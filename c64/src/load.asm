@@ -7,6 +7,10 @@ boot:
     sta $d020
     sta $d01a
     sta $d015
+    lda #<stop_key      ; before the ROMs are off
+    sta $fffa
+    lda #>stop_key
+    sta $fffb
     lda #$34            ; only RAM
     sta $01
     ldx #0
@@ -20,10 +24,6 @@ _b  sta $c800,x
     inc _b+2
     dey
     bne _page
-    lda #<stop_key
-    sta $fffa
-    lda #>stop_key
-    sta $fffb
     lda #$35
     sta $01
     ldx #2
