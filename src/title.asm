@@ -1,5 +1,5 @@
-; The title: all tracks as small maps, one and two players as hovercraft. It comes from the REU to the place of the tiles (enter.asm); record.asm brings
-; the tiles back. Its own colours, so that each map has those of its track (tools/title.py), and its own interrupts for the sky.
+; The title: all tracks as small maps, one and two players as hovercraft. It comes from the REU to the place of the tiles and of what stands beside the
+; road (enter.asm); record.asm and load.asm bring them back. Names and records: people.asm. Its own colours, so that each map has those of its track (tools/title.py), and its own interrupts for the sky.
 ; Runs with $01 = $35. Picture A is seen; B has the maps only, what is behind the dots.
 
 MAPS_AT = 3             ; line
@@ -7,8 +7,11 @@ CARDS_AT = 80
 CARD_HIGH = 29
 LOGO_X = 24 + 64
 LOGO_Y = 53
+LIST_KEY = 24           ; N
 DOT_COUNT = 4
 REGS = 32
+copy = $3cc0            ; of the book (book.asm), stored after each change. The colours and types of the tiles are not needed now: record.asm, load.asm
+    .cerror copy + 512 > first_at
 
 title:                  ; -> a = 1: two players. No interrupts before and after
     ldx #$18            ; silence: nobody calls "noises" here, the engine went on for ever (found by the user)
@@ -17,6 +20,13 @@ title:                  ; -> a = 1: two players. No interrupts before and after
 -   sta $d400,x
     dex
     bpl -
+    lda restore         ; RUN/STOP and RESTORE
+    bpl +
+    jsr leave
++   jsr save_all        ; what the last race has brought
+    lda #FETCH
+    jsr book_dma
+    jsr records
     ldx #0
     stx shown
     stx pending
@@ -30,7 +40,6 @@ title:                  ; -> a = 1: two players. No interrupts before and after
     lda #1
     sta cup
 +
-    jsr clear
     jsr colours_on
 ; ---- sprites, and what they had before
     ldx #REGS - 1
@@ -55,41 +64,40 @@ title:                  ; -> a = 1: two players. No interrupts before and after
     sta OVER+1
     lda #>sky_first
     sta OVER+2
-    ldx #TRACKS - 1     ; the maps
--   txa
-    pha
-    jsr small_map
-    pla
-    tax
-    dex
-    bpl -
+    lda UCI_DATA
+    cmp #$c9
+    bne +
+    ror kept            ; the carry is set
++   lda copy + B_WHO    ; was he asked for his name?
+    bpl _known
     lda #0
-    jsr card
-    lda #1
-    jsr card
-    jsr new_track
-    #irq_to 251, bottom
-    lda #251
--   cmp $d012
-    bne -
-    lda #$1b
-    sta $d011
-    cli
+    sta copy + B_WHO
+    bit kept
+    bpl _known          ; it would be lost
+    jsr clear
+    jsr _seen
+    jsr ask
+    stx copy + B_WHO
+    jsr new_people
+    jsr _all
+    jmp _loop
+_known:
+    jsr names_out
+    jsr _all
+    jsr _seen
 _loop:
--   lda ticks           ; from here on we have time until the first line of the picture
-    beq -
-    lda #0
-    sta ticks
-    jsr read_joy
-    jsr stop
-    bcs +
-    jsr leave
-+   lda #$35
-    sta $01
-    lda press
-    bne _start
-    jsr choose
-    inc beat
+    jsr frame
+    lda key
+    cmp #LIST_KEY
+    bne +
+    jsr list
+    jsr _all
+    jmp _loop
++   lda press
+    beq +
+    jmp _start
++   jsr choose
+    lda beat
     bne _same
     lda cup             ; every five seconds the dots go to the next track of the cup
     beq _same
@@ -109,6 +117,36 @@ _same:
     jsr card
 +   jsr dots
     jmp _loop
+_seen:
+    #irq_to 251, bottom
+    lda #251
+-   cmp $d012
+    bne -
+    lda #$1b
+    sta $d011
+    cli
+    rts
+_all:                   ; the whole title
+    jsr clear
+    ldx #TRACKS - 1     ; the maps
+-   txa
+    pha
+    jsr small_map
+    pla
+    tax
+    dex
+    bpl -
+    lda #0
+    jsr card
+    lda #1
+    jsr card
+    ldx #39
+-   lda _keys,x
+    sta ROW_2 + 40,x
+    dex
+    bpl -
+    jmp new_track
+_keys   .text " UP - PLAYERS  FIRE - START  N - NAMES  "
 _start:
     sei
     lda beat            ; other boxes and lanes in each race
@@ -116,6 +154,11 @@ _start:
     lda #$0b            ; load.asm switches it on again
     sta $d011
     jsr clear
+    ldx #39             ; panorama puts a message into the middle of it
+    lda #10
+-   sta ROW_2 + 40,x
+    dex
+    bpl -
     ldx #7
 -   lda _old_at,x
     sta TEXT + $3f8,x
@@ -153,7 +196,7 @@ _go stx REU+2
     sty REU+3
     lda #<(fire_row - TEXT)
     sta REU+4
-    lda #$42 + ((fire_row - TEXT) >> 8)
+    lda #LAP_PAGE + ((fire_row - TEXT) >> 8)
     sta REU+5
     lda #40
     ldy #STASH
@@ -271,10 +314,6 @@ _new:
     .cerror TRACKS & (TRACKS - 1)
 new_track:              ; its text, its record, its way
     jsr way_of
-    lda #$19
-    ldx #3
-    ldy #0
-    jsr get_page
     ldx #79
 -   lda where + I_text,x
     sta ROW_1,x
@@ -287,34 +326,41 @@ new_track:              ; its text, its record, its way
     sta ROW_1,x
     dex
     bpl -
-    ldy #0              ; the most points
-    lda cup_best
+    ldy holders + TRACKS    ; the most points
+    lda copy + B_CUP,y
     beq _drawn
-    sec
--   sbc #10
-    bcc +
-    iny
-    bne -               ; always
-+   adc #10
+    jsr two_digits
     sta ROW_1 + 33
-    tya
+    txa
     bne +
     lda #10
 +   sta ROW_1 + 32
+    lda holders + TRACKS
+    jmp _holder
+_one:
+    ldx track           ; the best lap
+    lda holders,x
+    jsr lap_of
+    jsr time_text
+    bmi _drawn
+    ldx #6
+-   lda buffer,x
+    sta ROW_1 + 32,x
+    dex
+    bpl -
+    ldx track
+    lda holders,x
+_holder:                ; and whose it is
+    jsr name_of
+    ldx #7
+-   lda buffer,x
+    sta ROW_2 + 32,x
+    dex
+    bpl -
 _drawn:
     jmp map_frames
-_one:
-    lda laptime+2
-    bmi +
-    ldx #laptime - total
-    ldy #32
-    jsr time
-+   jmp map_frames
 _cup    .byte CUP_ROW
 way_of:                 ; its way, and the dots start at the line, one behind the other
-    lda #$18
-    ldx #0
-    ldy #1
     jsr get_page
     ldx #DOT_COUNT - 1
 -   txa
@@ -324,36 +370,27 @@ way_of:                 ; its way, and the dots start at the line, one behind th
     dex
     bpl -
     rts
-get_page:                   ; a = which page of the track, y = 1: 256 bytes to "where", x = 3: 3 bytes to "laptime"
-    sta wa
+get_page:               ; the numbers of the track
     lda #<where
     sta REU+2
     lda #>where
     sta REU+3
-    cpx #0
-    beq +
-    lda #<laptime
-    sta REU+2
-    lda #0
-    sta REU+3
-+   stx REU+7
-    sty REU+8
-    lda #0
-    sta REU+4
+    ldy #0
+    sty REU+4
     lda track
     asl
     asl
     asl
     asl
     asl
-    ora wa
+    ora #$18
     sta REU+5
     lda #2
     sta REU+6
+    ldx #1
     lda #FETCH
-    sta REU+1
-    lda #0
-    sta REU+6
+    jsr dma
+    sty REU+6
     rts
 
 ; ---- rectangles
@@ -524,58 +561,65 @@ card:                   ; a = 0 or 1
 -   jsr _ship
     dec li
     bpl -
-; ---- the words
-    ldx which
-    lda _texts_l,x
-    sta _text+1
-    lda _texts_x,x
-    sta px
-    stx px+1
+; ---- the words: names, if they have some
     ldy #WHITE * 17
-    cpx menu
+    lda which
+    cmp menu
     beq +
     ldy #ROAD2 * 17
 +   sty pen
+    tax
+    beq _alone
+    lda copy + B_WHO
+    ora copy + B_WHO + 1
+    beq _nobody
     ldx #0
-_letter:
-    stx group
-_text
-    lda text_1,x
-    bmi _done
-    sta mp              ; * 8 + CHARS
-    lda #>CHARS / 8
-    sta mp+1
-    .for i = 0, i < 3, i += 1
-    asl mp
-    rol mp+1
-    .endfor
-    ldy #6
-_line:
-    sty wb
-    lda (mp),y
-    sta wa
-    tya
-    clc
-    adc #CARDS_AT + 11
-    tay
-    ldx #0
-_point:
-    asl wa
-    bcc +
-    jsr plot
-+   inx
-    cpx #5
-    bne _point
-    ldy wb
-    dey
-    bpl _line
-    lda #6
-    jsr right
-    ldx group
-    inx
-    bne _letter         ; always
-_done:
-    rts
+    ldy #CARDS_AT + 5
+    jsr _player
+    ldx #1
+    ldy #CARDS_AT + 17
+_player:                ; x = which one of two, y = line
+    sty py
+    lda copy + B_WHO,x
+    bne +
+    lda _of_two,x
+    ldy #>_one
+    bne _write          ; always
++   jsr name_of
+    lda rp
+    ldy rp+1
+_write:
+    jsr text_on
+    lda #<260
+    sta px
+    lda #>260
+    sta px+1
+    jmp write
+_nobody:
+    lda #CARDS_AT + 11
+    sta py
+    lda #<text_2
+    ldy #>text_2
+    bne _write          ; always
+_alone:
+    lda #CARDS_AT + 11
+    sta py
+    lda #72
+    sta px
+    lda #0
+    sta px+1
+    lda copy + B_WHO
+    beq +
+    jsr name_of
+    jmp write
++   lda #<text_1
+    ldy #>text_1
+    jsr text_on
+    jmp write
+_of_two .byte <_one, <_two
+_one    .text "PLAYER 1", $ff
+_two    .text "PLAYER 2", $ff
+    .cerror (>_one) != >_two
 _ship:                  ; li = 0 or 1, in the card "which"
     ldx li
     beq +
@@ -632,8 +676,6 @@ _first  .byte 0, 32, 0, 32
 _flip   .byte 0, 0, 0, 63
 _columns .byte 1, 81
 _ships  .byte 10, 0, 168, 210
-_texts_l .byte <text_1, <text_2
-_texts_x .byte 72, 4        ; + 256 for the second one
 which   .byte 0
 px      .word 0
 pen     .byte 0
@@ -641,7 +683,6 @@ text_1  .text "1 PLAYER"
         .byte $ff
 text_2  .text "2 PLAYERS"
         .byte $ff
-        .cerror (>text_1) != (>text_2)
 
 right:                  ; a: px so many points further
     clc
@@ -978,7 +1019,8 @@ _r  rts
     bne -
     rts
 _palette .binary "../build/title.bin", 256, 48
+    .include "people.asm"
     .align 64
 logo    .binary "../build/title.bin", 0, 256
 title_end
-    .cerror * > TILES + TILES_SIZE, "too long", * - TILES - TILES_SIZE
+    .cerror * > copy, "too long", * - copy

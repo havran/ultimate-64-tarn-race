@@ -18,6 +18,7 @@
 - **Výsledky ako v 3D verzii** (tvoje želanie, 30. 12. 2026), v oboch 2D verziách: miesto, farba, meno, čas a o koľko neskôr každý prišiel; pod tabuľkou pred kým alebo za kým si skončil a o koľko, tvoje najlepšie kolo a rekord trate („NEW!", keď je nový).
   Fire = znova, vpravo = ďalšia trať, dole = menu. Pohár má body na druhej strane. Tabuľka príde sama, keď sú všetci v cieli, alebo hneď po fire (zvyšok pretekov sa dopočíta bez obrazu, čas súperov je skutočný).
   Rozdiel oproti 3D: tabuľka je na samostatnej obrazovke, pod ňou nebežia preteky.
+- Body v pohári počkajú na tvoje potvrdenie (tvoje želanie, 30. 12. 2026): fire berú až po 1,5 s, takže ďalšie kolo sa nespustí omylom ešte od tabuľky. Rovnako v 3D verzii.
 - Opravené (našiel nový test výsledkov): 2D s otáčavou mapou ťa v tabuľke aj v pohári dala vždy na prvé miesto, nech si skončil kdekoľvek. Preto aj súperi po každých pretekoch zrýchlili, akoby si vyhral.
 
 - Opravené (tvoje hlásenie): RUN/STOP + RESTORE mohlo hru zamraziť. Tlačidlo RESTORE pri stlačení zakmitá a druhý signál prišiel v zlej chvíli, v oboch 2D verziách. Emulátor to sám nerobí, preto je na to nový test (`tools/test_restore.py`).

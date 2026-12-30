@@ -18,7 +18,9 @@ stop:                   ; carry clear: both keys are pressed
     stx $dc00
     ldx #$34
     stx $01
-    ldx #0
-    stx restore
+    ldx #$80            ; for the title: it was this
     asl
+    bcc +
+    ldx #0
++   stx restore
 _r  rts

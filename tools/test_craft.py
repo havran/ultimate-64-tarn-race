@@ -4,6 +4,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import emu
+import play
 
 with open(os.path.join(emu.ROOT, "build", "craft.bin"), "rb") as f:
     want = f.read()
@@ -22,8 +23,8 @@ with emu.Ultimate(turbo=True, reu=True) as u:
         bad += len(wrong) > 0
         print("ok   " if not wrong else "WRONG", what, sum(map(len, wrong.values())), "bytes in", len(wrong), "columns", list(wrong.items())[:4], flush=True)
 
-    u.run("race_emu")
-    u.cmd("wait 7000")
+    play.run(u)
+    u.cmd("wait 1000")
     compare("menu")
     for two in 0, 1:
         if two:

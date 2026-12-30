@@ -4,11 +4,12 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import emu
+import play
 
 label = emu.labels("race_emu")
 with emu.Ultimate(turbo=True, reu=True) as u:
-    u.run("race_emu")
-    u.cmd("wait 7000")
+    play.run(u)
+    u.cmd("wait 1000")
     u.cmd("joy 2 fire 100")
     u.cmd("wait 6000")
     p = u.read(label["pos_x"], 6)

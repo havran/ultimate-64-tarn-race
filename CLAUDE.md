@@ -6,8 +6,10 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 `c64/`: the same race for any C64, seen from above in two versions, and the cartridge with all three; it has its own `CLAUDE.md`. It uses `tools/` and `build/race.prg` of this folder: after a change here build the cartridge again (`python3 c64/cart.py`).
 
 ## Commands
-- `python3 build.py`: `build/race.prg` for the real Ultimate, packed; `build/race_emu.prg` for ue2emu (`SHIFT` differs), not packed. `--quick`: only this one.
-- `python3 tools/test_packed.py` does the packed program unpack itself (`race_emu_packed.prg`)?
+- `python3 build.py`: `build/race.prg` for the real Ultimate, `build/race_emu.prg` for ue2emu (`SHIFT` differs), both packed. `--quick`: only this one. `raw.prg`, `raw_emu.prg` are not packed and cannot be started: a part of them lies under the I/O.
+- `python3 tools/test_packed.py` does it unpack itself, and does each part come to its place?
+- `python3 tools/test_names.py [--ntsc] folder` names and records: the question at the first start, the list, a race, a cup for two, switched off and on again, without the Command Interface (6 minutes).
+  `play.run` starts the game for all other tests and presses fire when it asks for a name: each emulator has a new flash file.
 - `python3 tools/tracks.py [3]` pictures of the tracks from above, `build/look_track_*.png`. The tracks themselves are in this file.
 - `python3 tools/scenery.py` pictures of what stands beside the road and where, `build/look_scenery.png` and `build/look_track_*.png`; the pictures themselves are in this file.
 - `python3 tools/title.py` how the title should look, `build/look_title.png`: its colours, the logo and the small maps are in this file.
@@ -34,11 +36,12 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - `python3 tools/gen.py --look` pictures of the map, panorama and hovercraft in `build/look_*.png`.
 
 ## How it works
-- Memory map: at the top of `src/main.asm`. Free: about 50 bytes behind the program (`vars_end` up to `SCENE`), 2 before `$1000` (`first_end`), 45 in page 2, 0 to 30 in the other parts: what is rare belongs into the REU (`event`). An REU with 256 KB or more is needed: bank 0 the panorama (pages 0 to 6, one for each
-  row), messages (8), rows of text (9), the two modes (`$0a`, `$0c`; steps of the lines `$0e`, `$0f`), `cold.asm` (`$10`), `load.asm` (`$12`), `record.asm` (`$14`), `enter.asm` (`$16`), `title.asm` (`$18` to `$27`), a copy of the tiles (`$28`), the events `use.asm` (`$38`), `rescue.asm` (`$3a`), `line.asm` (`$3c`), `arrive.asm` (`$3e`), `result.asm` (`$40`), `words.asm` (`$42`; what lies behind its first 280 bytes, texts, stays in the REU), the cup `$44` to `$4c`; bank 1 the left edge; bank 2 the tracks; bank 3 their small maps. The start waits until there is one.
+- Memory map: at the top of `src/main.asm`. Free: 25 bytes behind the program (`vars_end` up to `SCENE`), 9 before `$1000` (`first_end`), 20 in page 2, 0 to 30 in the other parts: what is rare belongs into the REU (`event`). An REU with 256 KB or more is needed: bank 0 the panorama (pages 0 to 6, one for each
+  row), messages (8), rows of text (9), the two modes (`$0a`, `$0c`; steps of the lines `$0e`, `$0f`), `cold.asm` (`$10`), `load.asm` (`$12`), `record.asm` (`$14`), `enter.asm` (`$16`), a copy of the tiles and of their colours (`$28`), the events `use.asm` (`$38`), `rescue.asm` (`$3a`), `line.asm` (`$3c`), `arrive.asm` (`$3e`), `result.asm` (`$40`), `words.asm` (`$42`; what lies behind its first 280 bytes, texts, stays in the REU), the cup `$44` to `$4c`, `lap.asm` (`$4e`), the book (`$50`), `flash.asm` (`$54`), `title.asm` (`$56` to `$6b`); bank 1 the left edge; bank 2 the tracks; bank 3 their small maps. The start waits until there is one.
 - The last two lines (`DARK`) of each view are black, a gap before the text and between the two views (the wish of the user): `c_lines` = 110 or 54 are drawn, `c_shown` = 112 or 56 shown.
   Nobody draws there: the title makes both pictures black before each race.
-- The file: `tools/pack.rs` packs it to about half (24 KB), `src/unpacker.asm` puts it back to `$0801` at the start. Unpacked it may reach to `FILE_END`: about 85 bytes are left. Buffers for the start belong to `$e000`, not into the file; two pages of `unpack.asm` lie over the part that is at `$f000` by then (`high_from`).
+- The file: `tools/pack.rs` packs it to about half (30 KB; the cartridge has 32 KB for it), `src/unpacker.asm` puts it back to `$0801` at the start. Unpacked it has two parts: up to `$d000` (1280 bytes are left), and the title from `$d000` to at most `$ee00` (1.9 KB are left):
+  `title_out` in `boot.asm` brings that one from under the I/O into the REU. Buffers for the start belong to `$ee00`, and to `$e000` after `title_out`, not into the file; two pages of `unpack.asm` lie over the part that is at `$f000` by then (`high_from`).
   The characters are in the file where they stay (`$0800`); only the first 16 bytes are copied, there is the line of BASIC.
 - Events (`event` in `two.asm`, a = page): a small program for something rare, up to 280 bytes, comes to the place of the sky and runs there, only from a step (just after line 251). `sky_lost` tells the main loop
   to bring the sky back after the steps. It must be over soon: at line 50 the sky is shown (3.9 ms on NTSC for all steps). `rescue.asm` once took 5 ms: the sky was broken for a frame.
@@ -61,8 +64,15 @@ come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names,
 - Where the tracks are: packed in the file (`pack` in `gen.py`, about 3 KB each), `unpack.asm` puts them into bank 2 of the REU at the start, 8 KB each: map, types, a page of numbers
   (`info` in `gen.py`: way, boxes, places at the start, line, the text of the menu, palette), the record. `load.asm` (from the REU to the place of the sky, before `cold.asm`) brings the page at each start
   and the rest when `track` is not `loaded`; then the screen is off for some frames, also because the new palette goes through the Command Interface.
-- `best` is the record of the track, for both players the same. `record.asm` runs before `load.asm`: it stores it when we come back to the menu and fetches that of another track.
-  It is lost when the machine is switched off.
+- Names and records (`book.asm`): the book is 512 bytes in the REU, the same as in the file `/Flash/tarnrace.sav` in the Ultimate: 6 names and a guest, for each the best lap on each track, the most points in the cup and how fast the rivals are.
+  The best lap of a track is the best one of all in the book: `records` in `people.asm` writes it with the name of its owner behind the track (page `$19`) whenever the title comes; `record.asm` fetches it as `best`, `line.asm` writes a new one there and into the book.
+  - `boot.asm` reads the file (open, LOAD_REU, close) and takes it only when "TRN1" stands at both ends. `B_WHO` = `$ff`: nobody was asked yet, then the title asks, but only when the Command Interface is there.
+  - `flash.asm` saves it: three commands (open with `$0a`, SAVE_REU, close), one in each step, without waiting. `saving` says what comes next. The table does it in the time in which it does not take the stick, the title before anything else, also before RUN/STOP + RESTORE
+    goes back to the cartridge (`leave`, in the title for that reason). Never in a race: the flash is erased in pieces of 4 KB, that takes time. Only when there is something new: it wears out.
+    Measured in ue2emu: all three take about 130 lines of the screen; 60 times saved while the table was there: no line of it wrong, PAL and NTSC. The real machine is not tried yet.
+  - The file has room for the two versions in `c64/` (`B_NEXT`), they do not use it yet. A new firmware can ask "Reformat Flash Disk?": the game warns about it.
+  - The key N in the title: the list (`people.asm`). When another one drives, the rivals get his speed (`level`). The tables take the names from the REU (`NAMES`: 0 is YOU, 8 and 9 the two players), `names_out` writes them.
+  - The copy of the book in the title is at `$3cc0`: types of the tiles are not needed there. The title begins at `SCENE` and may reach up to there, 700 bytes are left; so `record.asm` brings the tiles with the page of their colours back.
 - Colours of a track are only other RGB values for the same 16 numbers, so the surface (`kind`) stays right; the hovercraft share them.
 - Roads may cross (track 2): nobody can leave out so many points of the way that they would jump to the other road there.
 - The way has `way_n` points, all as far from each other. Rivals steer to the next one (`nxt`); one may leave out `ahead_n` - 1, so the jump over the lagoon is a

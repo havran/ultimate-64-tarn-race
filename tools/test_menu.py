@@ -5,6 +5,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import emu
 import gen
+import play
 import title
 import tracks
 
@@ -29,8 +30,8 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
 
     shot = lambda name: u.cmd("png " + os.path.join(folder, name + ".png"))
     reset = "hold runstop", "wait 60", "restore 60", "wait 100", "release runstop", "wait 300"
-    u.run("race_emu")
-    do("wait 7000")
+    play.run(u)
+    do("wait 1000")
     check("menu", 0, 0, 0)
     shot("one")
     do("joy 2 up 300", "wait 200")
@@ -97,20 +98,27 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
     track = built("track_3.bin")
     say(u.read(label["way_x"], 48) == track[6144 + 112:6144 + 160] and u.read(label["type_add"], 200) == track[5120:5320], "way and types are those of track 3")
     say(b"".join(u.read(gen.TILE_PAGE * 256 + k, 256) for k in range(0, 256 * len(gen.TILES), 256)) == built("tiles.bin"), "the tiles are back")
-    program, start = built("race_emu.prg"), label["page_5_from"] - 0x801 + 2
+    program, start = built("raw_emu.prg"), label["page_5_from"] - 0x801 + 2
     size = label["page_5_end"] - label["v_end"]
     have = u.read(0x7f0, 13)
     say(all(have[k] == program[start + 0x7f0 - label["v_end"] + k] for k in range(13) if 0x7f0 + k < label["page_5_end"]), "the program at the sprite pointers is back")
-    u.ask("PUT", "machine:writemem?address=%04x&data=211e01" % label["best"])        # 1:30.33: the record of this track
-    do(*reset)
+    do(*reset, "wait 500", "joy 2 fire 100")
+    while get("state") != 2:                        # just before the line
+        do("wait 50")
+    for name, value in ("laptime", "201e01"), ("round", "01"), ("lap", "01"):        # 1:30.32: as soon as he is over the line it is the record of this track
+        u.ask("PUT", "machine:writemem?address=%04x&data=%s" % (label[name], value))
+    while get("lap") != 2:
+        do("wait 50")
+    best = list(u.read(label["best"], 3))
+    do(*reset, "wait 500")
     shot("record")
-    none, record = [53, 50, 53, 53, 49, 53, 53], [1, 50, 3, 0, 49, 3, 3]
+    none, record = [53, 50, 53, 53, 49, 53, 53], [best[2], 50, best[1] // 10, best[1] % 10, 49, best[0] // 10, best[0] % 10]
     say(list(row()[32:39]) == record, "the record of track 3")
     for key, want in ("right", none), ("left", record), ("left", none), ("right", record):
         do("joy 2 %s 100" % key, "wait 200")
         say(list(row()[32:39]) == want, "%s: record of track %d" % (key, get("track") + 1))
     do("joy 2 fire 100", "wait 1000")
-    say(list(u.read(label["best"], 3)) == [33, 30, 1], "the race knows it too")
+    say(list(u.read(label["best"], 3)) == best, "the race knows it too")
     do(*reset)
     do("joy 2 right 100", "wait 200", "joy 2 fire 100", "wait 1000")
     say(u.read(label["best"], 3)[2] == 255 and get("track") == 3, "and track 4 has none")

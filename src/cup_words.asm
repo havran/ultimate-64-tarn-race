@@ -22,32 +22,41 @@
     jsr _copy
     jmp _back
 _end:                   ; that was the last one
-    lda points          ; more points than ever? The title shows them
-    ldx menu
-    beq +
-    cmp points + 1
-    bcs +
-    lda points + 1
-+   cmp cup_best
-    bcc +
-    sta cup_best
-+
+    lda saving          ; more points than ever? flash.asm
+    ora #$80
+    sta saving
     ldy #_last - _tab
     jsr _copy
-    ldy #_first - _tab
-    jsr _copy
+    jsr _copy           ; _first
     lda menu
     beq _alone
     ldy #_beats - _tab
-    jsr _copy
     ldx done
     cpx done + 1
-    bcc _cup
-    lda #2
-    sta ROW_2 + 8
-    lsr
-    sta ROW_2 + 29
+    bcc +
+    lda #<(NAMES + 72)  ; the second one is better
+    sta _name_1 + 2
+    lda #<(NAMES + 64)
+    sta _name_2 + 2
     ldx done + 1
++   stx cnt
+    jsr _copy           ; y goes on
+    jsr _copy
+    jsr _copy
+    ldx #8              ; a short name: the words move to it
+-   lda ROW_2,x
+    cmp #10
+    bne +
+    dex
+    bne -               ; always
++   ldy #9
+-   inx
+    lda ROW_2,y
+    sta ROW_2,x
+    iny
+    cpy #40
+    bne -
+    ldx cnt
     bne _cup            ; always
 _alone:
     ldx done
@@ -108,6 +117,10 @@ _first  .word ROW_1 + 17, 207
         .byte 0, 8
 _beats  .word ROW_2, IN_REU + cup_beats
         .byte 0, 40
+_name_1 .word ROW_2 + 1, NAMES + 64
+        .byte 0, 8
+_name_2 .word ROW_2 + 22, NAMES + 72
+        .byte 0, 8
 _won    .word ROW_1, IN_REU + cup_won
         .byte 0, 80
 _sprite .word STRIP_AT[0], IN_REU + cup_sprite

@@ -20,8 +20,9 @@ FIRST_CHARS = 16        ; bytes of them that boot.asm puts there: the line of BA
 STRIP_AT = [$0940, $09c0, $0a00]  ; three sprites, between the characters that we use: the left edge of the panorama
 STRIP_LINES = [3, 24, 35]       ; from this line of the sky on
 REU = $df00             ; bank 0: the panorama, messages (page 8), rows of text (9), modes ($0a, $0c: OVER; $0e, $0f: scale),
-                        ; cold ($10), load ($12), record ($14), enter ($16), title ($18), the tiles ($28), use, rescue, line, arrive, result, words ($38, $3a ... $42), cup, standings, cup_words and their texts ($44, $46, $48, $4a), whom_to_beat ($4c). Bank 1: left edges.
-                        ; Bank 2: the tracks, 32 pages each, load.asm. Bank 3: their small maps, 16 pages each
+                        ; cold ($10), load ($12), record ($14), enter ($16), the tiles ($28), use, rescue, line, arrive, result, words ($38, $3a ... $42), cup, standings, cup_words and their texts ($44, $46, $48, $4a),
+                        ; whom_to_beat ($4c), lap ($4e), the book with names and records ($50, book.asm; $52: as it comes from the file), flash ($54), title ($56).
+                        ; Bank 1: left edges. Bank 2: the tracks, 32 pages each, load.asm (page $19: the record, 3 bytes, and who has it, 8 letters). Bank 3: their small maps, 16 pages each
 OVER_SIZE = 480
 COLD_SIZE = 280         ; record.asm, load.asm, cold.asm: the 7 rows of the sky
 WAY_MAX = 48            ; points of the way
@@ -29,7 +30,11 @@ CRAFTS = 8              ; 0 is the player, with two players 1 is the second one,
 FLYING = 2
 GETS = [10, 8, 6, 5, 4, 3, 2, 1]        ; points in the cup
 ACTORS = CRAFTS + FLYING ; who has a place behind pos_x
-TITLE_SIZE = title_end - TILES
+TITLE_SIZE = title_end - SCENE
+TITLE_PAGE = $56        ; in the REU
+FLASH_PAGE = $54
+LAP_PAGE = $4e
+NAMES = $3e00 + COLD_SIZE       ; in the REU, arrive.asm: 10 names of 8 letters, for the tables
 FETCH = $91
 STASH = $90
 GROUND_A = $4000
@@ -78,6 +83,9 @@ SCENE = TILES - SCENE_SIZE
     .cdef "--", 53
     .cdef "!!", 54
     .cdef "++", 55
+    .enc "ascii"
+    .cdef " ~", 32
+    .include "book.asm"
 
 page_of .function c     ; the page of a column
     .endf (c < 144 ? $40 + c : $e0 + c - 144)
@@ -179,13 +187,13 @@ track   .byte ?         ; 0 to TRACKS - 1
 loaded  .byte ?         ; which one is in the memory, + 1
 begin   .byte ?         ; set_mode: 0 to the title, 1 to the race, 2: the table; 3: the points of the cup are in it
 cup     .byte ?         ; 0: a single race, 1 to TRACKS: which race of the cup, table.asm
-cup_best .byte ?        ; the most points that we ever had in it, 0: none
+saving  .byte ?         ; the book must be saved, flash.asm: 0 nothing to do
 way_n   .byte ?         ; five numbers of the track, load.asm: points of the way,
 fin_y   .byte ?         ; where one drives over the line: between these two
 fin_y2  .byte ?
 fin_x2  .byte ?         ; and left of this one,
 ahead_n .byte ?         ; among so many points is the next one (advance.asm): the others cannot be left out
-restore .byte ?         ; the key was pressed
+restore .byte ?         ; the key was pressed. $80: with RUN/STOP, title.asm
 flip    .byte ?         ; 1: just now 0 is the second player, and 1 the first one
 other   .fill own_end - speed   ; of the second player, two.asm
 ; ---- projection and drawing
@@ -241,19 +249,6 @@ _next .word 0
     .include "keys.asm"
     .include "behind.asm"
     .include "size.asm"
-sky_end:                ; of two interrupts in show.asm
-    sta $ffff
-    lda #40             ; not earlier: at 64 MHz the VIC would set it again in the same microsecond, and the next one came at once
--   sbc #1
-    bcs -
-    lda #1
-    sta $d019
-    pla
-    sta $01
-    pla
-    rti
-first_of .byte 0, LINES
-second_of .byte 50, 60
 first_end
     .cerror * > $1000, "too long", * - $1000
     * = $1000
@@ -365,6 +360,7 @@ tables_end
     .cerror tables_end - tables > 255
 obj_t   .fill OBJECTS   ; items.asm
 points  .fill CRAFTS    ; in the cup, cup.asm. The title clears them
+patience .byte ?        ; flash.asm
 vars_end
     .cerror * > SCENE, "program too long", * - SCENE
     .endv
@@ -412,7 +408,19 @@ page_2_from             ; small places for the rest of the program
     .include "draw.asm"
     .include "steer.asm"
     .include "advance.asm"
-    .include "leave.asm"
+sky_end:                ; of two interrupts in show.asm
+    sta $ffff
+    lda #40             ; not earlier: at 64 MHz the VIC would set it again in the same microsecond, and the next one came at once
+-   sbc #1
+    bcs -
+    lda #1
+    sta $d019
+    pla
+    sta $01
+    pla
+    rti
+first_of .byte 0, LINES
+second_of .byte 50, 60
 page_2_end
     .cerror * > $0400, "too long", * - $0400
     .here
@@ -490,6 +498,22 @@ words_from
     .cerror * > TEXT + 512, "too long", * - TEXT - 512
 words_size = * - TEXT
     .here
+lap_from
+    .logical TEXT
+    .include "lap.asm"
+    .cerror * > TEXT + COLD_SIZE, "too long", * - TEXT - COLD_SIZE
+    .here
+flash_from
+    .logical TEXT
+    lda #$b5            ; as in arrive.asm: only this step in this picture
+    sta sky_lost
+    lda #0
+    sta cnt_steps
+flash .block
+    .include "flash.asm"
+    .bend
+    .cerror * > TEXT + COLD_SIZE, "too long", * - TEXT - COLD_SIZE
+    .here
 cup_from
     .logical TEXT
     .include "cup.asm"
@@ -518,12 +542,13 @@ enter_from
     .logical TEXT
     .include "enter.asm"
     .here
-title_from
-    .logical TILES
-    .include "title.asm"
-    .here
 scale_2 .binary "../build/scale_2.bin"
 tracks_data .binary "../build/tracks.bin"
 scenes_data .binary "../build/scenes.bin"
-FILE_END = $d000
-    .cerror * > FILE_END, "too long", * - FILE_END
+    .cerror * > $d000, "too long", * - $d000
+    .fill $d000 - *
+title_from              ; also under the I/O: boot.asm brings it from here into the REU
+    .logical SCENE
+    .include "title.asm"
+    .here
+    .cerror * > $ee00, "too long", * - $ee00

@@ -16,8 +16,8 @@ with emu.Ultimate(turbo=True, reu=True) as u:
 
     for port, who in (2, 0), (1, 1):
         for side, sign in ("left", -1), ("right", 1):
-            u.run("race_emu")
-            u.cmd("wait 7000")
+            play.run(u)
+            u.cmd("wait 500")
             u.cmd("joy 2 up 100")
             u.cmd("wait 200")
             u.cmd("joy 2 fire 100")

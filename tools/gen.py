@@ -364,7 +364,7 @@ def info(i, t, k):
     road = lambda y: min((p for p in tracks.curve(t) if abs(p[0] - x) < 4), key=lambda p: abs(p[1] - y))[0]
     side = 6 if t["half"] > 3 else 5
     put("start_x", [round(road(row + .5 + b / 4) * 4) + s * side for b, s in zip(BEHIND, (1, -1) * 4)])
-    rows = " %d/%d %-14s %.1f KM BEST -:--.--" % (i + 1, len(tracks.TRACKS), t["name"], k["length"] / 1000), " LEFT RIGHT - TRACK/CUP   UP - PLAYERS"
+    rows = " %d/%d %-14s %.1f KM BEST -:--.--" % (i + 1, len(tracks.TRACKS), t["name"], k["length"] / 1000), " LEFT RIGHT - TRACK/CUP"
     assert max(map(len, rows)) <= 39                    # one.asm writes the record to column 32
     put("text", code(rows[0].ljust(40)) + code(rows[1].ljust(40)))
     put("way", [round(p[c] * 4) for c in (0, 1) for p in (k["points"] + [(0, 0)] * 48)[:48]])

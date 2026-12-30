@@ -72,8 +72,8 @@ with emu.Ultimate(ntsc=ntsc, turbo=True, reu=True) as u:
         return play.text(u, 8, 1)[0]
 
     # ---- the title
-    u.run("race_emu")
-    do("wait 5000")
+    play.run(u)
+    do("wait 500")
     if players == 2:
         do("joy 2 up 100", "wait 200")
     do("joy 2 left 100", "wait 200")
@@ -160,7 +160,10 @@ with emu.Ultimate(ntsc=ntsc, turbo=True, reu=True) as u:
             late = get("slips")[0]
             do("wait 4000")
             print("late lines %d in 4 s, %d pictures a second" % ((get("slips")[0] - late) % 256, get("rate")[0]))
-        do("wait 800", "joy 2 fire 100")
+        if race < 4:
+            do("joy 2 fire 100", "wait 100")
+            check("fire is too early: the points stay", get("begin") == [3])
+        do("wait 1500", "joy 2 fire 100")
         if race < 4:
             u.cmd("wait 300")
             check("fire: the next race", until("state", 1))
@@ -181,7 +184,7 @@ with emu.Ultimate(ntsc=ntsc, turbo=True, reu=True) as u:
     check("the old text", row == ("HOLD FIRE AND STEER - DRIFT" if players == 1 else "FIRE JUST BEFORE GO - BOOST"), row)
     last_lap()
     until("begin", 2, 800)
-    do("wait 1700", "joy 2 fire 100", "wait 900", "joy 2 fire 100", "wait 400")
+    do("wait 1700", "joy 2 fire 100", "wait 1800", "joy 2 fire 100", "wait 400")
     until("state", 1)
     check("the second race", get("cup") == [2] and get("track") == [1])
     do("hold runstop", "wait 60", "restore 60", "wait 100", "release runstop", "wait 800")

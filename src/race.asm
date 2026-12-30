@@ -42,8 +42,7 @@ step:
     jsr both
     jsr stop
     bcs +
-    jsr leave
-    jmp to_title
+    jmp to_title        ; it saves the records and leaves
 +
     lda state
     cmp #1

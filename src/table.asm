@@ -1,6 +1,8 @@
 ; A step with a table on the screen: "begin" is 2 with the times of the race, 3 with the points of the cup
 
 table:
+    ldx saving          ; the records first, a bit in each picture; in this time the table does not take the stick
+    bne _save
     lda joy             ; what is pressed just now: he still steers when it comes
     tax
     eor stick
@@ -44,4 +46,9 @@ _on:
     bne _next
 _title:
     jmp to_title
+_save:
+    bit sky_lost        ; arrive.asm just now: both would take too long
+    bmi _r
+    lda #FLASH_PAGE
+    jmp event
 _r  rts

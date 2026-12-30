@@ -29,8 +29,8 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
         u.cmd("joy 2 fire 100")
         u.cmd("wait 200")
 
-    u.run("race_emu")
-    u.cmd("wait 8000")
+    play.run(u)
+    u.cmd("wait 500")
     start()
     u.cmd("wait 4200")
     x, y = get("pos_x", 2)[0], get("pos_y", 2)[0]

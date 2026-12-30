@@ -3,7 +3,7 @@
 ORDER = $0180           ; free between two pictures, as "rows": who has which place in the cup, from 0 on,
 RACE = $0188            ; and "done" as it was
 
-    lda #25             ; so long fire does nothing
+    lda #75             ; so long fire does nothing: one still presses it, and the next race came at once (found by the user)
     ldx cup
     cpx #TRACKS
     bne +

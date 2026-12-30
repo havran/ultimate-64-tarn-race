@@ -165,6 +165,9 @@ with (Above if above else look.Spin)(ntsc="--ntsc" in sys.argv, turbo="--turbo" 
         u.cmd("wait 1000")
         u.cmd("joy 2 fire 100")
         points_page(u, k + 1, points, names)
+        u.cmd("joy 2 fire 100")             # too early
+        u.cmd("wait 1600")
+        check(u.of("cup") == k + 1 and not in_title(u), "the points stay until a new press")
         u.cmd("joy 2 fire 100")
     check(until(u, lambda: in_title(u)), "behind the cup: the title")
 sys.exit(bad > 0)

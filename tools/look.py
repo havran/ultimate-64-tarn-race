@@ -1,15 +1,16 @@
 """python3 tools/look.py [--ntsc] out_folder "commands of ue2emu; ..."
-Runs build/race_emu.prg in ue2emu. Each command is one of the control port, or: shot NAME (a picture), read NAME (a variable), say (speed of the program)"""
+Runs build/race_emu.prg in ue2emu; it begins with the title. Each command is one of the control port, or: shot NAME (a picture), read NAME (a variable), say (speed of the program)"""
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import emu
+import play
 
 args = [a for a in sys.argv[1:] if a != "--ntsc"]
 label = emu.labels("race_emu")
 with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
-    u.run("race_emu")
+    play.run(u)
     for c in args[1].split(";"):
         c = c.strip()
         if c.startswith("shot "):

@@ -15,9 +15,24 @@ if "--track" in sys.argv:
 POINTS = tracks.TRACKS[TRACK - 1]["points"]
 
 
-def start(u, players=1, wait=5000):
-    """Runs the program, chooses the track and how many play, and presses fire"""
+def run(u, longest=12000):
+    """Runs the program and presses fire when it asks for a name -> the title is there"""
     u.run("race_emu")
+    for _ in range(longest // 250):
+        u.cmd("wait 250")
+        rows = text(u, 8, 3)
+        if "LETTER" in rows[0]:
+            u.cmd("joy 2 fire 100")
+        if "N - NAMES" in rows[2]:
+            break
+    else:
+        raise RuntimeError("no title: %s" % rows)
+    u.cmd("wait 300")
+
+
+def start(u, players=1, wait=500):
+    """Runs the program, chooses the track and how many play, and presses fire"""
+    run(u)
     u.cmd("wait %d" % wait)
     for _ in range(TRACK - 1):
         u.cmd("joy 2 right 100")

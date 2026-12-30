@@ -69,11 +69,8 @@ _numbers:
     rts
 
 ; Our colours through the Command Interface of the Ultimate (it must be "Enabled"). Without it: the colours of the C64
-UCI_CONTROL = $df1c
-UCI_DATA    = $df1d
-
 _palette:
-    lda UCI_DATA        ; reads $c9 when it is there
+    lda UCI_DATA
     cmp #$c9
     bne _done
     lda #4              ; control target: set the palette

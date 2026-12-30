@@ -1,4 +1,4 @@
-; Comes from the REU to TEXT, see set_mode, before load.asm. The best lap on each track: with the track in the REU, "best" for the one that we have
+; Comes from the REU to TEXT, see set_mode, before load.asm
 
     lda split           ; two players: the gaps between the views, one player has the ground there
     beq _no_gaps
@@ -94,11 +94,11 @@ _stay:
     sta REU+3
     lda #>$2800
     sta REU+5
-    lda #>TILES_SIZE
+    lda #>TILES_SIZE + 256      ; with their colours
     sta REU+8
     lda #FETCH
     sta REU+1
-+   lda #<best
++   lda #<best          ; the record of the track: the title and line.asm write it into the REU
     sta REU+2
     lda #>best
     sta REU+3
@@ -115,12 +115,8 @@ _stay:
     sta REU+5
     lda #2
     sta REU+6
-    ldy #STASH
-    inx
-    cpx loaded          ; another track: its record; the old one was stored when we came back to the menu
-    beq +
-    ldy #FETCH
-+   sty REU+1
+    lda #FETCH
+    sta REU+1
     lda #0
     sta REU+6
     rts

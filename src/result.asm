@@ -71,7 +71,7 @@ _who:
 _next:
     dex
     bpl _who
-    lda #$42            ; words.asm
+    lda #LAP_PAGE       ; lap.asm
     ldx begin
     cpx #3
     bne +

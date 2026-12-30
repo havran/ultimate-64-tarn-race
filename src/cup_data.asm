@@ -9,7 +9,7 @@ cup_last
     .text " YOUR PLACE -   OF 8                    "
     .text " FIRE - MENU                            "
 cup_beats
-    .text " PLAYER 1 IS AHEAD OF PLAYER 2          "
+    .text "          IS AHEAD OF                   "
 cup_won
     .text " YOU WIN THE CUP!                       "
     .text " NOBODY ON TARN IS FASTER               "

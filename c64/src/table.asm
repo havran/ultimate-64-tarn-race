@@ -185,7 +185,7 @@ _cup:                   ; the points until now
     sta SCREEN_A + 40 + 25
     lda #0
     jsr table_rows
-    jsr wait_fire
+    jsr wait_long
     ldx cup
     stx track
     inc cup
@@ -201,7 +201,7 @@ cup_end:
 _last:
     lda #0
     jsr table_rows
-    jsr wait_fire
+    jsr wait_long
     jmp restart
 our_race:               ; below the table: before whom, behind whom, our best lap, the best one on this track
     #print words_below
@@ -415,6 +415,11 @@ words_over:
     .text "FIRE - MENU"
     .byte $ff, 0, 0
 
+wait_long:              ; the points: one still presses fire, and the next race came at once
+    ldx #75
+-   jsr next_frame
+    dex
+    bne -
 wait_fire:
     lda #1
     sta fired

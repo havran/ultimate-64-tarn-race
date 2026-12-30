@@ -1,4 +1,4 @@
-; Comes from the REU to TEXT, after result.asm: the three rows below the picture
+; Comes from the REU to TEXT, after lap.asm: who has won, and by how much
 
 AT_NAME = 207           ; in a row of the table (arrive.asm)
 AT_TIME = 240
@@ -21,20 +21,7 @@ AT_TIME = 240
 _both:
     stx bw              ; their places ("time" uses wa, wb)
     sty bh
-    lda #<ROW_1
-    ldx #<_rows - TEXT
-    jsr _put
-    lda #120 - 8        ; both places go on
-    jsr _count
-    ldx #best - total
-    ldy #40 + 12
-    jsr time
-    lda fresh
-    beq +
-    lda #<(ROW_2 + 20)
-    ldx #<_new - TEXT
-    jsr _put
-+   lda menu
+    lda menu
     beq _we
     lda #<(ROW_1 + 1)
     ldx bw
@@ -42,7 +29,20 @@ _both:
     lda #<(ROW_1 + 9)
     ldx #<_wins - TEXT
     jsr _put
-    jmp _gap
+    ldx #8              ; a short name: the word moves to it
+-   lda ROW_1,x
+    cmp #10
+    bne +
+    dex
+    bne -               ; always
++   ldy #9
+-   inx
+    lda ROW_1,y
+    sta ROW_1,x
+    iny
+    cpy #22
+    bne -
+    beq _gap            ; always
 _we:
     lda bw
     cmp #4
@@ -137,16 +137,10 @@ _count:
     rts
 _words:
     stx REU+4
-    ldx #$42 + ((_rows - TEXT) >> 8)
+    ldx #$42 + ((_heads - TEXT) >> 8)
     stx REU+5
     rts
     .cerror * > TEXT + COLD_SIZE, "too long", * - TEXT - COLD_SIZE
-_rows:                  ; this stays in the REU
-    .text "                                        "
-    .text " LAP RECORD                             "
-fire_row = *            ; the title writes it: in the cup it is another one
-    .fill 40
-    .cerror * - _rows != 120
 _heads  .text "YOU WIN!"
     .text "ND PLACE"
     .text "RD PLACE"
@@ -154,6 +148,5 @@ _heads  .text "YOU WIN!"
 _wins   .text " WINS   "
 _ahead  .text "AHEAD OF"
 _behind .text "BEHIND  "
-_new    .text " - NEW! "
-    .cerror (_rows - TEXT) >> 8 != (* - 1 - TEXT) >> 8
-    .cerror (>ROW_1) != >(ROW_2 + 28)
+    .cerror (_heads - TEXT) >> 8 != (* - 1 - TEXT) >> 8            ; it stays in the REU
+    .cerror (>ROW_1) != >(ROW_1 + 39)

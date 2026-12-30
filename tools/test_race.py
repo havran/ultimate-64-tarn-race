@@ -1,4 +1,4 @@
-"""python3 tools/test_race.py [--track 1] [--ntsc] [--drift] [--items] [--wait 5000] [--pictures folder]: a robot drives the whole race in ue2emu, with drifts, using its items.
+"""python3 tools/test_race.py [--track 1] [--ntsc] [--drift] [--items] [--wait 500] [--pictures folder]: a robot drives the whole race in ue2emu, with drifts, using its items.
 Prints the times of the laps, how much of the time was spent beside the road, the slowest picture and the lines that came too late."""
 import math
 import os
@@ -15,7 +15,7 @@ folder = sys.argv[sys.argv.index("--pictures") + 1] if "--pictures" in sys.argv 
 
 
 with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
-    play.start(u, wait=int(sys.argv[sys.argv.index("--wait") + 1]) if "--wait" in sys.argv else 5000)    # the time in the menu decides who is fast
+    play.start(u, wait=int(sys.argv[sys.argv.index("--wait") + 1]) if "--wait" in sys.argv else 500)    # the time in the menu decides who is fast
     places, near = [], []
     lap, worst, off, count, top, shots, wide = 0, 0, 0, 0, 0, 0, 0
     for step in range(6000):

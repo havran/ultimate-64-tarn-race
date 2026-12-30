@@ -57,7 +57,7 @@ The hovercraft drives by itself. Three laps, and the first one at the line wins.
 - The rivals are a little faster than you on the road, so you need the drifts. When you win, all of them get a little faster in the next race.
 - **RUN/STOP + RESTORE** goes back to the title at any time.
 
-In the title, left / right chooses the track, up / down one or two players, fire starts.
+In the title, left / right chooses the track, up / down one or two players, fire starts, **N** shows the names.
 
 | Track | A lap |
 | --- | --- |
@@ -66,7 +66,18 @@ In the title, left / right chooses the track, up / down one or two players, fire
 | The Furnace | 5.0 km |
 | The Long Thaw | 5.5 km |
 
-Left of the first track is the **cup**: all four tracks, 10, 8, 6, 5, 4, 3, 2, 1 points in each race.
+Left of the first track is the **cup**: all four tracks, 10, 8, 6, 5, 4, 3, 2, 1 points in each race. After each race fire shows the points, and fire
+again starts the next one.
+
+## Names and records
+
+At the first start the game asks for a name (up to 8 letters, with the joystick or the keyboard; fire alone: no name). **N** in the title shows who
+plays here: up to six names, the best lap of each on every track, and the most points in the cup. Choose who drives, or a new one; INST/DEL twice
+removes a name with its records.
+
+All of it is kept in the flash memory of the Ultimate, in the file `/Flash/tarnrace.sav`, so it is still there after switching off. This needs the
+Command Interface (menu of the Ultimate: C64 and Cartridge Settings, Command Interface: Enabled); without it the game works too, but forgets. When you
+update the firmware and it asks "Reformat Flash Disk?", say no, or the names and records are gone.
 
 ## Build
 

@@ -19,8 +19,8 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
             u.cmd("wait 100")
         sys.exit("%s never got %d" % (name, value))
 
-    u.run("race_emu")
-    for c in "wait 5000", "joy 2 left 100", "wait 200", "joy 2 fire 100":
+    play.run(u)
+    for c in "wait 500", "joy 2 left 100", "wait 200", "joy 2 fire 100":
         u.cmd(c)
     for race in range(1, 5):
         until("cup", race)
@@ -42,7 +42,7 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
         if folder:
             u.cmd("png " + os.path.abspath(os.path.join(folder, "cup_%d.png" % race)))
         harm += play.letters(u)
-        u.cmd("wait 1500")              # the cup itself stays for 2 s
+        u.cmd("wait 1700")              # the cup itself stays for 2 s
         u.cmd("joy 2 fire 100")
     until("state", 0)
     print("wrong bytes in the characters: %d" % harm)

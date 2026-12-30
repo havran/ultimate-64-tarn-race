@@ -97,6 +97,8 @@ _t2 sta $f000,x
     sta $d023
     jsr speed_test
     jsr sky_out
+    jsr title_out
+    jsr book_in
     jsr unpack
     lda #$bf            ; the second and third button of port 2 are read as paddles
     sta $dc00
@@ -468,12 +470,18 @@ _parts:                 ; from, page, how many
     .word cup_data, $4a00
     .byte 0
     .word cup_data_size
-    .word title_from, $1800
+    .word lap_from, LAP_PAGE * 256
     .byte 0
-    .word TITLE_SIZE
+    .word COLD_SIZE
+    .word flash_from, FLASH_PAGE * 256
+    .byte 0
+    .word COLD_SIZE
+    .word book_new, BOOK * 256
+    .byte 0
+    .word 512
     .word TILES, $2800
     .byte 0
-    .word TILES_SIZE
+    .word TILES_SIZE + 256
     .for i = 0, i < TRACKS, i += 1        ; what stands beside the road
     .word scenes_data + i * SCENE_SIZE, $2000 * i + $1a00
     .byte 2
@@ -494,7 +502,7 @@ _part:                  ; a = how many
 _from_l .byte <(sky_data + 160 * range(7))
 _from_h .byte >(sky_data + 160 * range(7))
 _no_reu .text "   SWITCH ON THE REU IN THE MENU        "
-_test = $e000           ; 160 bytes: free until unpack.asm
+_test = $ee00           ; 160 bytes: behind the title in the file
 _texts                  ; hud.asm
     .text "        FIRE - START        "
     .text "HOLD FIRE AND STEER - DRIFT "
@@ -637,5 +645,137 @@ _rows_l .byte <(sky_data + 160 * range(7))
 _rows_h .byte >(sky_data + 160 * range(7))
 _pointers .byte STRIP_AT[0] / 64, STRIP_AT[1] / 64, STRIP_AT[2] / 64
 _y  .byte 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50 + STRIP_LINES[0], 0, 50 + STRIP_LINES[1], 0, 50 + STRIP_LINES[2]
-_data = $e100
+_data = $ef00
+
+title_out:              ; the title into the REU. In the file it lies under the I/O, so page by page through another place
+    lda #TITLE_PAGE
+    sta cnt
+_page:
+    lda #$34
+    sta $01
+    ldx #0
+_a  lda title_from,x
+    sta book_at,x
+    inx
+    bne _a
+    lda #$35
+    sta $01
+    inc _a+2
+    lda cnt
+    ldx #1
+    ldy #STASH
+    jsr book_move
+    inc cnt
+    lda cnt
+    cmp #TITLE_PAGE + (TITLE_SIZE + 255) / 256
+    bne _page
+    rts
+book_move:              ; a = page in the REU, x = how many pages from or to book_at, y = what to do
+    sta REU+5
+    stx REU+8
+    lda #<book_at
+    sta REU+2
+    lda #>book_at
+    sta REU+3
+    lda #0
+    sta REU+4
+    sta REU+6
+    sta REU+7
+    sty REU+1
+    rts
+book_at = $ee00         ; free until unpack.asm
+
+book_in:                ; the names and records that were saved, if there are any (book.asm)
+    lda UCI_DATA
+    cmp #$c9
+    bne _none
+    ldy #0
+    jsr _command
+    ldy #_read - _bytes
+    jsr _command
+    ldy #_close - _bytes
+    jsr _command
+    lda #BOOK_READ
+    ldx #2
+    ldy #FETCH
+    jsr book_move
+    ldx #3              ; is all of it there?
+-   lda book_at,x
+    cmp book_new,x
+    bne _none
+    lda book_at + 508,x
+    cmp book_new,x
+    bne _none
+    dex
+    bpl -
+    lda #BOOK
+    ldx #2
+    ldy #STASH
+    jsr book_move
+    lda book_at + B_WHO     ; the rivals are as fast as when he played last
+    cmp #PEOPLE
+    bcs _none
+    tay
+    ldx #CRAFTS - 1
+-   lda speeds,x
+    clc
+    adc book_at + B_LEVEL,y
+    sta speeds,x
+    dex
+    bpl -
+_none:
+    rts
+_command:               ; y = which one, up to $ff. Waits for the answer and leaves it unread
+-   lda _bytes,y
+    bmi +
+    sta UCI_DATA
+    iny
+    bne -               ; always
++   lda #1
+    sta UCI_CONTROL
+    ldx #0
+    ldy #0
+    lda #10             ; more than a second
+    sta cnt
+-   lda UCI_CONTROL
+    and #$30
+    cmp #$20
+    beq +
+    inx
+    bne -
+    iny
+    bne -
+    dec cnt
+    bne -
+    rts
++   lda #2
+    sta UCI_CONTROL
+    ldy #0
+-   lda UCI_CONTROL
+    and #$32
+    beq +
+    iny
+    bne -
++   rts
+_bytes  .byte 1, 2, 1   ; open, to read
+    .enc "ascii"
+    .text "/Flash/tarnrace.sav"
+    .enc "race"
+    .byte $ff
+_read   .byte 1, $21, 0, BOOK_READ, 0, 0, 0, 2, 0, 0, $ff
+_close  .byte 1, 3, $ff
+book_new:               ; nobody has played yet
+    .enc "ascii"
+    .text "TRN1"
+    .enc "race"
+    .byte $ff, 0, 0, 0
+    .fill 8 * PEOPLE, 10
+    .for i = 0, i < 3, i += 1
+    .fill 3 * PEOPLE * TRACKS, $ff
+    .fill B_NEXT - B_CUP, 0
+    .endfor
+    .fill book_new + 508 - *, 0
+    .enc "ascii"
+    .text "TRN1"
+    .enc "race"
     .include "unpack.asm"

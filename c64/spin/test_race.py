@@ -102,6 +102,7 @@ with look.Spin(ntsc="--ntsc" in sys.argv, turbo="--turbo" in sys.argv) as u:
             check((u.of("track"), u.of("cup")) == (k, k + 1), "race %d is on track %d" % (k + 1, k + 1))
             race(u)
             table(u, points, k + 1, "after_cup_%d" % (k + 1))
+            u.cmd("wait 1800")
             u.cmd("joy 2 fire 100")
             if k < 3:
                 check(until(u, lambda: u.of("state") == 1 and u.of("track") == k + 1), "the next race")

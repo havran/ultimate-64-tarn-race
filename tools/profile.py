@@ -17,7 +17,7 @@ label = emu.labels("race_emu")
 def make():
     with emu.Ultimate(turbo=True, reu=True) as u:
         for two in 0, 1:
-            play.start(u, two + 1, wait=5000)
+            play.start(u, two + 1)
             for k, wait in enumerate((4600, 7000)):
                 u.cmd("wait %d" % wait)
                 while True:

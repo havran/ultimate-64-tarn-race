@@ -7,6 +7,7 @@ import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import emu
+import play
 
 
 def pixels(name, points):
@@ -37,8 +38,8 @@ ntsc = "--ntsc" in sys.argv
 seen = collections.Counter()
 name = os.path.join(emu.ROOT, "build", "sky_test%s.png" % ntsc)
 with emu.Ultimate(ntsc=ntsc, turbo=True, reu=True) as u:
-    u.run("race_emu")
-    u.cmd("wait 5000")
+    play.run(u)
+    u.cmd("wait 500")
     u.cmd("joy 2 fire 100")
     u.cmd("wait 5000")
     u.cmd("joy-hold 2 right")        # in circles

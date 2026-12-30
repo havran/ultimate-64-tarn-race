@@ -42,25 +42,22 @@
 - Drift sa skončí aj vtedy, keď sa páka vráti do stredu (predtým len pustením fire, na joysticku to pôsobilo zaseknuto). Vznášadlo už občas neskočí samo. V drifte zatáča o 12 % pomalšie.
 - Keď vyhráš, všetci súperi v ďalších pretekoch o kúsok zrýchlia (najviac 4-krát po sebe), po 2. až 5. mieste sa vracajú späť a po 6. až 8. trochu spomalia.
 - Verejné repo na GitHube: havran/ultimate-64-tarn-race, licencia MIT.  Vydania: 1.0.0 (3D), 1.1.0 (30. 12. 2026: cartridge so všetkými tromi verziami a samotná 3D verzia ako PRG), 1.1.1 (30. 12. 2026: opravy oboch 2D verzií, 3D je rovnaká).
+- **Mená a uložené rekordy** (tvoj nápad, 30. 12. 2026; zatiaľ len 3D verzia, ešte nevydané):
+  - Pri prvom štarte sa hra opýta na meno: joystickom alebo na klávesnici, najviac 8 písmen, fire bez mena = hráš ako doteraz. Pod tým je upozornenie, že pri aktualizácii firmvéru netreba dovoliť formátovanie flash disku.
+  - Kláves N v titulke: kto jazdí. Najviac šesť mien, hosť a nový hráč, pri každom najlepšie kolo na každej trati a najviac bodov v pohári; rekordy sú žlté. INST/DEL dvakrát meno aj s rekordmi vymaže. Pri dvoch hráčoch sa vyberá dvakrát.
+  - Meno je v titulke, v tabuľkách, pri rekorde kola a v pohári („BOB IS AHEAD OF ANNA"). Súperi si pamätajú, ako rýchlo majú jazdiť proti komu.
+  - Uložené je to v pamäti Ultimate, v súbore `/Flash/tarnrace.sav`. Ukladá sa len pri novom rekorde alebo mene: pri tabuľke po pretekoch, v titulke, nikdy počas jazdy. Vyžaduje zapnuté Command Interface; bez neho sa hrá normálne, len po vypnutí všetko zabudne.
+  - Vyskúšané v ue2emu na PAL aj NTSC: vypnutie a zapnutie, pohár dvoch hráčov, mazanie, RUN/STOP + RESTORE uprostred pretekov, hra bez Command Interface. Skutočný Ultimate ešte nie.
+- Pohár: ďalšie preteky sa spustia len na fire a body vydržia aspoň 1,5 sekundy (v 2D verziách tiež), aby ich nepreskočil fire z jazdy (tvoja pripomienka).
 - Čistý štart: do titulky je tma, nápis o čakaní na 64 MHz sa ukáže len vtedy, keď turbo naozaj chýba (od vydania 1.1.0). Z cartridge sa RUN/STOP + RESTORE vráti na výber verzie.
 - C64 verzie (2D zhora, 2D s otáčavou mapou) a cartridge so všetkými tromi sú v priečinku `c64/`, plán k nim je v `c64/PLAN.md`.
 
 ## Ďalej
 1. Skúsiť na skutočnom Ultimate: celý pohár, vyrovnaní súperi, medzera pod tabuľkou.
-2. **Meno hráča, uložené rekordy a rebríček na internete** (tvoj nápad, 30. 12. 2026). Návrh, ešte nezačaté:
-   - **Kam ukladať:** Ultimate má vnútornú pamäť, disk `/Flash` (na U64-II asi 10,6 MB). Vyskúšané v ue2emu na firmvéri 3.15a: hra cez Command Interface zapíše 100 bajtov do `/Flash/tarnrace.sav`, zápis prežil reset aj vypnutie.
-     Otvára sa s `$0A` (zápis) a `$01` (čítanie); `$0E` z dokumentácie existujúci súbor odmietne. Ukladať len pri novom rekorde alebo mene a nikdy nie počas jazdy: zápis maže celé 4 KB a miesto sa neopotrebúva rovnomerne (zdrojový kód firmvéru).
-     Súbor zmizne, len keď ho niekto zmaže v menu alebo pri aktualizácii firmvéru povolí „Reformat Flash Disk?". Bez Command Interface sa hrá ako doteraz. Obyčajný C64: disketa v mechanike 8.
-   - **Meno** (tvoj návrh: na úvodnej obrazovke, keď ešte nie je uložené): najviac 8 písmen. Hore/dole mení písmeno, vľavo/vpravo posúva, fire potvrdí; alebo sa napíše na klávesnici a RETURN.
-     Potom je na titulke v rámčeku namiesto „1 PLAYER", v tabuľke namiesto YOU a pri rekorde trate. Zmena z titulky: kláves N (všetky smery páky aj fire sú tam obsadené). Prázdne meno = ostane YOU.
-     Pod zadávaním upozornenie (tvoje želanie): `NAME AND RECORDS ARE KEPT IN THE FLASH MEMORY OF THE ULTIMATE. A FIRMWARE UPDATE CAN ERASE THEM: ANSWER "NO" TO "REFORMAT FLASH DISK?"`
-     Keď je Command Interface vypnuté, hra sa na meno nepýta a nič neukladá.
-     Zadávanie pobeží ešte pred rozbalením hry (vlastný malý program), takže nezaberie tých pár voľných bajtov v 3D verzii (nápad, nevyskúšané).
-   - **Viac hráčov na jednom Ultimate** (tvoja otázka): súbor má zoznam najviac 6 mien, každé má svoje najlepšie kolo na každej trati a najviac bodov v pohári (asi 150 bajtov spolu). Hra si pamätá, kto hral naposledy, takže kto hrá sám, zoznam nevidí.
-     Kláves N na titulke: zoznam mien, NEW PLAYER, fire vyberie. Rekord trate ukazuje, kto ho má; z toho je aj miestny rebríček trate. V režime pre dvoch si druhý hráč vyberie zo zoznamu tiež, inak je PLAYER 2.
-     Online ide skóre vždy na účet prihlásený v prehliadači, preto preteky dvoch hráčov naraz neposielať.
-   - **C64Cade:** ich [doplnok](https://www.c64cade.com) si číta pamäť Ultimate asi raz za sekundu, hra nič neposiela, meno dáva účet hráča. Do [c64-cheevos](https://github.com/hayesmaker/c64-cheevos) (MIT) treba pridať triedu našej hry; štyri trate a pohár = päť variantov.
+2. **Rebríček na internete, C64Cade** (tvoj nápad, 30. 12. 2026). Mená a rekordy sú hotové (hore), toto ešte nie:
+   - Ich [doplnok](https://www.c64cade.com) si číta pamäť Ultimate asi raz za sekundu, hra nič neposiela, meno dáva účet hráča. Do [c64-cheevos](https://github.com/hayesmaker/c64-cheevos) (MIT) treba pridať triedu našej hry; štyri trate a pohár = päť variantov.
      U nás: 16 bajtov na pevnej adrese, rovnakej vo všetkých verziách (značka, verzia hry, stav, trať, miesto, čas, najlepšie kolo, body, počítadlo pretekov). Ich rebríčky sú na body, preto body = o koľko si bol rýchlejší ako 5 minút, v stotinách sekundy.
      Čítanie 16 bajtov raz za sekundu dalo v 3D verzii 1 oneskorený riadok na 20 čítaní, PAL aj NTSC (ue2emu); na skutočnom Ultimate treba vyskúšať.
-   - Miesto: v súbore 3D verzie je voľných asi 85 bajtov, toto potrebuje asi 600 až 900 (odhad). Najprv treba rozbaľovať na dvakrát.
-3. Hudba. V súbore je na to asi 85 bajtov, v pamäti asi 60 (zriedkavé veci idú do REU): hudba by chcela disk alebo cartridge.
+   - Skóre ide vždy na účet prihlásený v prehliadači, preto preteky dvoch hráčov naraz neposielať.
+   - Potom mená a rekordy aj v oboch 2D verziách. V súbore majú miesto už teraz. Obyčajný C64 bez Ultimate: disketa v mechanike 8.
+3. Hudba. V súbore je na to asi 3 KB (od 30. 12. 2026), v pamäti asi 60 bajtov (zriedkavé veci idú do REU).
