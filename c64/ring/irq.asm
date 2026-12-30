@@ -2,49 +2,56 @@
 ; rows that are not 8 lines high, stripes of the kerbs - TEXT_LINE. Each can come with $01 = $35 (vector $fffe) and $37 (through the KERNAL, $0314)
     .cerror * & 255
 
-irq_ram sta REG_A       ; $d018 must change between the last character of the line and the first one of the next: cycle 55 to 14. Its bit 0: the last event
+irq_ram sta REG_A       ; the list of the ground: what $d022 gets, bit 7: next come the sprites, bit 6: next come the texts; then the line of the next one
     stx REG_X
     ldx EV
-list_1 lda EVENTS,x
-    sta $d011
-list_3 lda EVENTS + 64,x
-    sta $d022
-list_4 lda EVENTS + 96,x
+    lda rings.EVENTS + 256,x
     sta $d012
     dec $d019
-list_2 lda EVENTS + 32,x
-    sta $d018
     inc EV
-    lsr
-    bcs +
-    ldx REG_X
+    nop                 ; $d022 changes in the border
+    nop
+    nop
+    nop
+    nop
+    lda rings.EVENTS,x
+    sta $d022
+    asl
+    bcs to_things
+    bmi to_text
+out_ram ldx REG_X
     lda REG_A
     rti
-+   lda #<text_ram
+to_things lda #<things_ram
+    sta $fffe
+    lda #<things_rom
+    sta $0314
+    bne out_ram         ; always
+to_text lda #<text_ram
     sta $fffe
     lda #<text_rom
     sta $0314
-    ldx REG_X
-    lda REG_A
-    rti
+    bne out_ram
 irq_rom ldx EV
-rom_1 lda EVENTS,x
-    sta $d011
-rom_2 lda EVENTS + 32,x
-    sta $d018
-    lsr
-rom_3 lda EVENTS + 64,x
-    sta $d022
-rom_4 lda EVENTS + 96,x
+    lda rings.EVENTS + 256,x
     sta $d012
+    lda rings.EVENTS,x
+    sta $d022
     dec $d019
-    bcc +
+    inc EV
+    asl
+    bcs +
+    bpl out_rom
     lda #<text_ram
     sta $fffe
     lda #<text_rom
     sta $0314
-+   inc EV
-    jmp out_rom
+    bne out_rom
++   lda #<things_ram
+    sta $fffe
+    lda #<things_rom
+    sta $0314
+    bne out_rom
 special .macro
     sta REG_A
     stx REG_X
@@ -56,10 +63,13 @@ special .macro
     rti
     .endm
 text_ram #special at_text
+things_ram #special at_things
 ground_ram #special at_ground
 sky_ram #special at_sky
 frame_ram #special at_frame
 text_rom jsr at_text
+    jmp out_rom
+things_rom jsr at_things
     jmp out_rom
 ground_rom jsr at_ground
     jmp out_rom
@@ -72,7 +82,7 @@ out_rom pla
     tax
     pla
 nothing rti
-    .cerror >irq_ram != >nothing
+    .cerror (>irq_ram) != (>nothing)
 
 vector .macro           ; who is next, and its line
     lda #\2
@@ -91,12 +101,17 @@ is_snow lda #0
     sta $d023
 is_kerb lda #0
     sta $d022
-    lda #rings.FIRST_D018
+    lda #$04            ; matrix $c000, characters $d000
     sta $d018
-first_line lda EVENTS + 127
-    sta $d012
-    lda #0
+    lda now_phase
+    asl
+    asl
+    asl
+    asl
     sta EV
+    tax
+    lda rings.EVENTS + 256 + 15,x
+    sta $d012
     lda #<irq_ram
     sta $fffe
     lda #<irq_rom
@@ -104,21 +119,39 @@ first_line lda EVENTS + 127
     dec $d019
     rts
 
+at_things:              ; a line from 188 to 194 where the kerb does not change (or this is the change): here about 250 cycles are free for the second set of the sprites 0 to 3
+    ldx EV
+    lda rings.EVENTS + 256,x
+    sta $d012
+    lda rings.EVENTS,x
+    sta $d022
+    dec $d019
+    inc EV
+    asl
+    bmi +
+    lda #<irq_ram
+    sta $fffe
+    lda #<irq_rom
+    sta $0314
+    rts
++   lda #<text_ram
+    sta $fffe
+    lda #<text_rom
+    sta $0314
+    rts
+
 at_text:                ; the last line but one of the ground
-    lda #$10 | (TEXT_LINE + 4) & 7
-    sta $d011
--   lda $d012
-    cmp #TEXT_LINE + 1
+-   lda $d012           ; the end of the last line of the ground: three changes in the border
+    cmp #rings.TEXT_LINE + 1
     bne -
-    ldx #8
+    ldx #9
 -   dex
     bne -
-    nop
-    nop
-    nop
-    stx $d021           ; two black lines: nothing is fetched there, so there is time for the rest
     lda #SKY_D018
+    stx $d021
     sta $d018
+    lda #$08
+    sta $d016
     lda #$f0            ; the things end here, only we stay
     sta $d010
     lda #$60
@@ -126,8 +159,6 @@ at_text:                ; the last line but one of the ground
     sta $d00a
     sta $d00c
     sta $d00e
-    lda #$08
-    sta $d016
     #vector frame, FRAME_LINE
     rts
 
@@ -188,25 +219,8 @@ is_grey lda #12
     sta now_big
     lda s_on,x
     sta now_on
-    ldy s_phase,x
-    lda lists_lo,y
-    sta list_1 + 1
-    sta rom_1 + 1
-    ora #32
-    sta list_2 + 1
-    sta rom_2 + 1
-    eor #32 | 64
-    sta list_3 + 1
-    sta rom_3 + 1
-    ora #32
-    sta list_4 + 1
-    sta rom_4 + 1
-    ora #31
-    sta first_line + 1
-    lda lists_hi,y
-    .for i in list_1, list_2, list_3, list_4, rom_1, rom_2, rom_3, rom_4, first_line
-    sta i + 2
-    .endfor
+    lda s_phase,x
+    sta now_phase
     txa
     asl
     asl
@@ -266,5 +280,3 @@ ground_now:             ; here, because the program lies under the cartridge
     lda #$35
     sta $01
     rts
-lists_lo .byte <(EVENTS + 128 * range(16))
-lists_hi .byte >(EVENTS + 128 * range(16))

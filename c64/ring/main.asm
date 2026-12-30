@@ -3,7 +3,7 @@
 ; The ground ("ring map": rings.py, ringcode.asm) is the work of the consultant: 180 directions around the camera, 2 degrees each = 8 points of the screen; the program of each row stands in the cartridge.
 ;
 ; $0200 variables; while something is loaded: the loader (../spin/cart.asm)   $0400 sine and so on   $0800 the drawing   $1000 maps and tables of the drawing   $6340 what stays outside of a race too
-; $6800 more of the drawing   $7400 kerbs   $7c00 interrupts   $8000 program (under the cartridge and BASIC)   $c000 four screens, variables between them   $d000 characters of the ground, two sets   $e000 sky and letters   $e800 sprites
+; $6800 more of the drawing, kerbs   $7c00 interrupts   $8000 program (under the cartridge and BASIC)   $c000 four screens, variables between them   $d000 characters of the ground, $d800 free   $e000 sky and letters   $e800 sprites
 ; Outside of a race the title is at $8000, names and records at $9000, the menus at $c000, their screen at $4000, the letters at $5000.
 ; The race runs with $01 = $35; only the drawing needs the cartridge ($37). The interrupts work with both.
 
@@ -237,6 +237,7 @@ s_on    .fill 4
 own_was .fill 4         ; the first of the images of our hovercraft in each set, $ff: none
 now_fine .byte ?
 now_sky .byte ?
+now_phase .byte ?
 now_msb .byte ?
 now_big .byte ?
 now_on  .byte ?
@@ -277,13 +278,6 @@ first_end
 
 * = $0800
 rings   .block          ; it goes on at $6c00
-wa      = $0a           ; the drawing has names of its own
-cu      = $0c
-cv      = $0d
-r       = $0e
-shift   = $0f
-tail    = $16
-buffer  = $30
     .include "../build/ring/rings.inc"
     .include "../build/ring/ringcode.asm"
     .bend
@@ -590,6 +584,7 @@ image_part:                  ; the number of 64 bytes -> the lower half of the a
 resident_end
     .cerror * > rings.DVT
 
+    .cerror rings.EVENTS != $7800 || rings.CP1 + 512 > $7c00
 * = $7c00
     .include "irq.asm"
 irq_end

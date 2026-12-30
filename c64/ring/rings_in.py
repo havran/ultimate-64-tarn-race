@@ -1,27 +1,40 @@
-"""For now: the rings of the demo of the consultant (LAGOON only), out of its cartridge"""
+"""The ground of the race, made by rings/rings.py: its banks, tables, characters and code. And the mountains"""
+import glob
 import os
-import re
+import subprocess
+import sys
 
-DEMO = "/srv/c64/tarn-race-3d-tries/rings/demo/"
-IMAGES = 21                             # the first bank behind the rings
+import pan
+
+RINGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rings")
+IMAGES = 23                             # the first bank behind the rings
 
 
 def main(out):
-    crt = open(DEMO + "ring_lagoon.crt", "rb").read()[64:]
-    banks = [crt[i + 16:i + 0x2010] for i in range(0, len(crt), 0x2010)]
-    ram, at = bytearray(65536), 1
-    for a, b in (0x800, 0x2800), (0x2800, 0x4800), (0x4800, 0x6800), (0x6800, 0x8000), (0x8000, 0xa000), (0xa000, 0xc000), (0xc000, 0xe000), (0xe000, 0x10000):
-        ram[a:b] = banks[at][:b - a]
-        at += 1
-    text = open(DEMO + "consts.inc").read()
-    ring = banks[9:29]
-    shift = lambda m: m[1] + ",".join(str(int(v) - 9 + 1) for v in m[2].split(","))
-    text = re.sub(r"(?m)^(bank_[01] \.byte )(.*)$", shift, text)
-    with open(os.path.join(out, "rings.inc"), "w") as f:
-        f.write(text)
-    with open(DEMO + "ringcode.asm") as g, open(os.path.join(out, "ringcode.asm"), "w") as f:
-        f.write(g.read())
+    made = os.path.join(RINGS, "out", "rings.inc")
+    sources = glob.glob(os.path.join(RINGS, "*.*")) + [os.path.join(pan.TOP, "tools", name) for name in ("gen.py", "tracks.py")]
+    if not os.path.exists(made) or max(map(os.path.getmtime, sources)) > os.path.getmtime(made):
+        if os.path.exists(made):
+            os.remove(made)
+        subprocess.run([sys.executable, os.path.join(RINGS, "rings.py")], check=True)
+
+    def read(*name):
+        with open(os.path.join(RINGS, *name), "rb") as f:
+            return f.read()
+    data = read("out", "rings.bin")
+    main.banks = [data[i:i + 8192] for i in range(0, len(data), 8192)]
+    assert len(main.banks) == IMAGES - 1
+    rows, sky = pan.main()
     with open(os.path.join(out, "pan.bin"), "wb") as f:
-        f.write(open(DEMO + "pan.bin", "rb").read())
-    main.ram, main.banks = ram, ring
-    return dict(EVENTS="$7400", SKY_D018=8, TEXT_LINE=219, GROUND_LINE=108, BEGIN=104, MATRICES="[$c000, $c400, $c800, $cc00]", IMAGES_BANK=IMAGES)
+        f.write(rows)
+    main.rams = []                      # for each track: the memory with its maps, from $1000 on
+    for i in range(4):
+        ram = bytearray(65536)
+        ram[0x1000:0x7c00] = read("out", "track_%d.bin" % (i + 1))
+        ram[0xd000:0xd800] = read("out", "chars.bin")
+        ram[0xe000 + 72 * 8:0xe000 + 72 * 8 + len(sky)] = sky
+        main.rams.append(bytes(ram))
+    for name in "ringcode.asm", os.path.join("out", "rings.inc"):
+        with open(os.path.join(out, os.path.basename(name)), "wb") as f:
+            f.write(read(name))
+    return dict(SKY_D018=8, GROUND_LINE=108, BEGIN=104, MATRICES="[$c000, $cc00]", IMAGES_BANK=IMAGES)

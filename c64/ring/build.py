@@ -19,7 +19,7 @@ if os.path.exists(crt):
     os.remove(crt)
 sheets = gen.main()
 packer = gen.above.packer()
-ram, rings = gen.rings_in.main.ram, gen.rings_in.main.banks
+rams, rings = gen.rings_in.main.rams, gen.rings_in.main.banks
 
 
 def asm(source, out, labels, *more):
@@ -46,8 +46,8 @@ def pack(block):
 image, n = asm("ring/main.asm", "program.bin", "ring")
 memory = bytearray(65536)
 memory[FIRST:FIRST + len(image)] = image
-for a, b in (0x6000, 0x6340), (0x6800, 0x6c00), (0x7400, 0x7c00), (0xd000, 0xe800):       # tables of the drawing, kerbs, characters
-    memory[a:b] = ram[a:b]
+for a, b in (0x6000, 0x6340), (0x6800, 0x6c00), (0x7800, 0x7c00), (0xd000, 0xe800):       # tables of the drawing, kerbs, characters
+    memory[a:b] = rams[0][a:b]
 with open(os.path.join(ROOT, "build", "font.bin"), "rb") as f:
     letters = f.read()
 memory[0xe000:0xe000 + len(letters)] = letters
@@ -57,7 +57,7 @@ streams = [cut(0x6000, 0x8000) + cut(0xd000, 0xe800) + cut(FIRST, 0x1000),      
            [(0x5000, letters), (n["PEOPLE_AT"], people.assemble("ring"))] + cut(n["menu"], n["menu_end"]),
            [(at, p) for at, p in zip((n["T_BITS"], n["T_BITS"] + 2560, n["T_BITS"] + 5760, n["T_SCREEN"]), parts)], cut(0x8000, n["program_end"])]
 for i in range(4):
-    streams.append(cut(0x1000, 0x3700, ram) + cut(0x3700, 0x6000, ram) + [(0xc000, gen.matrices(i))])
+    streams.append(cut(0x1000, 0x3700, rams[i]) + cut(0x3700, 0x6000, rams[i]) + [(0xc000, gen.matrices(i))])
     for at, data in streams[0] + streams[3] + streams[-1]:
         memory[at:at + len(data)] = data
     with open(os.path.join(OUT, "memory_%d.bin" % (i + 1)), "wb") as f:

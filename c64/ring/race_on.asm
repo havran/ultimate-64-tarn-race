@@ -110,7 +110,7 @@ _in_place:
     bne -
     lda #1
     ldx #3 * 40
--   sta $d800 + 20 * 40 - 1,x
+-   sta $d800 + 22 * 40 - 1,x
     dex
     bne -
     lda track           ; the images of its theme
@@ -133,6 +133,25 @@ _in_place:
     sta is_snow+1
     lda t_kerb
     sta is_kerb+1
+    lda t_sea           ; the marks on the ground: pads, ramps, the line; and what the colour RAM has elsewhere
+    ora #8
+    sta rings.mark_colours+3
+    jsr rings.marks_reset
+    ldx #0              ; the colours of the kerb into the lists: far away, the two stripes
+-   lda rings.EVENTS,x
+    and #$f0
+    sta wa
+    lsr
+    lsr
+    lsr
+    lsr
+    and #3
+    tay
+    lda kerb_of,y
+    ora wa
+    sta rings.EVENTS,x
+    inx
+    bne -
     lda t_high
     sta is_high+1
     lda t_low
@@ -224,6 +243,7 @@ _in_place:
     sta $d019
     cli
     rts
+kerb_of .byte 10, 2, 1
 vic .fill 16
     .byte 0, $0b, FRAME_LINE, 0, 0, 0, $17, 0
     .byte SKY_D018, $0f, 0, 0, 255, 0, 0, 0

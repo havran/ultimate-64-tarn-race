@@ -416,5 +416,5 @@ _edge:                  ; how far the edge is, 1/2 texel; and what the place in 
 +   stx surface
     stx tile
     rts
-tiles   .byte K_ROAD, K_ROAD, K_SNOW, K_WATER, K_PAD, K_RAMP, K_ROAD, K_ROAD
+tiles   .byte K_ROAD, K_ROAD, K_SNOW, K_WATER, K_PAD, K_RAMP, K_RAMP, K_ROAD     ; 6: a ramp on the snow
     .cerror K_ROAD != 0 || K_SNOW != 1 || K_WATER != 2

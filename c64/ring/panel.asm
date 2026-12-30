@@ -1,6 +1,6 @@
 ; Three rows of text, and the big number in the sky. Each picture a part of it. As in the 3D race (../../src/one.asm)
 
-ROW_1   = MATRIX + 800
+ROW_1   = MATRIX + 880
 ROW_2   = ROW_1 + 40
 ROW_3   = ROW_2 + 40
 MSG     = ROW_3 + 6

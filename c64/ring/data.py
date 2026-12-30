@@ -20,9 +20,9 @@ KINDS = above.KINDS
 IN_LIST, NEAR_BOX, NEAR_THING = 8, 420, 330             # texels: from there on a thing is in the list of a point of the way
 LINES = 112
 PLACES = 0xc400, 0xc578, 0xcd40         # of the tables of a track
-# sky above and below, mountains, road, snow, sea, kerbs far away; the numbers of the C64
+# sky above and below, mountains (0 to 7, from the colour RAM), road, snow, sea, kerbs far away; the numbers of the C64
 LOOKS = [dict(high=14, low=14, mountain=4, road=11, snow=15, sea=3, kerb=10), dict(high=0, low=6, mountain=4, road=11, snow=14, sea=6, kerb=10),
-         dict(high=2, low=8, mountain=2, road=11, snow=8, sea=6, kerb=10), dict(high=4, low=14, mountain=4, road=11, snow=10, sea=6, kerb=10)]
+         dict(high=2, low=8, mountain=4, road=11, snow=8, sea=6, kerb=10), dict(high=4, low=14, mountain=6, road=11, snow=10, sea=6, kerb=10)]
 MIDDLE = 153                            # quarters of a degree from the first column of the picture to its middle
 
 
@@ -150,7 +150,7 @@ def matrices(i):
     out = bytearray([255] * 0x1000)
     for at in 0, 0xc00:
         out[at:at + 7 * 40] = [10] * 280
-    out[800:920] = [10] * 120
+    out[880:1000] = [10] * 120
     for at, part in zip(PLACES, track(i)):
         for v in part.values():
             out[at - 0xc000:at - 0xc000 + len(v)] = bytes(v)

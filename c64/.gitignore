@@ -1,2 +1,3 @@
 build/
 __pycache__/
+ring/rings/out/
