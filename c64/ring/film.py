@@ -1,4 +1,4 @@
-"""FFMPEG=/path/to/ffmpeg python3 ring/film.py TRACK SECONDS OUT.mp4 [--ntsc]: a film of a race in VICE, exactly one picture for each frame of the machine, without sound. The robot of play.py drives, from the countdown on"""
+"""FFMPEG=/path/to/ffmpeg python3 ring/film.py TRACK SECONDS OUT.mp4 [--ntsc]: a film of a race in VICE, exactly one picture for each frame of the machine, without sound. The robot of play.py drives, from the countdown to the finish"""
 import collections
 import os
 import struct
@@ -13,7 +13,7 @@ rate = "1022727/17095" if ntsc else "985248/19656"
 TABLES = [bytes(play.PAL[i & 15][k] for i in range(256)) for k in range(3)]
 with play.Ring(ntsc, 10 ** 10) as v:
     v.start(track, False)
-    n, film, seen, before, same = v.n, None, collections.Counter(), None, 0
+    n, film, seen, before, same, behind = v.n, None, collections.Counter(), None, 0, 0
     for k in range(round(seconds * eval(rate))):
         v.run_to(n["at_frame"])             # at_text waits in a loop, there it would stop some times in a frame
         v.send(0x84, b"\1\0")
@@ -35,6 +35,10 @@ with play.Ring(ntsc, 10 ** 10) as v:
                     seen[same] += 1
                 before, same = now, 0
             same += 1
+        else:                                           # the finish: soon the table comes, and at_frame is never called again
+            behind += low[n["state"]] == 3
+            if behind == 70:
+                break
         if low[n["state"]] < 3:
             v.steer(low, more=v.read(n["item"])[0] != 0 and k // 25 & 1)
     film.stdin.close()

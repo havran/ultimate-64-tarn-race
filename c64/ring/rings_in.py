@@ -33,6 +33,7 @@ def main(out):
         ram[0x1000:0x7c00] = read("out", "track_%d.bin" % (i + 1))
         ram[0xd000:0xd800] = read("out", "chars.bin")
         ram[0xe000 + 72 * 8:0xe000 + 72 * 8 + len(sky)] = sky
+        ram[0xe7f8:0xe800] = b"\xff" * 8        # the last line of the sky is sea, 255, before the characters of the ground come too
         main.rams.append(bytes(ram))
     for name in "ringcode.asm", os.path.join("out", "rings.inc"):
         with open(os.path.join(out, os.path.basename(name)), "wb") as f:

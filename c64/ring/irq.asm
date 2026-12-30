@@ -140,8 +140,10 @@ at_things:              ; a line from 188 to 194 where the kerb does not change 
     sta $0314
     rts
 
-at_text:                ; the last line but one of the ground
--   lda $d012           ; the end of the last line of the ground: three changes in the border
+at_text:                ; the last line but one of the ground. The texts begin one line later than the row of characters would: between them is a line without characters, where nothing is fetched.
+    lda #$18 | (rings.TEXT_LINE + 3) & 7
+    sta $d011           ; there is time for the changes also when eight sprites take the CPU at the end of the last line
+-   lda $d012           ; the end of the last line of the ground
     cmp #rings.TEXT_LINE + 1
     bne -
     ldx #9
