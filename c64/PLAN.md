@@ -21,7 +21,10 @@
 - Opravené (našiel nový test výsledkov): 2D s otáčavou mapou ťa v tabuľke aj v pohári dala vždy na prvé miesto, nech si skončil kdekoľvek. Preto aj súperi po každých pretekoch zrýchlili, akoby si vyhral.
 
 - Opravené (tvoje hlásenie): RUN/STOP + RESTORE mohlo hru zamraziť. Tlačidlo RESTORE pri stlačení zakmitá a druhý signál prišiel v zlej chvíli, v oboch 2D verziách. Emulátor to sám nerobí, preto je na to nový test (`tools/test_restore.py`).
-- 2D s otáčavou mapou nemá bodky na ceste (tvoje želanie): pri otáčaní skákali. Vydanie 1.1.0 ich ešte má, aj zamŕzanie po RESTORE.
+- 2D s otáčavou mapou nemá bodky na ceste (tvoje želanie): pri otáčaní skákali.
+- Opravené (tvoje hlásenie): 2D verzia dala v tabuľke posledné miesto, aj keď si bol druhý. Na konci prvého a druhého kola zapísala súperom cieľ, ako keby už dobehli. Chyba vznikla s novou tabuľkou, je len vo vydaní 1.1.0.
+  V 2D s otáčavou mapou bola tabuľka správna, ale tá istá chyba tam na konci kola prepisovala kus pamäte. Skúšky to nevideli, lebo mali skrátené preteky; nová (`spin/test_laps.py`) jazdí celé tri kolá na všetkých tratiach.
+- Vydanie 1.1.1 (30. 12. 2026) má tieto tri opravy: miesto v tabuľke, zamŕzanie po RESTORE, bodky.
 
 ## Skúšané
 - 2D verzia ako PRG spustená na skutočnom Ultimate 29. 12. 2026 (ešte so starou titulkou), čakáme na dojmy.

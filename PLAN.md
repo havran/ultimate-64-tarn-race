@@ -41,10 +41,16 @@
 - Medzi tabuľkou výsledkov a obrazom sú dva čierne riadky.
 - Drift sa skončí aj vtedy, keď sa páka vráti do stredu (predtým len pustením fire, na joysticku to pôsobilo zaseknuto). Vznášadlo už občas neskočí samo. V drifte zatáča o 12 % pomalšie.
 - Keď vyhráš, všetci súperi v ďalších pretekoch o kúsok zrýchlia (najviac 4-krát po sebe), po 2. až 5. mieste sa vracajú späť a po 6. až 8. trochu spomalia.
-- Verejné repo na GitHube: havran/ultimate-64-tarn-race, licencia MIT.  Vydania: 1.0.0 (3D), 1.1.0 (30. 12. 2026: cartridge so všetkými tromi verziami a samotná 3D verzia ako PRG).
+- Verejné repo na GitHube: havran/ultimate-64-tarn-race, licencia MIT.  Vydania: 1.0.0 (3D), 1.1.0 (30. 12. 2026: cartridge so všetkými tromi verziami a samotná 3D verzia ako PRG), 1.1.1 (30. 12. 2026: opravy oboch 2D verzií, 3D je rovnaká).
 - Čistý štart: do titulky je tma, nápis o čakaní na 64 MHz sa ukáže len vtedy, keď turbo naozaj chýba (od vydania 1.1.0). Z cartridge sa RUN/STOP + RESTORE vráti na výber verzie.
 - C64 verzie (2D zhora, 2D s otáčavou mapou) a cartridge so všetkými tromi sú v priečinku `c64/`, plán k nim je v `c64/PLAN.md`.
 
 ## Ďalej
 1. Skúsiť na skutočnom Ultimate: celý pohár, vyrovnaní súperi, medzera pod tabuľkou.
-2. Ukladanie rekordov, hudba. V súbore je na to asi 85 bajtov, v pamäti asi 60 (zriedkavé veci idú do REU): hudba by chcela disk alebo cartridge.
+2. **Meno hráča, uložené rekordy a rebríček na internete** (tvoj nápad, 30. 12. 2026). Čo som zistil z dokumentácie (neskúšané):
+   - Meno a rekordy: na Ultimate vie hra cez Command Interface zapísať súbor na USB, takže cartridge môže ostať. Obyčajný C64 by ich uložil na disketu v mechanike 8.
+   - Rebríček: [C64Cade](https://www.c64cade.com) si skóre číta sám z pamäte Ultimate asi raz za sekundu (doplnok do prehliadača), hra nič neposiela. Meno dáva účet hráča na ich stránke.
+     Hru treba pridať do [c64-cheevos](https://github.com/hayesmaker/c64-cheevos) (MIT, autori hier sú vítaní): trieda, ktorá pozná adresy v pamäti; štyri trate = štyri varianty.
+     Od nás to chce malý blok na pevnej adrese: preteky bežia / koniec, trať, čas, najlepšie kolo. Treba overiť, či ich rebríček vie „menej je lepšie", inak čas prepočítať na body, a či čítanie pamäte neruší obraz 3D verzie.
+     Ich verejné API skóre neprijíma, len ukazuje stav ich živého kanála.
+3. Ukladanie rekordov, hudba. V súbore je na to asi 85 bajtov, v pamäti asi 60 (zriedkavé veci idú do REU): hudba by chcela disk alebo cartridge.

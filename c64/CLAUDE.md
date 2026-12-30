@@ -47,6 +47,8 @@ The user is Slovak: answer in Slovak, `PLAN.md` is in Slovak and must be kept up
   The table comes by itself when all are there, or with fire: then `rest` plays the race on without pictures (a missing lap of 38 s takes 5 s at 1 MHz, ue2emu; it stops after 40 s of the race, who is still not there stands last without a time).
   `table.asm` has the columns and words of `../src`: place, colour, name, time, how much later; before or behind whom we were; best lap; record of the track. Fire again, right the next track, down the menu; in the cup only fire counts, and the points have a page of their own.
   It takes the stick only after a second. `spin/test_results.py [--above]` checks all of it with short races. It found that the race that turns had always put us first (`before` was not kept while the table was loaded).
+  Short races do not see the end of laps 1 and 2. There a `bne +` over the finish in `laps` hit a new `+` inside the finish, so each lap wrote over 255 bytes behind `before`: all rivals had a time, we were last (2D),
+  other variables were overwritten (the race that turns). `spin/test_laps.py [--above] [--ntsc] [TRACK]` drives whole races and watches times and places. Give a branch over many lines a name; a new `+` takes the branches above it.
 
 ## Memory
 The program may go up to `$4000` (now `$3d3f`). Free: `$0400` to `$0800` (since the title has no small maps of its own), 130 bytes behind `track_3` (`$7f7e` to `$7fff`).
@@ -62,5 +64,5 @@ The map of memory is at the top of `main.asm`.
 - `joy 2 right 100` and then a wait: the title sees a direction only when it is new. Up and down there change between race and cup.
 - `rails/`: a demo on the PC of a third way, 3D from the REU without turbo (`docs/rails3d.md`): `python3 rails/scene.py`, then `node rails/try_page.js FOLDER` and look at the pictures. It uses the tracks and crafts of `..`.
 - `spin/`: the whole race on the map that turns, straight from the RAM, any C64 (`docs/spin.md`, read it before a change there). It shares most of `src/` with the race from above (`TURNING`): after a change of a shared file build and test both,
-  `python3 spin/test_view.py` after a change of `view.asm` or `things.asm`, `spin/test_results.py`, also with `--above`, after one of `finish.asm`, `table.asm` or the laps.
+  `python3 spin/test_view.py` after a change of `view.asm` or `things.asm`, `spin/test_results.py`, also with `--above`, after one of `finish.asm`, `table.asm` or the laps; `spin/test_laps.py`, both versions, before a release.
 - `turn/`: a first try of the map that turns on the C64, from the REU or straight from the RAM (`docs/turn.md`). `python3 turn/build.py [--ram]`, then `turn/test_ram.py`, `turn/lap.py --ram TRACK`. `import gen` there is the one of `../tools`.

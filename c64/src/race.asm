@@ -709,7 +709,7 @@ laps:
     sta lapmsg
     lda lap
     cmp #LAP_COUNT + 1
-    bne +
+    bne _sound          ; a name: a new + between here and there would take the branch
     dec lap
     lda #0              ; the finish: it steers itself from now on
     sta lift
@@ -742,7 +742,8 @@ laps:
     lda clock+1
     sta home_h
     jsr steer_rival
-+   lda #2
+_sound:
+    lda #2
     jsr sound_on
 _new:
     lda #0
