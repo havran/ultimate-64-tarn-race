@@ -43,9 +43,10 @@ begin_race:
     sta px_h,x
     lda start_y,x
     sta py_h,x
+    lda #$ff
+    sta home_h,x
     dex                 ; nxt = 0: the first point in front of them
     bpl -
-    lda #$ff
     sta best+2
     lda #1
     sta state
@@ -63,6 +64,7 @@ step:
     lda state
     cmp #1
     beq _count
+    jsr tick
     jsr player
     jsr items
     jsr shots
@@ -159,6 +161,9 @@ _well:
     jsr advance
     lda parity
     and #2
+    bne +
+    lda state           ; just now at the finish: "laps" knows our place
+    cmp #2
     bne +
     jsr places
 +   jsr guide
@@ -714,18 +719,23 @@ laps:
     sta state
     lda #75
     sta timer
-    jsr places
+    ldx #1
+    stx place
     ldx #CRAFTS - 1     ; who was here before us?
--   lda key_l
-    cmp key_l,x
-    lda key_h
-    sbc key_h,x
+-   jsr home
     lda #0
-    rol
-    eor #1
-    sta before,x
+    ldy home_h,x
+    iny
+    beq +               ; not yet
+    inc place
+    lda #1
++   sta before,x
     dex
     bne -
+    lda clock
+    sta home_l
+    lda clock+1
+    sta home_h
     jsr steer_rival
 +   lda #2
     jsr sound_on
@@ -744,10 +754,12 @@ pilot:                  ; behind the finish
     beq +
     dec timer
     rts
-+   lda press
-    beq +
-    jmp results
-+   rts
++   lda press           ; the table comes when all are here, or with fire
+    bne +
+    jsr missing
+    beq _r
++   jmp results
+_r  rts
 
 guide:                  ; wrong direction, water, stuck
     ldy nxt

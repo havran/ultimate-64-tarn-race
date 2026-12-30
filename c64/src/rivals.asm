@@ -177,6 +177,7 @@ way_point:              ; actor x: is it at the next point of its way? Then the 
 _r  rts
 
 steer_rival:            ; x: which
+    jsr home
     stx who
     lda shield,x
     beq +

@@ -1,4 +1,4 @@
-; After a race: who came when, and the points of the cup
+; After a race: who came when, and the points of the cup. The columns and the words are those of the 3D race (../src/arrive.asm, words.asm, standings.asm)
 
 LEVEL_BY = 4
 LEVEL_MOST = 16
@@ -15,8 +15,13 @@ table_on:               ; spin/main.asm loads this first
     .else
 results:
     .endif
+    .if !TURNING
+    jsr rest
+    .endif
     ldx #$ff
     txs
+    lda #0
+    sta fresh
     ldx track           ; the best lap on this track
     lda best
     cmp best_h,x
@@ -31,29 +36,54 @@ results:
     sta best_s,x
     lda best+2
     sta best_m,x
+    inc fresh
 +
     jsr text_screen
-    ldx #CRAFTS - 1     ; first who was at the finish before us, then we, then the others
--   lda #0
-    cpx #1
-    rol
-    eor #1
-    sta sort_h,x        ; 1: us
+    ldx #CRAFTS - 1     ; first who was at the finish before us, then we, then the others, all by their times; then who never came
+_time:
+    ldy #4
     lda before,x
-    beq +
-    lda #2
-    sta sort_h,x
-+   lda key_h,x
-    sta sort_m,x
-    lda key_l,x
+    bne _there
+    dey                 ; 3: we
+    txa
+    beq _there
+    dey                 ; 2: behind us
+    lda home_h,x
+    cmp #$ff
+    bne +
+    lda key_l,x         ; by its way
     sta sort_l,x
+    lda key_h,x
+    sta sort_m,x
+    ldy #0
+    beq _kind           ; always
++   lda home_l,x        ; the time of a rival can be wrong by two steps: behind us it is not less than ours
+    cmp home_l
+    lda home_h,x
+    sbc home_h
+    bcs _there
+    lda home_l
+    sta home_l,x
+    lda home_h
+    sta home_h,x
+_there:
+    lda home_l,x        ; the first one is who has most
+    eor #$ff
+    sta sort_l,x
+    lda home_h,x
+    eor #$ff
+    sta sort_m,x
+_kind:
+    tya
+    sta sort_h,x
     dex
-    bpl -
+    bpl _time
     jsr rank
     ldx #255            ; all rivals get a little faster when we have won, slower after 6th to 8th place; after 2nd to 5th they lose what they had more
 -   inx
     lda order,x
     bne -
+    stx our
     lda level
     cpx #0
     beq _won
@@ -84,9 +114,10 @@ _stay:
     beq _single
     ldx #CRAFTS - 1
 -   ldy order,x
-    lda points,y
+    lda gets_of,x
+    sta got,y
     clc
-    adc gets_of,x
+    adc points,y
     sta points,y
     dex
     bpl -
@@ -99,20 +130,42 @@ _single:
 _rows:
     lda #1
     jsr table_rows
-    ldy #14             ; our times
-    ldx #total
-    jsr time_to
-    ldy #30
-    ldx #best
-    jsr time_to
-    jsr wait_fire
+    jsr our_race
+    ldx #50             ; one still steers when it comes
+-   jsr next_frame
+    dex
+    bne -
+    inx
+    stx fired           ; a new press is needed
+    jsr read_joy
+    lda joy
+    sta upped
     lda cup
-    bne _cup
-    lda joy             ; down: the title
-    and #2
-    beq +
-    jmp restart
-+   jmp once_more
+    bne _fire           ; there only fire counts: the tracks have their order
+_ask:
+    jsr next_frame
+    jsr read_joy
+    lda press
+    bne once_more
+    lda joy             ; what is pressed just now
+    tax
+    eor upped
+    stx upped
+    and upped
+    lsr
+    lsr
+    bcc +
+    jmp restart         ; down
++   and #2              ; right
+    beq _ask
+    ldx track
+    inx
+    txa
+    and #TRACKS - 1
+    sta track
+    bpl once_more       ; always
+_fire:
+    jsr wait_fire
 _cup:                   ; the points until now
     jsr text_screen
     ldx #CRAFTS - 1
@@ -150,55 +203,199 @@ _last:
     jsr table_rows
     jsr wait_fire
     jmp restart
-time_to:                  ; the time at x to column y of row 20
-    lda 2,x
+our_race:               ; below the table: before whom, behind whom, our best lap, the best one on this track
+    #print words_below
+    lda our             ; 0: we have won
+    cmp #3
+    bcc +
+    lda #3
++   asl
+    asl
+    asl
+    adc #heads - names  ; the carry is clear
+    tax
+    ldy #2
+    jsr eight
+    ldx our
+    beq _won
+    inx
+    stx LINE_19 + 1
+    dex
+    dex                 ; the one before us
+    ldy #behind_ - names
+    bne +               ; always
+_won:
+    inx                 ; the one behind us
+    ldy #ahead_ - names
++   stx who
+    tya
+    tax
+    ldy #23
+    jsr eight
+    ldx who
+    lda order,x
+    asl
+    asl
+    asl
+    tax
+    ldy #32
+    jsr eight
+    ldx who
+    ldy order,x
+    lda home_h,y
     cmp #$ff
-    beq _r
-    sta _to,y
+    beq _laps           ; it never came
+    sec                 ; the time between us
+    lda home_l,y
+    sbc home_l
+    sta ptr
+    lda home_h,y
+    sbc home_h
+    sta ptr+1
+    bcs +
+    sec
+    lda #0
+    sbc ptr
+    sta ptr
+    lda #0
+    sbc ptr+1
+    sta ptr+1
++   lda #<LINE_19
+    sta wa
+    lda #>LINE_19
+    sta wa+1
+    ldy #15
+    jsr steps_to
+_laps:
+    ldx #best
+    ldy #2 * 40 + 12
+    jsr time_to
+    ldx track
+    lda best_h,x
+    sta lastlap
+    lda best_s,x
+    sta lastlap+1
+    lda best_m,x
+    sta lastlap+2
+    ldx #lastlap
+    ldy #3 * 40 + 12
+    jsr time_to
+    lda fresh
+    beq +
+    ldx #new_ - names
+    ldy #3 * 40 + 20
+eight:                  ; 8 characters of "names" from x on
+    lda #8
+    sta cnt
+-   lda names,x
+    sta LINE_19,y
+    inx
+    iny
+    dec cnt
+    bne -
++   rts
+LINE_19 = SCREEN_A + 40 * 19
+
+time_to:                ; the time at x (zero page: 1/100, seconds, minutes)
+    lda 2,x
+    sta LINE_19,y
     lda #37
-    sta _to+1,y
+    sta LINE_19+1,y
     lda 1,x
     jsr _two
     lda #38
-    sta _to+1,y
+    sta LINE_19+1,y
     lda 0,x
 _two:
     iny
     iny
     stx cnt
     jsr digits
-    sta _to+1,y
+    sta LINE_19+1,y
     txa
-    sta _to,y
+    sta LINE_19,y
     ldx cnt
     iny
-_r  rts
-_to = SCREEN_A + 40 * 20
+    rts
+
+steps_to:               ; ptr: steps, 1/50 second -> 0:00.00 at (wa),y
+    lda #<3000
+    ldx #>3000
+    jsr _in_it
+    txa
+    sta (wa),y
+    lda #37
+    jsr _sign
+    lda #50
+    ldx #0
+    jsr _in_it
+    txa
+    jsr _two
+    lda #38
+    jsr _sign
+    lda ptr
+    asl
+_two:
+    jsr digits
+    pha
+    txa
+    jsr _sign
+    pla
+_sign:
+    iny
+    sta (wa),y
+    rts
+_in_it:                 ; how often a + 256 * x is in ptr: x. The rest stays there
+    sta _low + 1
+    stx _high + 1
+    ldx #0
+-   sec
+    lda ptr
+_low:
+    sbc #0
+    pha
+    lda ptr+1
+_high:
+    sbc #0
+    bcc +
+    sta ptr+1
+    pla
+    sta ptr
+    inx
+    bne -               ; always
++   pla
+    rts
+
 gets_of   .byte GETS
 words_race:
     #at 1, 14, 7
     .text "THE FINISH"
     .byte $ff
-    #at 24, 3, 7
-    .text "FIRE - AGAIN   DOWN AND FIRE - MENU"
-    .byte $ff
-_times:
-    #at 20, 4, 3
-    .text "YOUR TIME            LAP          "
+    #at 24, 1, 7
+    .text "FIRE - AGAIN  RIGHT - NEXT  DOWN - MENU"
     .byte $ff, 0, 0
 words_cup:
     #at 1, 10, 7
     .text "THE CUP - RACE   OF 4"
     .byte $ff
-    #at 24, 10, 7
+    #at 24, 11, 7
     .text "FIRE - THE POINTS"
+    .byte $ff, 0, 0
+words_below:
+    #at 19, 1, 1
+    .fill 39, 10
     .byte $ff
-    #at 20, 4, 3
-    .text "YOUR TIME            LAP          "
+    #at 21, 1, 1
+    .text "BEST LAP"
+    .fill 30, 10
+    .byte $ff
+    #at 22, 1, 1
+    .text "LAP RECORD"
+    .fill 28, 10
     .byte $ff, 0, 0
 words_after:
-    #at 1, 10, 7
-    .text "THE CUP AFTER    OF 4"
+    #at 1, 11, 7
+    .text "THE CUP AFTER   OF 4"
     .byte $ff
     #at 24, 10, 7
     .text "FIRE - NEXT TRACK"
@@ -265,8 +462,8 @@ _next:
     bne _next
     rts
 
-table_rows:                 ; the eight, from row 3 on. a = 1: with what each has got for this race
-    sta _new
+table_rows:                 ; the eight, from row 3 on. a = 1: with their times, 0: with their points in the cup
+    sta _what
     lda #<(SCREEN_A + 40 * 3)
     sta wa
     sta wb
@@ -283,16 +480,13 @@ _row:
     cpy #0              ; we: all of the line
     beq +
     lda #15
-+   sta wc
-    ldy #39
-    lda wc
++   ldy #39
 -   sta (wb),y
     dey
     bpl -
-    ldx who
     ldy order,x
     lda craft_colours,y
-    ldy #9
+    ldy #4
     sta (wb),y
     iny
     sta (wb),y
@@ -300,47 +494,70 @@ _row:
     sta (wa),y
     dey
     sta (wa),y
-    ldx who
     inx
     txa
-    ldy #6
+    ldy #2
     sta (wa),y
     lda order - 1,x     ; the name
     asl
     asl
     asl
     tax
-    ldy #12
+    ldy #7
 -   lda names,x
     sta (wa),y
     inx
     iny
-    cpy #20
+    cpy #15
     bne -
-    lda cup
-    beq _done
     ldx who
     ldy order,x
-    lda points,y
-    jsr digits
-    ldy #29
-    sta (wa),y
-    dey
-    txa
-    beq +
-    sta (wa),y
-+   lda _new
-    beq _done
+    lda _what
+    beq _points
+    lda home_h,y
+    cmp #$ff
+    beq _done           ; it never came
+    sta ptr+1
+    lda home_l,y
+    sta ptr
+    ldy #17
+    jsr steps_to
     ldx who
-    lda gets_of,x
-    jsr digits
-    ldy #24
+    beq _done
+    ldy order,x         ; how much later than the first one
+    ldx order
+    sec
+    lda home_l,y
+    sbc home_l,x
+    sta ptr
+    lda home_h,y
+    sbc home_h,x
+    sta ptr+1
+    ldy #28
+    lda #44
+    sta (wa),y
+    iny
+    jsr steps_to
+    jmp _done
+_points:
+    lda got,y
+    pha
+    lda points,y
+    ldy #19
+    jsr _number
+    ldy #26
+    ldx #5
+-   lda _word,x
     sta (wa),y
     dey
-    txa
-    beq +
+    dex
+    bpl -
+    pla
+    ldy #32
+    jsr _number
+    dey
+    lda #44
     sta (wa),y
-+
 _done:
     clc
     lda wa
@@ -353,10 +570,21 @@ _done:
 +   inc who
     lda who
     cmp #CRAFTS
-    beq +
+    beq _r
     jmp _row
-+   rts
-_new    .byte 0
+_number:                ; a, its last digit at column y. y: the first one
+    jsr digits
+    sta (wa),y
+    txa
+    beq _r
+    dey
+    sta (wa),y
+_r  rts
+_word   .text "POINTS"
+_what   .byte 0
+our     .byte 0         ; our place, 0 to 7
+fresh   .byte 0         ; our best lap is a record
+got     .fill CRAFTS, 0 ; the points for this race
 
 digits:                 ; a -> x, a. y stays
     ldx #0
@@ -367,3 +595,10 @@ digits:                 ; a -> x, a. y stays
     bcs -               ; always
 +   rts
 names   .text "YOU     CINDER  BRINE   THISTLE SULPHUR GLACIER CORAL   LICHEN  "
+heads   .text "YOU WIN!"
+        .text "ND PLACE"
+        .text "RD PLACE"
+        .text "TH PLACE"
+ahead_  .text "AHEAD OF"
+behind_ .text "BEHIND  "
+new_    .text " - NEW! "

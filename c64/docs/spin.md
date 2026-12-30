@@ -41,6 +41,7 @@ Free: 16 bytes in the zero page, 198 before `$3800`, 112 before `$7280`, 166 bef
 ## Tests
 - `spin/test_view.py [PLACES [TRACK]]`: pictures, ground and sprites at places by lot against the model, in the simulator. 8000 places: no picture and no ground wrong.
 - `spin/test_vice.py [--ntsc] [TRACK [PICTURES]]`: frames for each picture, whether each row is ready before the beam, how evenly the map turns.
+- `spin/test_results.py [--ntsc] [--turbo] [--above]`: the table and the cup with short races (4 minutes), `--above`: in the race seen from above.
 - `spin/test_panel.py [--ntsc]`: the panel begins at the same line with each fine scrolling and each delay of the interrupt, and the picture ends in line 175.
 - `spin/test_race.py [back] [single] [cup]`: RUN/STOP + RESTORE, the table, again, the menu, a cup with its points (ue2emu).
 - `spin/lap.py [--ntsc] [--turbo] TRACK`: a robot drives a race; `spin/look.py TRACK "wait 3000; shot a; say"` pictures. `tools/profile.py --spin --track N --items`: where the time goes.

@@ -38,18 +38,28 @@ def race(u):
     u.cmd("wait 2500")
 
 
-def table(u, points, races, name):
-    """The order and the points, as they stand on the screen"""
-    u.shot(name)
+def rows(u):
     screen = u.read(0x4000, 1000)
-    letters = {10: " ", **{11 + i: chr(65 + i) for i in range(26)}, **{i: str(i) for i in range(10)}}
-    rows = ["".join(letters.get(c, "?") for c in screen[(3 + 2 * i) * 40:(4 + 2 * i) * 40]) for i in range(8)]
-    names = [r[12:20].strip() for r in rows]
-    check(len(set(names)) == 8 and "YOU" in names, "the table: " + " ".join(names))
+    letters = {10: " ", **{11 + i: chr(65 + i) for i in range(26)}, **{i: str(i) for i in range(10)}, 37: ":", 38: ".", 41: "-", 44: "+"}
+    return ["".join(letters.get(c, "?") for c in screen[y * 40:y * 40 + 40]) for y in range(25)]
+
+
+def table(u, points, races, name):
+    """The order and the times, as they stand on the screen; in the cup the points on the next page. More about them: test_results.py"""
+    until(u, lambda: "LAP RECORD" in rows(u)[22])
+    u.cmd("wait 1200")                  # it takes the stick after a second
+    u.shot(name)
+    lines = rows(u)[3:18:2]
+    print("\n".join("      " + x for x in lines), flush=True)
+    names, times = [x[7:15].strip() for x in lines], [x[17:24] for x in lines]
+    check(len(set(names)) == 8 and "YOU" in names and times == sorted(times), "the table: " + " ".join(names))
     if points is not None:
         for name, gets in zip(names, GETS):
             points[name] = points.get(name, 0) + gets
-        check([int(r[28:30]) for r in rows] == [points[n] for n in names], "the points after race %d: %s" % (races, [r[20:30].split() for r in rows]))
+        u.cmd("joy 2 fire 100")
+        u.cmd("wait 1000")
+        u.shot("after_points_%d" % races)
+        check(all(int(x[18:20]) == points[x[7:15].strip()] for x in rows(u)[3:18:2]), "the points after race %d: %s" % (races, points))
 
 
 def back(u):
@@ -77,8 +87,9 @@ with look.Spin(ntsc="--ntsc" in sys.argv, turbo="--turbo" in sys.argv) as u:
         u.cmd("wait 3500")
         u.shot("after_again")
         race(u)
-        u.cmd("joy 2 down+fire 150")
-        check(until(u, lambda: in_title(u)), "down and fire: the title")
+        u.cmd("wait 1000")
+        u.cmd("joy 2 down 150")
+        check(until(u, lambda: in_title(u)), "down: the title")
         u.shot("after_title")
         if "back" in words:
             u.start(1)
@@ -91,9 +102,6 @@ with look.Spin(ntsc="--ntsc" in sys.argv, turbo="--turbo" in sys.argv) as u:
             check((u.of("track"), u.of("cup")) == (k, k + 1), "race %d is on track %d" % (k + 1, k + 1))
             race(u)
             table(u, points, k + 1, "after_cup_%d" % (k + 1))
-            u.cmd("joy 2 fire 100")
-            u.cmd("wait 1000")
-            u.shot("after_points_%d" % (k + 1))
             u.cmd("joy 2 fire 100")
             if k < 3:
                 check(until(u, lambda: u.of("state") == 1 and u.of("track") == k + 1), "the next race")

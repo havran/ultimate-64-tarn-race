@@ -1,7 +1,6 @@
 ; Where the packed tracks are. This file has them where there is room at the start; boot moves two parts of them
 
 track_2 .binary "../build/track_2.pck"
-track_3 .binary "../build/track_3.pck"
 program_end
     .cerror * > SCREEN_A, "program too long"
 
@@ -20,6 +19,7 @@ about   = (* + 255) & $ff00
     .fill about - *
     .binary "../build/about.bin"
 track_4 .binary "../build/track_4.pck"
+track_3 .binary "../build/track_3.pck"
     .cerror * > $8000
     * = MAP
 high_from

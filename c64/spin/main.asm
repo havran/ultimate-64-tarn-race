@@ -42,6 +42,7 @@ KERB_COLOUR = 2
     .cdef "--", 41
     .cdef "##", 42
     .cdef "__", 43
+    .cdef "++", 44
 
     .virtual 2
 wa      .word ?
@@ -138,6 +139,7 @@ laptime .fill 3
 lastlap .fill 3
 sound   .byte ?
 sound_t .byte ?
+clock   .word ?         ; steps since GO, also behind the finish
 zp_race_end
 best    .fill 3
 dx      .byte ?
@@ -377,6 +379,7 @@ drawn:
     jmp main
 
 results:                ; the race is over: the table comes from the cartridge
+    jsr rest
     ldx #$ff
     txs
     sei
@@ -388,9 +391,13 @@ results:                ; the race is over: the table comes from the cartridge
     sta $d01a
     sta $d015
     jsr silence
-    ldx #3 * CRAFTS - 1 ; the loader needs their place
+    ldx #CRAFTS - 1     ; the loader needs their place
 -   lda key_l,x
     sta kept,x
+    lda key_h,x
+    sta kept + CRAFTS,x
+    lda before,x
+    sta kept + 2 * CRAFTS,x
     dex
     bpl -
     lda #LOAD_MENU
@@ -442,6 +449,7 @@ stop_key:               ; RESTORE: with RUN/STOP back to the start of the cartri
     .include "show.asm"
     .include "view.asm"
     .include "things.asm"
+    .include "../src/finish.asm"
     .include "../build/spin/angles.inc"
 kinds   .byte KINDS_OF
 program_1
@@ -457,6 +465,8 @@ best_m  .fill TRACKS, $ff       ; the best lap on each track
 best_s  .fill TRACKS, 0
 best_h  .fill TRACKS, 0
 kept    .fill 3 * CRAFTS
+home_l  .fill CRAFTS            ; when each came to the finish (clock); $ff..: not yet
+home_h  .fill CRAFTS
     .cerror * > SCREEN_B + $3f8
 
 * = CHARS

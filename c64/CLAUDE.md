@@ -12,7 +12,7 @@ The user is Slovak: answer in Slovak, `PLAN.md` is in Slovak and must be kept up
 ## Files
 - `build.py [--measure]` -> `build/race.prg` (not packed, 44.6 KB) or `race_m.prg` for the measurements. `cart.py` -> `build/tarn-race.crt` with 2D from above, 2D on the map that turns, 3D; needs all three to be built before
   (`python3 build.py`, `python3 spin/build.py`, `python3 build.py` in the folder above). 256 KB, 25 of 32 banks used: 0 the launcher, 1 its picture, 2 to 7 2D, 8 to 11 3D, 12 to 24 `build/spin/rom.bin`.
-- `src/main.asm` memory map, variables, main loop, RUN/STOP + RESTORE. `show` interrupts, `picture` camera, sprites, ground, `numbers`, `race` driving, laps, `rivals`, `items`, `sound`,
+- `src/main.asm` memory map, variables, main loop, RUN/STOP + RESTORE. `show` interrupts, `picture` camera, sprites, ground, `numbers`, `race` driving, laps, `finish` who came when, `rivals`, `items`, `sound`,
   `panel` (two rows), `load` start and unpacking, `title`, `table` results and cup, `packed` where the packed parts lie, `cart` the launcher of the cartridge.
 - `tools/tracks.py` the tracks (the same file as in `..`), `ground.py` tracks -> characters, `crafts.py` sprites, `title.py` pictures of the title and the launcher, `gen.py` all of it into `build/`.
 - `tools/sim.c`, `profile.py` a whole race in a simulator (seconds): `--items --drift --track N`. `robot.py` drives in ue2emu, `timing.py` measures there, `look.py` takes pictures.
@@ -41,8 +41,13 @@ The user is Slovak: answer in Slovak, `PLAN.md` is in Slovak and must be kept up
   `cold` calls no `$fd50` or `$ff5b`, puts an `rti` behind `$0318` (RESTORE bounces) and lets the Ultimate take its own palette again: Command Interface, target 4, command `$54`; `$51` reads the palette, `$52` sets it (tried in ue2emu).
   This is the only screen for choosing and waiting (the wish of the user): `boot.asm` of the 3D race stays dark until its title, its own message comes only when the turbo is really missing.
 
+- Results (the wish of the user: the same as in 3D): `clock` counts the steps since GO, also behind the finish; `home` (`finish.asm`) writes for each racer when it came over the line (asked in each 4th step, so it calculates back, at most 3 steps).
+  The table comes by itself when all are there, or with fire: then `rest` plays the race on without pictures (a missing lap of 38 s takes 5 s at 1 MHz, ue2emu; it stops after 40 s of the race, who is still not there stands last without a time).
+  `table.asm` has the columns and words of `../src`: place, colour, name, time, how much later; before or behind whom we were; best lap; record of the track. Fire again, right the next track, down the menu; in the cup only fire counts, and the points have a page of their own.
+  It takes the stick only after a second. `spin/test_results.py [--above]` checks all of it with short races. It found that the race that turns had always put us first (`before` was not kept while the table was loaded).
+
 ## Memory
-The program may go up to `$4000` (now `$3ee0`). Free: `$0400` to `$0800` (since the title has no small maps of its own), about 1.2 KB behind `track_4` (`$7b1c` to `$7fff`).
+The program may go up to `$4000` (now `$3d3f`). Free: `$0400` to `$0800` (since the title has no small maps of its own), 130 bytes behind `track_3` (`$7f7e` to `$7fff`).
 The map of memory is at the top of `main.asm`.
 
 ## Lessons
@@ -50,10 +55,10 @@ The map of memory is at the top of `main.asm`.
 - After `tax`, `pha` and so on the flags are those of that value: a loop that asked the wrong register wrote over the zero page.
 - `emu.Vice.run_to`: a temporary checkpoint starts VICE by itself, an extra "go on" lets it run past the next stop.
 - A test must not rebuild while another one runs: `robot.py` reads the labels again for each race.
-- The letters: 0-9, space, A-Z and `: . / ! - # _`. No comma.
+- The letters: 0-9, space, A-Z and `: . / ! - # _ +`. No comma.
 - After `cmp` with a branch that was not taken the carry is known, but which way: `bcs` instead of `bcc` made each picture late.
 - `joy 2 right 100` and then a wait: the title sees a direction only when it is new. Up and down there change between race and cup.
 - `rails/`: a demo on the PC of a third way, 3D from the REU without turbo (`docs/rails3d.md`): `python3 rails/scene.py`, then `node rails/try_page.js FOLDER` and look at the pictures. It uses the tracks and crafts of `..`.
 - `spin/`: the whole race on the map that turns, straight from the RAM, any C64 (`docs/spin.md`, read it before a change there). It shares most of `src/` with the race from above (`TURNING`): after a change of a shared file build and test both,
-  `python3 spin/test_view.py` after a change of `view.asm` or `things.asm`.
+  `python3 spin/test_view.py` after a change of `view.asm` or `things.asm`, `spin/test_results.py`, also with `--above`, after one of `finish.asm`, `table.asm` or the laps.
 - `turn/`: a first try of the map that turns on the C64, from the REU or straight from the RAM (`docs/turn.md`). `python3 turn/build.py [--ram]`, then `turn/test_ram.py`, `turn/lap.py --ram TRACK`. `import gen` there is the one of `../tools`.

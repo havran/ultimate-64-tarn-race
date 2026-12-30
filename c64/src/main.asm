@@ -41,6 +41,7 @@ MEASURE = 0             ; 1: how long the parts of a picture take (tools/timing.
     .cdef "--", 41
     .cdef "##", 42
     .cdef "__", 43
+    .cdef "++", 44
 
     .virtual 2
 wa      .word ?
@@ -130,6 +131,7 @@ laptime .fill 3
 lastlap .fill 3
 sound   .byte ?
 sound_t .byte ?
+clock   .word ?         ; steps since GO, also behind the finish
 zp_race_end
 best    .fill 3
 dx      .byte ?
@@ -184,6 +186,8 @@ spots_hi .fill 2 * SPOTS_MOST
 spots_1 .fill 2 * SPOTS_MOST    ; 40 when its upper row is in the panel, else 0,
 spots_c .fill 2 * SPOTS_MOST    ; and the colour
 spots_k .fill 2         ; how many
+home_l  .fill CRAFTS    ; when each came to the finish (clock); $ff..: not yet
+home_h  .fill CRAFTS
     .cerror * > $0400
     .endv
     .cerror racers_end - px_f > 255
@@ -355,6 +359,7 @@ gap_late .byte 0      ; of the interrupt behind the panel
     .include "picture.asm"
     .include "numbers.asm"
     .include "race.asm"
+    .include "finish.asm"
     .include "rivals.asm"
     .include "items.asm"
     .include "sound.asm"
