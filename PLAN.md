@@ -59,5 +59,5 @@
      U nás: 16 bajtov na pevnej adrese, rovnakej vo všetkých verziách (značka, verzia hry, stav, trať, miesto, čas, najlepšie kolo, body, počítadlo pretekov). Ich rebríčky sú na body, preto body = o koľko si bol rýchlejší ako 5 minút, v stotinách sekundy.
      Čítanie 16 bajtov raz za sekundu dalo v 3D verzii 1 oneskorený riadok na 20 čítaní, PAL aj NTSC (ue2emu); na skutočnom Ultimate treba vyskúšať.
    - Skóre ide vždy na účet prihlásený v prehliadači, preto preteky dvoch hráčov naraz neposielať.
-   - Potom mená a rekordy aj v oboch 2D verziách. V súbore majú miesto už teraz. Obyčajný C64 bez Ultimate: disketa v mechanike 8.
+   - Mená a rekordy sú už aj v oboch 2D verziách (`c64/PLAN.md`). Obyčajný C64 bez Ultimate by ich mohol mať na diskete v mechanike 8.
 3. Hudba. V súbore je na to asi 3 KB (od 30. 12. 2026), v pamäti asi 60 bajtov (zriedkavé veci idú do REU).

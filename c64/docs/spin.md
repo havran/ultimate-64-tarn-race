@@ -37,12 +37,13 @@ without anybody at the joystick (`--idle`) it is always the last one. With `HELP
 ## Memory
 `$0200` variables (while loading: the loader), `$0400` tables, what a track has, `$0800` edges, `$2300` program, `$3800` squares, `$4000` two screens, `$4680` pages of the rows, `$4800` characters, `$5000` letters, small map, `$5400` sprites,
 `$68c0` program, `$7000` screen of the panel, `$7400` program, `$8300` to `$feff` the map, a page for a row, also under the I/O: the race runs with `$01` = `$34`.
-Free: 16 bytes in the zero page, 198 before `$3800`, 112 before `$7280`, 166 before `$8300`, `$4280` to `$43f7`. The title and the table are loaded to `$c000` when they are needed.
+Free: 14 bytes in the zero page, 59 before `$3800`, 112 before `$7280`, 41 before `$8300`, `$4322` to `$43f7`; `$4280` to `$4321` are names and records during a race. The title and the table are loaded to `$c000` when they are needed, `src/people.asm` with them to `$9000`.
 
 ## Tests
 - `spin/test_view.py [PLACES [TRACK]]`: pictures, ground and sprites at places by lot against the model, in the simulator. 8000 places: no picture and no ground wrong.
 - `spin/test_vice.py [--ntsc] [TRACK [PICTURES]]`: frames for each picture, whether each row is ready before the beam, how evenly the map turns.
 - `spin/test_results.py [--ntsc] [--turbo] [--above]`: the table and the cup with short races (4 minutes), `--above`: in the race seen from above.
+- `spin/test_names.py [--ntsc]`: names and records in both 2D races with one flash memory that stays, then the 3D race reads the file (8 minutes).
 - `spin/test_laps.py [--ntsc] [--above] [TRACK ...]`: a robot drives whole races of three laps (3 minutes each): places and times all the time, then the table.
 - `tools/test_restore.py [--ntsc]`: RUN/STOP with a RESTORE that bounces, for both 2D races.
 - `spin/test_panel.py [--ntsc]`: the panel begins at the same line with each fine scrolling and each delay of the interrupt, and the picture ends in line 175.

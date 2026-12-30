@@ -13,7 +13,7 @@ The user is Slovak: answer in Slovak, `PLAN.md` is in Slovak and must be kept up
 - `build.py [--measure]` -> `build/race.prg` (not packed, 44.6 KB) or `race_m.prg` for the measurements. `cart.py` -> `build/tarn-race.crt` with 2D from above, 2D on the map that turns, 3D; needs all three to be built before
   (`python3 build.py`, `python3 spin/build.py`, `python3 build.py` in the folder above). 256 KB, 23 of 32 banks used: 0 the launcher, 1 its picture, 2 to 7 2D, 8 to 11 3D, 12 to 22 `build/spin/rom.bin`.
 - `src/main.asm` memory map, variables, main loop, RUN/STOP + RESTORE. `show` interrupts, `picture` camera, sprites, ground, `numbers`, `race` driving, laps, `finish` who came when, `rest` the race goes on unseen, `rivals`, `items`, `sound`,
-  `panel` (two rows), `load` start and unpacking, `title`, `table` results and cup, `packed` where the packed parts lie, `cart` the launcher of the cartridge.
+  `panel` (two rows), `load` start and unpacking, `title`, `table` results and cup, `people` names and records, `packed` where the packed parts lie, `cart` the launcher of the cartridge.
 - `tools/tracks.py` the tracks (the same file as in `..`), `ground.py` tracks -> characters, `crafts.py` sprites, `title.py` pictures of the title and the launcher, `gen.py` all of it into `build/`.
 - `tools/sim.c`, `profile.py` a whole race in a simulator (seconds): `--items --drift --track N`. `robot.py` drives in ue2emu, `timing.py` measures there, `look.py` takes pictures.
   `test_edge.py`, `test_title.py` need VICE (cycles). `emu.py` starts our own emulators, `vice.py` registers and joystick there.
@@ -50,8 +50,16 @@ The user is Slovak: answer in Slovak, `PLAN.md` is in Slovak and must be kept up
   Short races do not see the end of laps 1 and 2. There a `bne +` over the finish in `laps` hit a new `+` inside the finish, so each lap wrote over 255 bytes behind `before`: all rivals had a time, we were last (2D),
   other variables were overwritten (the race that turns). `spin/test_laps.py [--above] [--ntsc] [TRACK]` drives whole races and watches times and places. Give a branch over many lines a name; a new `+` takes the branches above it.
 
+- Names and records (`src/people.asm`, both 2D races; the wish of the user: the name of the 3D race is here too): the same file as `../src/book.asm`, `/Flash/tarnrace.sav`. In memory are 162 bytes (`BOOK`): its first 64 (mark, who, names) and the
+  section of this race (`SECTION`: `$b0` from above, `$120` turning). To save, it reads the file, puts these two parts in and writes all 512 bytes, so the other races lose nothing; whoever has no name any more is wiped in all three sections.
+  No REU needed: the bytes go through `$df1d` and `$df1e`. It waits for each answer, at most 4 s (counted in frames, so any speed is right), while the table or a dark screen stands still. While it writes, a pending NMI of CIA 2 keeps RESTORE away.
+  It lies at `$9000` beside the title and is gone in a race. `tools/people.py` assembles it with the labels of the race (`game.inc`), so `build.py` assembles twice. From above it is packed in four pieces that fill holes (`PEOPLE_ROOM` in `packed.asm`,
+  `build.py` cuts it, 166 bytes are left), and the book is at `$fe40`. Turning: loaded with the title and the table; the book is at `$8e00`, in a race at `$4280` (rows of the first screen that no race uses; while the track is loaded they are black).
+  The title may call only `P_RECORD` between two lines, and the text about a new choice comes a frame after its frames: both at once were too long on NTSC (`test_title.py`: 0 lines left, now 23).
+  `spin/test_names.py [--ntsc]` plays both with one flash memory that stays, and then lets the 3D race read the file.
+
 ## Memory
-The program may go up to `$4000` (now `$3d3f`). Free: `$0400` to `$0800` (since the title has no small maps of its own), 130 bytes behind `track_3` (`$7f7e` to `$7fff`).
+The program may go up to `$4000` (now `$3dc8`). Free: 166 bytes behind `people_4` (before `$5c00`), 130 bytes behind `track_3` (`$7f7e` to `$7fff`).
 The map of memory is at the top of `main.asm`.
 
 ## Lessons

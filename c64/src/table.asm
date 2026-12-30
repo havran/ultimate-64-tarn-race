@@ -20,24 +20,10 @@ results:
     .endif
     ldx #$ff
     txs
-    lda #0
-    sta fresh
-    ldx track           ; the best lap on this track
-    lda best
-    cmp best_h,x
-    lda best+1
-    sbc best_s,x
-    lda best+2
-    sbc best_m,x
-    bcs +
-    lda best
-    sta best_h,x
-    lda best+1
-    sta best_s,x
-    lda best+2
-    sta best_m,x
-    inc fresh
-+
+    .if !TURNING
+    jsr people_in
+    .endif
+    jsr P_LAP           ; the best lap on this track?
     jsr text_screen
     ldx #CRAFTS - 1     ; first who was at the finish before us, then we, then the others, all by their times; then who never came
 _time:
@@ -131,6 +117,7 @@ _rows:
     lda #1
     jsr table_rows
     jsr our_race
+    jsr P_SAVE
     ldx #50             ; one still steers when it comes
 -   jsr next_frame
     dex
@@ -201,6 +188,7 @@ cup_end:
 _last:
     lda #0
     jsr table_rows
+    jsr P_CUP
     jsr wait_long
     jmp restart
 our_race:               ; below the table: before whom, behind whom, our best lap, the best one on this track
@@ -270,20 +258,28 @@ _laps:
     ldx #best
     ldy #2 * 40 + 12
     jsr time_to
-    ldx track
-    lda best_h,x
-    sta lastlap
-    lda best_s,x
-    sta lastlap+1
-    lda best_m,x
-    sta lastlap+2
+    ldx #2
+-   lda RECORD,x
+    sta lastlap,x
+    dex
+    bpl -
     ldx #lastlap
     ldy #3 * 40 + 12
     jsr time_to
+    ldy #3 * 40 + 20
     lda fresh
     beq +
+    dey
     ldx #new_ - names
-    ldy #3 * 40 + 20
+    jsr eight
++   ldx #0              ; whose it is
+-   lda RECORD + 3,x
+    sta LINE_19,y
+    iny
+    inx
+    cpx #8
+    bne -
+    rts
 eight:                  ; 8 characters of "names" from x on
     lda #8
     sta cnt
@@ -293,7 +289,7 @@ eight:                  ; 8 characters of "names" from x on
     iny
     dec cnt
     bne -
-+   rts
+    rts
 LINE_19 = SCREEN_A + 40 * 19
 
 time_to:                ; the time at x (zero page: 1/100, seconds, minutes)

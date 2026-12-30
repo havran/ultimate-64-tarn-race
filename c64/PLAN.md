@@ -19,6 +19,9 @@
   Fire = znova, vpravo = ďalšia trať, dole = menu. Pohár má body na druhej strane. Tabuľka príde sama, keď sú všetci v cieli, alebo hneď po fire (zvyšok pretekov sa dopočíta bez obrazu, čas súperov je skutočný).
   Rozdiel oproti 3D: tabuľka je na samostatnej obrazovke, pod ňou nebežia preteky.
 - Body v pohári počkajú na tvoje potvrdenie (tvoje želanie, 30. 12. 2026): fire berú až po 1,5 s, takže ďalšie kolo sa nespustí omylom ešte od tabuľky. Rovnako v 3D verzii.
+- **Meno z 3D hry je aj v oboch 2D verziách** (tvoje želanie, 30. 12. 2026). Spoločný súbor `tarnrace.sav` v pamäti Ultimate: kto dal meno v jednej verzii, má ho vo všetkých troch. Titulka ukáže, kto hrá a kto má rekord trate alebo pohára, kláves N zoznam hráčov
+  s ich najlepšími kolami, tabuľka tvoje meno namiesto „YOU". Rekordy má každá verzia vlastné, lebo sa v nich jazdí rôzne rýchlo; tiež to, ako rýchli sú súperi. Kto sa vymaže v jednej verzii, zmizne zo všetkých.
+  Na C64 bez Ultimate (alebo s vypnutým Command Interface) mená a rekordy fungujú do vypnutia. Skúška: `spin/test_names.py`, PAL aj NTSC v ue2emu; na skutočnom Ultimate ešte nie.
 - Opravené (našiel nový test výsledkov): 2D s otáčavou mapou ťa v tabuľke aj v pohári dala vždy na prvé miesto, nech si skončil kdekoľvek. Preto aj súperi po každých pretekoch zrýchlili, akoby si vyhral.
 
 - Opravené (tvoje hlásenie): RUN/STOP + RESTORE mohlo hru zamraziť. Tlačidlo RESTORE pri stlačení zakmitá a druhý signál prišiel v zlej chvíli, v oboch 2D verziách. Emulátor to sám nerobí, preto je na to nový test (`tools/test_restore.py`).

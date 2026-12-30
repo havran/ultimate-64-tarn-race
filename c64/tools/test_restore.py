@@ -44,7 +44,7 @@ def twice(v, n, ids, cycles, where):
     pc(v, ids, where)
 
 
-for which, where in ("race", 0x0700), ("spin", 0x4300):
+for which, where in ("race", 0x0700), ("spin", 0x4340):
     lost = []
     for cycles in range(2, FAR, 2):
         with emu.Vice(os.path.join(emu.ROOT, "build", "tarn-race.crt"), ntsc, cycles=10 ** 9, more=["-jamaction", "1"]) as v:

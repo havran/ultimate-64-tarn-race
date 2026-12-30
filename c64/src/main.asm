@@ -3,7 +3,8 @@
 ; $0200 what each racer has   $0801 program   $c800 packed tracks (at the start at $8000, boot moves them)
 ; $4000, $4400 two screens for the ground   $4800 its 256 characters   $5000 what a track has besides (build/track.inc)   $5400 the screen of the panel (2 rows)
 ; $5800 letters   $5c00 sprites   $7500 texts of the title   $8000 the map, 128 x 128 characters; or the title: $8000 screen, $a000 bitmap   $c000 tables
-; The packed parts of the title lie in the holes behind the panel, the letters and the sprites (packed.asm)
+; The packed parts of the title lie in the holes behind the panel, the letters and the sprites (packed.asm), those of people.asm at $0400 and in three more holes
+; $fe40 who plays here, the best laps (people.asm)
 ; A texel of the world (1024 x 1024) is a point of the screen. Places: 1/64 texel in 16 bits, for us 1/256 of that below them.
 
 SCREEN_A = $4000
@@ -14,6 +15,7 @@ PANEL = $5400
 LETTERS = $5800
 SPRITES = $5c00
 MAP = $8000
+BOOK = $fe40             ; 162 bytes
 CRAFTS = 8              ; 0 is the player
 ACTORS = 10             ; 8 our shot, 9 one of the rivals
 ROWS = 23               ; of the ground
@@ -218,6 +220,8 @@ start:
 restart:
     ldx #$ff
     txs
+    jsr people_in
+    jsr P_BEFORE
     jsr title           ; -> track, cup
 again:
     ldx #$ff

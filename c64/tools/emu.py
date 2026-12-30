@@ -59,7 +59,7 @@ def connect(port, process, seconds=60):
 class Ultimate:
     """A headless ue2emu with a copy of the flash file, so no setting reaches the user's own."""
 
-    def __init__(self, ntsc=False, turbo=False, commands=True, reu=True):
+    def __init__(self, ntsc=False, turbo=False, commands=True, reu=True, flash=None):
         folder = find("UE2EMU_DIR", "ue2emu-*", "ue2emu" + EXE, "/opt/ue2emu/current")
         firmware = os.path.join(folder, "firmware")
         if not os.path.exists(firmware):                    # c64-dev: beside the program's folder
@@ -67,8 +67,11 @@ class Ultimate:
         self.tmp = tempfile.mkdtemp(prefix="race_ue2emu_")
         self.process = None
         try:
-            flash = next(f for f in (os.path.join(d, "flash.bin") for d in (folder, firmware)) if os.path.exists(f))
-            flash = shutil.copy(flash, self.tmp)
+            new = next(f for f in (os.path.join(d, "flash.bin") for d in (folder, firmware)) if os.path.exists(f))
+            if not flash:
+                flash = shutil.copy(new, self.tmp)
+            elif not os.path.exists(flash):                 # flash: a file that stays for the next one, as after switching off
+                shutil.copy(new, flash)
             rest, control = free_port(), free_port()
             self.url = "http://127.0.0.1:%d/v1/" % rest
             self.process = subprocess.Popen(

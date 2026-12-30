@@ -99,7 +99,7 @@ def main():
     import title
     print("title: packed", [len(packed("title_%d" % (i + 1), p)) for i, p in enumerate(title.parts())])
     lengths = [ground.track(i)["length"] / 1000 for i in range(len(tracks.TRACKS))]
-    rows = [" %d/%d %-14s %.1f KM BEST -:--.--" % (i + 1, len(lengths), t["name"], lengths[i]) for i, t in enumerate(tracks.TRACKS)] + [" CUP  ALL 4 TRACKS %.1f KM" % sum(lengths)]
+    rows = [" %d/%d %-14s %.1f KM BEST -:--.--" % (i + 1, len(lengths), t["name"], lengths[i]) for i, t in enumerate(tracks.TRACKS)] + [" CUP  ALL 4 TRACKS %.1f KM BEST --" % sum(lengths)]
     write("about.bin", [ORDER.index(c) for r in rows for c in r.ljust(40)])
     with open(os.path.join(ground.BUILD, "track.inc"), "w") as f:
         f.write("; from tools/gen.py: what a track has behind its characters\n    .virtual TABLES\n" + "".join("%-9s .fill %d\n" % x for x in TABLES) + "tables_end\n    .endv\n")

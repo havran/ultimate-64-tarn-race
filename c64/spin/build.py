@@ -7,6 +7,7 @@ import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
 import data as gen
+import people
 
 ROOT, OUT = gen.ROOT, gen.OUT
 BANK, FIRST = 0x2000, 0x400
@@ -45,7 +46,8 @@ cut = lambda a, b: [(at, piece(at, min(at + 4096, b))) for at in range(a, b, 409
 program = cut(n["TABLES"], n["program_1"]) + cut(n["SQ"], n["SCREEN_A"]) + cut(n["points"], n["kept"]) + cut(n["CHARS"], n["small_map"]) + cut(n["SPRITES"], n["program_2"]) + cut(n["PANEL"] + 0x400, min(n["program_3"], 0x8000)) \
     + cut(FIRST, n["way_x"])                    # this one is where the text of the start stands
 parts = [bytes(p) for p in gen.title_parts()]
-streams = [program, cut(n["menu"], n["menu_end"]), [(at, p) for at, p in zip((n["T_BITS"], n["T_BITS"] + 2560, n["T_BITS"] + 5760, n["T_SCREEN"]), parts)]]
+names = people.assemble("spin")
+streams = [program, [(n["PEOPLE_AT"], names)] + cut(n["menu"], n["menu_end"]), [(at, p) for at, p in zip((n["T_BITS"], n["T_BITS"] + 2560, n["T_BITS"] + 5760, n["T_SCREEN"]), parts)]]
 for i in range(len(gen.g.tracks.TRACKS)):
     # the title stands where the end of the program is: it comes again with each track
     streams.append(cut(0x8000, max(n["program_3"], 0x8000)) + [(n[at] if isinstance(at, str) else at, data) for at, data in gen.track(i)])

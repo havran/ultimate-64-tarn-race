@@ -24,10 +24,17 @@ _b  sta $c800,x
     inc _b+2
     dey
     bne _page
+-   .for i = 0, i < 4, i += 1
+    lda low_from + 256 * i,x
+    sta $0400 + 256 * i,x
+    .endfor
+    inx
+    bne -
     lda #$35
     sta $01
     ldx #2
     lda #0
+    sta BOOK            ; nothing is there yet
 -   sta 0,x
     inx
     bne -
@@ -173,6 +180,25 @@ _next_to:               ; one byte further -> Z: that was the last one
     lda u_length
     ora u_length+1
     rts
+
+people_in:              ; names and records: people.asm to its place. In the dark; no race runs any more
+    jsr dark
+    lda #<PEOPLE_AT
+    sta u_to
+    lda #>PEOPLE_AT
+    sta u_to+1
+    ldy #0
+-   sty cnt
+    lda _from_l,y
+    ldx _from_h,y
+    jsr unpack          ; one behind the other
+    ldy cnt
+    iny
+    cpy #len(PEOPLE_PARTS)
+    bne -
+    rts
+_from_l .byte <PEOPLE_PARTS
+_from_h .byte >PEOPLE_PARTS
 
 load_track:             ; track -> its characters, tables and map
     lda #<CHARS

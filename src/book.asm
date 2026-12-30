@@ -1,5 +1,5 @@
 ; The book: who plays here, and the best of everybody. 512 bytes in the REU, the same as in the file /Flash/tarnrace.sav (boot.asm reads it, flash.asm
-; writes it). The versions in c64/ are to use the same file: each has a section of its own
+; writes it). The two races in c64/ use the same file: the names are the same, each has a section of its own for the best (c64/src/people.asm)
 
 BOOK = $50              ; its page in the REU
 BOOK_READ = $52         ; what comes from the file, before we have looked at it

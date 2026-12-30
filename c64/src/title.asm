@@ -10,6 +10,14 @@ T_BITS = MAP + $2000
 TEXT_18 = ((SCREEN_A & $3fff) / $400) << 4 | ((LETTERS & $3fff) / $800) << 1
 SHINE = 7                   ; the frame of what is chosen; it blinks
 PALE = 12
+PEOPLE_AT = MAP + $1000     ; people.asm: names and records. It is there while the title and the table are, and does this:
+P_BEFORE = PEOPLE_AT        ; before the title: who plays, a question if nobody was asked yet
+P_LIST = PEOPLE_AT + 3      ; the list
+P_LAP = PEOPLE_AT + 6       ; after a race: is "best" new? -> fresh, RECORD of "track"; the name of the player in "names"
+P_CUP = PEOPLE_AT + 9       ; after a cup: are the points new? And P_SAVE
+P_SAVE = PEOPLE_AT + 12     ; into the memory of the Ultimate, if anything is new
+P_RECORD = PEOPLE_AT + 15   ; x = track -> RECORD; TRACKS: the most points in the cup and whose they are
+RECORD = PEOPLE_AT + 18     ; 1/100, seconds, minutes ($ff: none), the name of who has it, 8 letters
 LOGO_X = 88
 LOGO_Y = 54
 
@@ -92,6 +100,18 @@ title:
     lda #0
     sta beat
     sta beat+1
+    lda BOOK + 4        ; who plays
+    asl
+    asl
+    asl
+    tax
+    ldy #0
+-   lda BOOK + 8,x
+    sta keys_words + 72,y
+    inx
+    iny
+    cpy #8
+    bne -
     jsr about_line
     jsr choice
     lda #$3f            ; all the texts
@@ -120,7 +140,16 @@ _frame:                 ; we are behind the picture
     jsr read_joy
     lda press
     bne _start
-    jsr title_move
+    lda #$ef            ; the key N
+    sta $dc00
+    ldx $dc01
+    lda #$ff
+    sta $dc00
+    txa
+    bmi +
+    jsr P_LIST
+    jmp title
++   jsr title_move
     lda #74             ; the lower half of the logo
     jsr wait_line
     ldx #7
@@ -202,22 +231,25 @@ _new:
     stx track
 +   lda #0
     sta beat
-    lda due             ; the text about it
-    ora #$03
-    sta due
-    jsr about_line
     jmp choice
 _same:
     inc beat
     bne +
     inc beat+1          ; every 5 seconds another text about the keys
     lda due
-    ora #$0c
+    ora #$30
     sta due
 +   lda beat
+    cmp #1              ; the text about what was just chosen: a frame later, both at once take too long
+    beq _about
     and #15
     beq choice
     rts
+_about:
+    lda due
+    ora #$0f
+    sta due
+    jmp about_line
 
 wait_line:              ; a = line
 -   cmp $d012
@@ -332,11 +364,9 @@ one_text:               ; half a row of text, if one is new. due: bits 0 and 1 t
     sta wa
     lda _words_h,x
     sta wa+1
-    cpx #2
-    beq +
-    cpx #3
-    bne ++
-+   lda beat+1
+    cpx #4
+    bcc +
+    lda beat+1
     lsr
     bcc +
     lda wa
@@ -378,10 +408,10 @@ _r  rts
 _bits   .byte 1, 2, 4, 8, 16, 32
 _bits_l .byte <range(T_BITS + 22 * 320, T_BITS + 25 * 320, 160)
 _bits_h .byte >range(T_BITS + 22 * 320, T_BITS + 25 * 320, 160)
-_words  = [T_LINE, T_LINE + 20, keys_words, keys_words + 20, keys_words + 80, keys_words + 100]
+_words  = [T_LINE, T_LINE + 20, keys_words, keys_words + 20, keys_words + 40, keys_words + 60]
 _words_l .byte <_words
 _words_h .byte >_words
-about_line:             ; the text about the track to T_LINE, with the best lap
+about_line:             ; the text about the track to T_LINE, with the best lap; whose it is: into the next row
     lda chosen
     asl
     asl
@@ -403,21 +433,38 @@ about_line:             ; the text about the track to T_LINE, with the best lap
     dey
     bpl -
     ldx chosen
-    cpx #TRACKS
-    beq _e
-    lda best_m,x
-    bmi _e
+    jsr P_RECORD
+    lda chosen
+    cmp #TRACKS
+    beq _cup
+    lda RECORD + 2
+    bmi _whose
     sta T_LINE + 32
-    lda best_s,x
+    lda RECORD + 1
     jsr digits
     sta T_LINE + 35
     stx T_LINE + 34
-    ldx chosen
-    lda best_h,x
+    lda RECORD
     jsr digits
     sta T_LINE + 38
     stx T_LINE + 37
-_e  rts
+_whose:
+    ldx #7
+-   lda RECORD + 3,x
+    sta keys_words + 32,x
+    dex
+    bpl -
+    rts
+_cup:
+    lda RECORD
+    beq _whose          ; no cup yet
+    jsr digits
+    sta T_LINE + 33
+    txa
+    bne +
+    lda #10
++   sta T_LINE + 32
+    jmp _whose
     .if !TURNING
 title_to_l .byte <T_BITS, <(T_BITS + 2560), <(T_BITS + 5760), <T_SCREEN
 title_to_h .byte >T_BITS, >(T_BITS + 2560), >(T_BITS + 5760), >T_SCREEN
@@ -430,9 +477,9 @@ logo_y_of .fill 4, LOGO_Y
 tens_of   .byte 0, 10, 20, 30
 twenties_of .byte 0, 20
 keys_words:
-    .text " LEFT RIGHT - TRACK    UP DOWN - CUP    "
-    .text " FIRE - DRIFT  UP - ITEM  DOWN - BRAKE  "
-    .text "       FIRE - START   JOYSTICK 2        "
+    .text " LEFT RIGHT - TRACK/CUP                 "    ; the last 8 letters: who has the record, who plays
+    .text " JOY 2  FIRE - START   N - NAME         "
+    .text " FIRE - DRIFT  UP - ITEM  DOWN - BRAKE  "    ; in turn with the one above
     .cerror * - keys_words != 120
 ready_words:
     #at 12, 15, 7
@@ -441,11 +488,6 @@ ready_words:
 chosen  .byte 0
 due     .byte 0
 beat    .word 0
-    .if !TURNING
-best_m  .fill TRACKS, $ff   ; the best lap on each track
-best_s  .fill TRACKS, 0
-best_h  .fill TRACKS, 0
-    .endif
 
 dark:                   ; silence, no interrupts, nothing on the screen
     sei

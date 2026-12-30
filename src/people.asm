@@ -757,7 +757,7 @@ _delete:
     lda #<_really
     ldy #>_really
     bne _hint           ; always
-_away:                  ; the name and all of his records
+_away:                  ; the name and all of his records, also those of the races in c64/
     sta li
     ldy copy + B_WHO
     cpy li
@@ -787,15 +787,19 @@ _away:                  ; the name and all of his records
 -   lda li
     jsr lap_of
     lda #$ff
-    sta copy + B_LAPS,y
-    sta copy + B_LAPS + 1,y
-    sta copy + B_LAPS + 2,y
+    .for i = 0, i < 3 * (B_NEXT - B_LAPS), i += B_NEXT - B_LAPS
+    sta copy + B_LAPS + i,y
+    sta copy + B_LAPS + i + 1,y
+    sta copy + B_LAPS + i + 2,y
+    .endfor
     dex
     bpl -
     ldx li
     lda #0
-    sta copy + B_CUP,x
-    sta copy + B_LEVEL,x
+    .for i = 0, i < 3 * (B_NEXT - B_LAPS), i += B_NEXT - B_LAPS
+    sta copy + B_CUP + i,x
+    sta copy + B_LEVEL + i,x
+    .endfor
     inc _changed
     jsr records
     jmp _next_player

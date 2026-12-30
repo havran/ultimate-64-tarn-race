@@ -4,7 +4,7 @@
 ; $0200 variables; while something is loaded: the loader (cart.asm)   $0400 sine and so on, what a track has   $0800 tables of the edges   $2080 program
 ; $4000, $4400 two screens for the map (rows 0 to 15; $4280 to $43f7 is free)   $4680 what stays, page_of   $4800 characters of the map   $5000 letters and the small map
 ; $5400 sprites   $68c0 program   $7000 the screen of the panel (rows 16 to 23), program around it   $8300 the map: a page for each of its 128 rows, to $feff
-; Outside of a race the cartridge brings the title and the table to $c000 and the picture of the title to $8000 (menu.asm).
+; Outside of a race the cartridge brings the title and the table to $c000, names and records (../src/people.asm) to $9000 and the picture of the title to $8000.
 ; The race runs with $01 = $34, because the map lies under the I/O too; the interrupts switch that on for themselves.
 
 TURNING = 1
@@ -21,6 +21,10 @@ ACTORS  = 10            ; 8 our shot, 9 one of the rivals
 TRACKS  = 4
 FIRST_BLOCK = (SPRITES & $3fff) / 64
 STEPS_MOST = 4
+MAP     = $8000         ; outside of a race: the title
+BOOK    = $8e00         ; there: who plays, the best laps; in a race they are at
+BOOK_AWAY = SCREEN_A + $280
+BOOK_SIZE = 162
 SMALL_X = 15            ; the points on the small map: + 256
 SMALL_Y = 190
 PANEL_18 = ((PANEL & $3fff) >> 6) | ((LETTERS & $3fff) >> 10)
@@ -274,6 +278,7 @@ start:                  ; the cartridge has put all of the program into the memo
     sta $d01a
     sta $d015
     sta $d020
+    sta BOOK            ; nothing is there yet
     tax
 -   sta $02,x
     inx
@@ -326,10 +331,18 @@ restart:
     jsr load
     lda #LOAD_MENU
     jsr load
+    jsr P_BEFORE
     jsr title           ; -> track, cup
 again:
     ldx #$ff
     txs
+    ldx #BOOK_SIZE      ; the map comes: to the rows of the screen that no race uses. Now they are seen, but black
+-   lda BOOK - 1,x
+    sta BOOK_AWAY - 1,x
+    lda #0
+    sta $d800 + BOOK_AWAY - SCREEN_A - 1,x
+    dex
+    bne -
     lda track
     clc
     adc #LOAD_TRACK
@@ -400,6 +413,11 @@ results:                ; the race is over: the table comes from the cartridge
     sta kept + 2 * CRAFTS,x
     dex
     bpl -
+    ldx #BOOK_SIZE
+-   lda BOOK_AWAY - 1,x
+    sta BOOK - 1,x
+    dex
+    bne -
     lda #LOAD_MENU
     jsr load
     ldx #CRAFTS - 1
@@ -471,9 +489,6 @@ SQ  .binary "../build/spin/squares.bin"
 * = SCREEN_B + MAP_ROWS * 40    ; the rows that are never seen
 page_of .fill 256 + MANY        ; the page of each row of the world: from the track
 points  .fill CRAFTS
-best_m  .fill TRACKS, $ff       ; the best lap on each track
-best_s  .fill TRACKS, 0
-best_h  .fill TRACKS, 0
 kept    .fill 3 * CRAFTS
 home_l  .fill CRAFTS            ; when each came to the finish (clock); $ff..: not yet
 home_h  .fill CRAFTS
@@ -512,7 +527,6 @@ program_2
 program_3
     .cerror * > MAP_AT, "the third part of the program is too long"
 
-MAP = $8000             ; the title
 * = MAP + $4000
 menu
     .include "../src/title.asm"
