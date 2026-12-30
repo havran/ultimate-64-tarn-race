@@ -51,13 +51,13 @@ class Ring(emu.Vice):
         d = b[-w * h:]
         images.save(path, [[PAL[c & 15] for c in d[q * w + x - 32:q * w + x + 352]] for q in range(y - 20, y + 220)], zoom)
 
-    def steer(self, low, off_way=0):
+    def steer(self, low, off_way=0, more=0):
         n, (wx, wy, wn) = self.n, self.way
         px, py, i = (self.read(n[k])[0] for k in ("px_h", "py_h", "nxt"))
         if math.hypot(wx[i] - px, wy[i] - py) < 14:
             i = (i + 1) % wn
         off = (math.atan2(wx[i] - px, py - wy[i]) * 128 / math.pi - low[n["yaw"] + 1] + 128 + off_way) % 256 - 128
-        self.hold(8 if off > 5 else 4 if off < -5 else 0)
+        self.hold((8 if off > 5 else 4 if off < -5 else 0) + more)
 
 
 if __name__ == "__main__":

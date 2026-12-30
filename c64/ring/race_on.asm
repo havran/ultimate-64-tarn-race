@@ -84,6 +84,8 @@ _early:
     clc
     adc began
     bcs _short
+    cmp #EARLIEST       ; never less: an empty window would never let us begin
+    bcc _long
     cmp #LATEST
     bcc _set
 _short:
