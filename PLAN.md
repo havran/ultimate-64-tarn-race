@@ -41,7 +41,7 @@
 - Medzi tabuľkou výsledkov a obrazom sú dva čierne riadky.
 - Drift sa skončí aj vtedy, keď sa páka vráti do stredu (predtým len pustením fire, na joysticku to pôsobilo zaseknuto). Vznášadlo už občas neskočí samo. V drifte zatáča o 12 % pomalšie.
 - Keď vyhráš, všetci súperi v ďalších pretekoch o kúsok zrýchlia (najviac 4-krát po sebe), po 2. až 5. mieste sa vracajú späť a po 6. až 8. trochu spomalia.
-- Verejné repo na GitHube: havran/ultimate-64-tarn-race, licencia MIT.  Vydania: 1.0.0 (3D), 1.1.0 (30. 12. 2026: cartridge so všetkými tromi verziami a samotná 3D verzia ako PRG), 1.1.1 (30. 12. 2026: opravy oboch 2D verzií, 3D je rovnaká).
+- Verejné repo na GitHube: havran/ultimate-64-tarn-race, licencia MIT.  Vydania: 1.0.0 (3D), 1.1.0 (30. 12. 2026: cartridge so všetkými tromi verziami a samotná 3D verzia ako PRG), 1.1.1 (30. 12. 2026: opravy oboch 2D verzií, 3D je rovnaká), 1.2.0 (30. 12. 2026: mená a trvalé rekordy vo všetkých troch verziách).
 - **Mená a uložené rekordy** (tvoj nápad, 30. 12. 2026; zatiaľ len 3D verzia, ešte nevydané):
   - Pri prvom štarte sa hra opýta na meno: joystickom alebo na klávesnici, najviac 8 písmen, fire bez mena = hráš ako doteraz. Pod tým je upozornenie, že pri aktualizácii firmvéru netreba dovoliť formátovanie flash disku.
   - Kláves N v titulke: kto jazdí. Najviac šesť mien, hosť a nový hráč, pri každom najlepšie kolo na každej trati a najviac bodov v pohári; rekordy sú žlté. INST/DEL dvakrát meno aj s rekordmi vymaže. Pri dvoch hráčoch sa vyberá dvakrát.

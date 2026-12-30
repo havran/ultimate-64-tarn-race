@@ -29,6 +29,7 @@
 - Opravené (tvoje hlásenie): 2D verzia dala v tabuľke posledné miesto, aj keď si bol druhý. Na konci prvého a druhého kola zapísala súperom cieľ, ako keby už dobehli. Chyba vznikla s novou tabuľkou, je len vo vydaní 1.1.0.
   V 2D s otáčavou mapou bola tabuľka správna, ale tá istá chyba tam na konci kola prepisovala kus pamäte. Skúšky to nevideli, lebo mali skrátené preteky; nová (`spin/test_laps.py`) jazdí celé tri kolá na všetkých tratiach.
 - Vydanie 1.1.1 (30. 12. 2026) má tieto tri opravy: miesto v tabuľke, zamŕzanie po RESTORE, bodky.
+- Vydanie 1.2.0 (30. 12. 2026) má mená a rekordy, ktoré zostanú aj po vypnutí, a body v pohári čakajú na potvrdenie.
 
 ## Skúšané
 - 2D verzia ako PRG spustená na skutočnom Ultimate 29. 12. 2026 (ešte so starou titulkou), čakáme na dojmy.
