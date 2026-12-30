@@ -1,7 +1,12 @@
 ; After a race: who came when, and the points of the cup. The columns and the words are those of the 3D race (../src/arrive.asm, words.asm, standings.asm)
 
+    .if RING
+LEVEL_BY = 3
+LEVEL_MOST = 12
+    .else
 LEVEL_BY = 4
 LEVEL_MOST = 16
+    .endif
 GETS = [10, 8, 6, 5, 4, 3, 2, 1]
     .if !TURNING
 sort_h  = make_x        ; what counts most,

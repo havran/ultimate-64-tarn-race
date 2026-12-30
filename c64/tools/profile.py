@@ -1,4 +1,4 @@
-"""python3 tools/profile.py [pictures] [--drift] [--items] [--idle | --human] [--look N] [--track N] [--seed N] [--spin]: a race in the simulator (tools/sim.c): cycles of the parts of a picture and of each routine, laps and places. --idle: nobody steers, --human: like somebody who plays for the first time. --spin: the race on the map that turns"""
+"""python3 tools/profile.py [pictures] [--drift] [--items] [--idle | --human] [--look N] [--track N] [--seed N] [--spin]: a race in the simulator (tools/sim.c): cycles of the parts of a picture and of each routine, laps and places. --idle: nobody steers, --human: like somebody who plays for the first time. --spin: the race on the map that turns, --ring: in 3D"""
 import bisect
 import os
 import re
@@ -29,14 +29,16 @@ def race(pictures=6000, look=14, drift=False, items=False, idle=False, human=Fal
     """What the simulator prints, and the cycles a picture of each routine"""
     if prg == "spin":                           # the map that turns: a file with all of the memory for each track (spin/build.py)
         prg = os.path.join("spin", "memory_%d.bin" % track)
-    program, prof = "spin" if "spin" in prg else "race", os.path.join(BUILD, "race.prof")
+    if prg == "ring":                           # in 3D (ring/build.py)
+        prg = os.path.join("ring", "memory_%d.bin" % track)
+    program, prof = prg.split(os.sep)[0].split(".")[0], os.path.join(BUILD, ("ring" if prg.startswith("ring") else "race") + ".prof")
     names = symbols(program)
     out = subprocess.run([simulator(), os.path.join(BUILD, prg), prof, str(pictures), str(look + 128 * drift + 256 * items + 512 * idle + 1024 * human), str(track - 1 + 16 * seed)] + arguments(program), check=True, text=True, stdout=subprocess.PIPE).stdout
     places = sorted((v, k) for k, v in names.items() if k[0].islower() and v >= 0x801)
     sums = {}
     with open(prof) as f:
         for line in f:
-            a, c = line.split()
+            a, c = line.split()[:2]
             name = places[bisect.bisect(places, (int(a, 16), "~")) - 1][1]
             sums[name] = sums.get(name, 0) + float(c)
     return out, sums
@@ -45,6 +47,6 @@ def race(pictures=6000, look=14, drift=False, items=False, idle=False, human=Fal
 if __name__ == "__main__":
     words = [int(a) for a in sys.argv[1:] if a.isdigit()]
     number = lambda name, usual: int(sys.argv[sys.argv.index(name) + 1]) if name in sys.argv else usual
-    out, sums = race(prg="spin" if "--spin" in sys.argv else "race.prg", pictures=words[0] if words and words[0] > 200 else 9000, look=number("--look", 14), drift="--drift" in sys.argv, items="--items" in sys.argv, idle="--idle" in sys.argv, human="--human" in sys.argv, track=number("--track", 1), seed=number("--seed", 1))
+    out, sums = race(prg="ring" if "--ring" in sys.argv else "spin" if "--spin" in sys.argv else "race.prg", pictures=words[0] if words and words[0] > 200 else 9000, look=number("--look", 14), drift="--drift" in sys.argv, items="--items" in sys.argv, idle="--idle" in sys.argv, human="--human" in sys.argv, track=number("--track", 1), seed=number("--seed", 1))
     print(out, end="")
-    print(", ".join("%s %d" % (k, v) for k, v in sorted(sums.items(), key=lambda x: -x[1]) if v > 15))
+    print(", ".join("%s %d" % (k, v) for k, v in sorted(sums.items(), key=lambda x: -x[1]) if v > 8))

@@ -80,6 +80,7 @@ _v3 sta $d412
 _beeps .byte 0, 14, 28, 0, 9
 _waves .byte 0, $11, $11, 0, $81
 
+    .if !RING               ; there it stays for the title too: ring/main.asm
 silence:
     lda #0
     sta $d404
@@ -87,3 +88,4 @@ silence:
     sta $d412
     sta $d418
     rts
+    .endif

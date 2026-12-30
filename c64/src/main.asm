@@ -27,6 +27,7 @@ FIRST_BLOCK = (SPRITES & $3fff) / 64
 STEPS_MOST = 3
 TRACKS = 4
 TURNING = 0              ; 1: the race on the map that turns (spin/main.asm), which shares some of these files
+RING    = 0              ; 1 (and TURNING = 1): the race in 3D for a plain C64 (ring/main.asm), so does it
     .weak
 MEASURE = 0             ; 1: how long the parts of a picture take (tools/timing.py)
     .endweak

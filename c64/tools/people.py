@@ -5,7 +5,7 @@ import subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILD = os.path.join(ROOT, "build")
-SECTIONS = {"race": 0xb0, "spin": 0x120}        # where the best of all for this race begin in the file, see ../../src/book.asm
+SECTIONS = {"race": 0xb0, "spin": 0x120, "ring": 0x190}        # where the best of all for this race begin in the file, see ../../src/book.asm
 
 
 def labels(name):

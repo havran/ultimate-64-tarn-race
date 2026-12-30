@@ -2,7 +2,14 @@
 ; 0 the program, 1 the title and the table, 2 the picture of the title, from 3 on the tracks. A block: where it goes (2 bytes), how long it is (2 bytes), the packed bytes (tools/pack.rs). The place $ff.. ends it.
 ; $8000 the start; $8009 "load" of the program: a = the number of a part. It comes back with the cartridge off and $01 = $35
 ; In the cartridge with all races (../cart.py) it does not begin at bank 0: "home" is the number of this bank; the program gets it in x and writes it into its "load"
-    .include "../build/spin/cart.inc"   ; START, LOADER_ZP, SCREEN_A, the first bank of each part
+    .weak
+RING    = 0             ; 1: for ../ring, whose maps go to the place of the screen that shows how far it is
+    .endweak
+    .if RING
+    .include "../build/ring/cart.inc"   ; START, LOADER_ZP, SCREEN_A, the first bank of each part
+    .else
+    .include "../build/spin/cart.inc"
+    .endif
 TURBO   = $d031         ; of an Ultimate 64, if its "Turbo Control" is "U64 Turbo Registers"
 LINE    = $0400 + 11 * 40
 HERE    = $c000         ; a block is unpacked here, 4 KB at most. The last one stays there
@@ -121,7 +128,11 @@ bring:
 wait_text .text "loading ..."
 wait_end
 bank_of .byte FIRST_BANKS
+    .if RING
+bars    = [LINE + 80 + 4, SCREEN_A + 40 * 24, SCREEN_A + 40 * 24, SCREEN_A + 40 * 14 + 12] .. [SCREEN_A + 40 * 14 + 16] x (len(FIRST_BANKS) - 4)
+    .else
 bars    = [LINE + 80 + 4, SCREEN_A + 40 * 24, SCREEN_A + 40 * 24] .. [SCREEN_A + 40 * 14 + 12] x (len(FIRST_BANKS) - 3)
+    .endif
 bars_l  .byte <bars
 bars_h  .byte >bars
 
@@ -149,7 +160,18 @@ _block:
     jsr unpack
     lda goes+1
     cmp #4              ; into the screen of the start
+    .if RING
+    beq _dark
+    cmp #>MAPS          ; into that of the title: no bar any more
     bne +
+    lda #<$dbe8
+    sta line_at
+    lda #>$dbe8
+    sta line_at+1
+_dark:
+    .else
+    bne +
+    .endif
     lda #$0b
     sta $d011
 +   lda #<HERE

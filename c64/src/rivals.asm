@@ -2,22 +2,31 @@
 
 NEAR_US = 20            ; a point of the way is passed so near, 4 texels
 NEAR_RIVAL = 13         ; they would cut the corners
+    .if RING
+PILOT_SPEED = 150       ; our speed behind the finish
+    .else
 PILOT_SPEED = 128       ; our speed behind the finish
+    .endif
 TOUCH = 4               ; 4 texels
 PUSH_BY = 48
 RIVAL_TURN = 7          ; in 4 steps, 256 = a full turn
+    .if RING
+PUSHES  = 4             ; each pair is tested in every fourth step
+    .else
+PUSHES  = 2
+    .endif
 
 shove .macro            ; axis; does x go up, does y go up
     lda \1_l,x
     .if \2
     clc
-    adc #2 * PUSH_BY
+    adc #PUSHES * PUSH_BY
     sta \1_l,x
     bcc +
     inc \1_h,x
     .else
     sec
-    sbc #2 * PUSH_BY
+    sbc #PUSHES * PUSH_BY
     sta \1_l,x
     bcs +
     dec \1_h,x
@@ -25,7 +34,7 @@ shove .macro            ; axis; does x go up, does y go up
 +   lda \1_l,y
     .if \3
     clc
-    adc #2 * PUSH_BY
+    adc #PUSHES * PUSH_BY
     sta \1_l,y
     bcc +
     lda \1_h,y
@@ -33,7 +42,7 @@ shove .macro            ; axis; does x go up, does y go up
     sta \1_h,y
     .else
     sec
-    sbc #2 * PUSH_BY
+    sbc #PUSHES * PUSH_BY
     sta \1_l,y
     bcs +
     lda \1_h,y
@@ -95,6 +104,29 @@ _set:
     sta nxt,x
     rts
 
+    .if RING
+steer_it:               ; one that is not in the picture steers half as often
+    lda #4
+    ldy #6
+    cpx #0
+    beq +
+    lda r_on,x
+    eor pic_no
+    beq _seen
+    lda parity
+    and #4
+    bne _r
+    lda #8
+    ldy #12
+    bne +               ; always
+_seen:
+    lda #4
++   sta gone
+    sty gone_up
+    jmp steer_rival
+_r  rts
+    .endif
+
 rivals:                 ; a step. x = 7 to 1, behind the finish we are one of them. Each steers in every 4th step, two in one
     lda key_h
     sta lead
@@ -102,6 +134,21 @@ rivals:                 ; a step. x = 7 to 1, behind the finish we are one of th
     and #3
     ora #4
     tax
+    .if RING
+    jsr steer_it
+    lda parity
+    and #3
+    beq +
+    tax
+    jsr steer_it
+    jmp touching
++   lda state
+    cmp #3
+    bne touching
+    ldx #0
+    jsr steer_it
+    jmp touching
+    .else
     jsr steer_rival
     lda parity
     and #3
@@ -127,6 +174,8 @@ _all:
     bne +
     jsr one_step        ; we, x = 0
 +   jmp touching
+    .endif
+
     .endif
 
 one_step:               ; of racer x
@@ -182,7 +231,11 @@ steer_rival:            ; x: which
     lda shield,x
     beq +
     sec
+    .if RING
+    sbc gone
+    .else
     sbc #4
+    .endif
     bcs _shielded
     lda #0
 _shielded:
@@ -202,7 +255,11 @@ _road:
     beq _no_item
     lda wait,x
     sec
+    .if RING
+    sbc gone
+    .else
     sbc #4
+    .endif
     sta wait,x
     bcs _no_item
     lda #12             ; no place for it: later
@@ -237,6 +294,9 @@ _no_item:
     lsr
     lsr
     adc who
+    .if RING
+    adc turned          ; and in each race
+    .endif
     and #7
     tay
     clc
@@ -247,7 +307,44 @@ _no_item:
     lda dy
     adc aside_y,y
     sta dy
+    .if RING
+    cpx #4              ; this one likes to push: it steers at us when we are near, on the road
+    bne +
+    lda surface
+    bne +
+    lda key_h
+    sec
+    sbc key_h,x
+    cmp #2
+    bcs +
+    lda px_h
+    sbc px_h,x          ; the carry is clear: 1 less does not matter
+    sta dx
+    lda py_h
+    sec
+    sbc py_h,x
+    sta dy
++
+    .endif
     jsr towards
+    .if RING
+    ldy gone
+    cpy #8
+    bcc +
+    pha                 ; nobody sees how it turns
+    sbc yaw_h,x
+    ldy #0
+    clc
+    adc #20
+    cmp #41
+    bcc _straight
+    ldy #28
+_straight:
+    pla
+    sta yaw_h,x
+    jmp _has_turned
++
+    .endif
     sec
     sbc yaw_h,x
     ldy #0              ; slower in a sharp curve
@@ -272,6 +369,7 @@ _little:
     clc
     adc yaw_h,x
     sta yaw_h,x
+_has_turned:
     sty wb
     ldy lap
     lda slots,x         ; each has a place of its own in the field, so many points in front of (behind) us: faster behind it, slower in front of it
@@ -303,7 +401,11 @@ _ahead:
     lda rush,x
     beq _slow_one
     sec
+    .if RING
+    sbc gone
+    .else
     sbc #4
+    .endif
     bcs +
     lda #0
 +   sta rush,x
@@ -317,7 +419,11 @@ _slow_one:
     lda spun,x
     beq _new_speed
     sec
+    .if RING
+    sbc gone
+    .else
     sbc #4
+    .endif
     bcs +
     lda #0
 +   sta spun,x
@@ -328,11 +434,20 @@ _new_speed:
     cmp wb
     beq _set
     bcc _up
+    .if RING
+    sbc gone
+    .else
     sbc #4
+    .endif
     cmp wb
     bcs _set
     bcc _is             ; always
-_up adc #6
+_up
+    .if RING
+    adc gone_up
+    .else
+    adc #6
+    .endif
     cmp wb
     bcc _set
 _is lda wb
@@ -409,7 +524,11 @@ _north:
     rts
 limit_1  .byte 3, 3, 3, 2                    ; of our laps
 limit_2 .byte 256 - 5, 256 - 5, 256 - 5, 256 - 3
+    .if RING
+speeds  .byte PILOT_SPEED, 170, 171, 172, 172, 173, 174, 174       ; a bit more than our TOP_ROAD: we have the drifts
+    .else
 speeds  .byte PILOT_SPEED, 134, 135, 136, 136, 137, 138, 138
+    .endif
 slots   .byte 0, 0, 0, 256 - 1, 256 - 1, 256 - 2, 256 - 2, 256 - 3
 aside_y .byte 0, 4, 6, 4, 0, 256 - 4, 256 - 6, 256 - 4, 0, 4       ; the lanes: a circle around the point of the way, 4 texels
 aside_x = aside_y + 2
@@ -448,9 +567,14 @@ places:                 ; of us
 
 touching:               ; pairs that are too near push each other away. Each second one of them in a step
     lda parity
+    .if RING
+    and #3
+    ora #4
+    .else
     and #1
     clc
     adc #CRAFTS - 2
+    .endif
     tax
 _a  stx who
     txa
@@ -488,10 +612,14 @@ _b  dey                 ; the carry is set
 _next:
     dex
     dex
+    .if RING
+    dex
+    dex
+    .endif
     beq +
     bpl _a
 +   rts
-_push:                  ; both, with 2 * PUSH_BY because it is each second step
+_push:                  ; both, with PUSHES * PUSH_BY because it is not each step
     lda px_h,x
     cmp px_h,y
     bcc _x_less
@@ -525,12 +653,12 @@ _slow:
     lda spd_h,x
     cmp #90
     bcc +
-    sbc #2
+    sbc #PUSHES
     sta spd_h,x
 +   lda spd_h,y
     cmp #90
     bcc +
-    sbc #2
+    sbc #PUSHES
     sta spd_h,y
 +   rts
 _x_loses:

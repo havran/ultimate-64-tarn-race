@@ -1,10 +1,19 @@
 ; Driving, laps, states. One step is 1/50 second, on PAL and NTSC. The numbers are those of tarn-race, but slower: one sees less of the road from above.
 
+    .if RING
+TOP_ROAD = 168          ; speeds: 1/64 texel in a step: here those of tarn-race
+TOP_SNOW = 84
+TOP_WATER = 122
+TOP_BOOST = 238
+    .else
 TOP_ROAD = 144          ; speeds: 1/64 texel in a step. tarn-race: 168, 84, 122, 238
 TOP_SNOW = 100
 TOP_WATER = 104
 TOP_BOOST = 204
-    .if TURNING
+    .endif
+    .if RING
+HELP = 0
+    .elsif TURNING
 HELP = 96               ; so much the hovercraft turns by itself towards the way at most, when the stick is in the middle
     .else
 HELP = 192              ; (from above it is harder to steer: there it needs more)
@@ -94,6 +103,7 @@ _beep:
     txa
     jmp sound_on
 
+    .if !RING               ; there it stays for the title too: ring/main.asm
 read_joy:               ; port 2. fired: how long fire is held
     .if TURNING
     lda $01             ; $34 in the race, $35 in the title
@@ -125,6 +135,7 @@ _none:
     stx fired
     stx press
     rts
+    .endif
 
 player:
     lda state
@@ -172,6 +183,9 @@ _well:
     bne +
     jsr places
 +   jsr guide
+    .if RING
+    jsr extras
+    .endif
     lda speed
     sta spd_l
     lda speed+1
@@ -280,6 +294,12 @@ _air:
 +   ldx #course
     ldy #yaw
     jsr toward
+    .if RING                ; the camera
+    lda #2
+    ldx #look
+    ldy #course
+    jsr toward
+    .endif
 ; ---- the speed
     lda lift+1          ; in the air it stays
     beq +
@@ -756,6 +776,15 @@ pilot:                  ; behind the finish
     lda yaw_h
     sta yaw+1
     sta course+1
+    .if RING
+    lda #0
+    sta yaw
+    sta course
+    lda #3
+    ldx #look
+    ldy #yaw
+    jsr toward
+    .endif
     lda timer
     beq +
     dec timer
@@ -796,7 +825,7 @@ _much:
     lda #HELP / 2
     cpx #$80
     bcc _helped
-    lda #256 - HELP / 2
+    lda #<(256 - HELP / 2)
 _helped:
     sta pull
     txa
@@ -848,6 +877,9 @@ _back:                  ; onto the point before the next one, looking at the nex
     jsr towards
     sta yaw+1
     sta course+1
+    .if RING
+    sta look+1
+    .endif
     lda #0
     sta yaw
     sta course

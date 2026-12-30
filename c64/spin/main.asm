@@ -8,6 +8,7 @@
 ; The race runs with $01 = $34, because the map lies under the I/O too; the interrupts switch that on for themselves.
 
 TURNING = 1
+RING    = 0             ; ring/main.asm
 SCREEN_A = $4000
 SCREEN_B = $4400
 CHARS   = $4800

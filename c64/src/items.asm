@@ -24,6 +24,15 @@ items:                  ; a step, for us
 +   ldx #0
     lda lift+1
     bne _air
+    .if RING
+    jsr under_it
+    cmp #K_BOX
+    bcc _air
+    bne +
+    jsr take_box
+    jmp _air
++   jsr take_mine
+    .else
     lda tile
     cmp #K_BOX
     bne +
@@ -32,6 +41,7 @@ items:                  ; a step, for us
     cmp #K_MINE
     bne _air
     jsr take_mine
+    .endif
 _air:
     lda joy             ; up, just now
     and #1
@@ -54,7 +64,8 @@ _air:
     dec box_t,x
     bne _r
     inc spot_there,x
-    .if TURNING
+    .if RING
+    .elsif TURNING
     jsr corner_of
     lda #C_BOX
     ldx #3
@@ -79,6 +90,85 @@ _air:
     .endif
 _r  rts
 
+    .if RING                ; there are no characters: a list, as in the 3D race
+under_it:               ; what is under racer x -> a: K_BOX, K_MINE or less; wa: which one. y is gone
+    ldy nxt,x           ; boxes are only at some points of the way: three beside each other
+    lda t_row,y
+    bmi _mines
+    tay
+    lda #3
+    sta wb
+_box:
+    lda spot_there,y
+    beq _next
+    #is_near spot_x, spot_y
+    bcs _next
+    sty wa
+    lda #K_BOX
+    rts
+_next:
+    iny
+    dec wb
+    bne _box
+_mines:
+    lda mines_out
+    beq _none
+    ldy #MINES - 1
+    txa
+    bne _mine
+    lda parity          ; for us it is asked in each step: one of them is enough
+    and #MINES - 1
+    tay
+    lda mine_on,y
+    beq _none
+    #is_near mine_x, mine_y
+    lda #0
+    bcs _none
+    sty wa
+    lda #K_MINE
+    rts
+_mine:
+    lda mine_on,y
+    beq +
+    #is_near mine_x, mine_y
+    bcs +
+    sty wa
+    lda #K_MINE
+    rts
++   dey
+    bpl _mine
+    lda #0
+_none:
+    rts
+is_near .macro          ; racer x and the thing y -> carry clear
+    lda px_h,x
+    sec
+    sbc \1,y
+    clc
+    adc #2
+    cmp #5
+    bcs _far
+    lda py_h,x
+    sec
+    sbc \2,y
+    clc
+    adc #2
+    cmp #5
+_far:
+    .endm
+take_mine:              ; x = who is on it, wa = which one
+    ldy wa
+    lda #0
+    sta mine_on,y
+    dec mines_out
+    jmp hit
+take_box:               ; x = who, wa = which one
+    stx who
+    ldy wa
+    lda #0
+    sta spot_there,y
+    jmp box_taken
+    .else
 corner_of:              ; box x -> ptr
     lda spot_x,x
     sta wa
@@ -182,6 +272,8 @@ _this:
     jsr put_back
     pla
     tay
+    .endif
+box_taken:
     ldx who
     beq _ours
     lda #BOX_BACK
@@ -216,6 +308,7 @@ _roll:
     lda #2
     jmp sound_on
 
+    .if !RING
 put_back:               ; the four of box x / 4 (its first in x) to ptr
     .if TURNING
     txa
@@ -311,6 +404,7 @@ mine_off:               ; mine y: what was there before
     rts
     .endif
 
+    .endif
 hit:                    ; x = who
     lda spun,x
     bne _r
@@ -416,6 +510,57 @@ _shot:
     jmp sound_on
 _r  rts
 
+    .if RING
+put_mine:               ; 24 texels behind racer x
+    lda mine_n
+    clc
+    adc #1
+    and #MINES - 1
+    sta mine_n          ; the oldest one goes away
+    tay
+    lda mine_on,y
+    bne +
+    lda #1
+    sta mine_on,y
+    inc mines_out
++   sty cnt
+    lda #6
+    #times
+    ldy yaw_h,x
+    lda sine,y
+    tay
+    jsr mul_y
+    lda yaw_h,x
+    asl                 ; it looks to the east: the mine is in the west
+    lda wb+1
+    bcs +
+    eor #$ff
+    adc #1
+    clc
++   clc
+    adc px_h,x
+    ldy cnt
+    sta mine_x,y
+    ldy yaw_h,x
+    lda cosine,y
+    tay
+    jsr mul_y
+    lda yaw_h,x
+    clc
+    adc #$40
+    asl                 ; to the north: it is in the south
+    lda wb+1
+    bcc +
+    eor #$ff
+    adc #0
++   clc
+    adc py_h,x
+    ldy cnt
+    sta mine_y,y
+    lda #0
+    sta item,x
+    rts
+    .else
 put_mine:               ; 24 texels behind racer x
     stx who
     lda #6
@@ -538,6 +683,7 @@ _y  clc
     sta item,x
 _r  rts
 
+    .endif
 shots:                  ; a step
     ldx #CRAFTS
     jsr _shot

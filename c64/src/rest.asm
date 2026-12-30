@@ -1,7 +1,7 @@
 ; When fire asks for the table before all are at the finish (results)
 
 rest:                   ; the race goes on, unseen, until all are at the finish; 40 seconds of the race at most
-    .if TURNING
+    .if TURNING && !RING
     inc $01
     jsr silence
     dec $01

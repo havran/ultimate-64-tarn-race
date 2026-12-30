@@ -10,8 +10,16 @@ static u8 m[65536], A, X, Y, SP = 0xff, C, Z, N, V; static u16 pc; static long c
 static u8 stick;
 static int io_on(u16 a) { return a >> 12 == 13 && (m[1] & 4) && (m[1] & 3); }
 
+/* the cartridge of the race in 3D (ring/): bank "bank" is at $8000 while $01 = $37 */
+static u8 *rom, under[8192]; static int bank, seen_bank = -1;
+static void banks(void) {
+    int want = rom && (m[1] & 7) == 7 ? bank : -1;
+    if (want == seen_bank) return;
+    if (seen_bank < 0) memcpy(under, m + 0x8000, 8192);
+    memcpy(m + 0x8000, want < 0 ? under : rom + 8192 * want, 8192); seen_bank = want;
+}
 static u8 rd(u16 a) { return io_on(a) ? (a == 0xdc00 ? 0x7f & ~stick : a == 0xd012 ? cyc / 63 % 312 : 0) : m[a]; }
-static void wr(u16 a, u8 v) { if (!io_on(a)) m[a] = v; }
+static void wr(u16 a, u8 v) { if (!io_on(a)) { m[a] = v; if (a == 1) banks(); } else if (a == 0xde00) { bank = v; banks(); } }
 static u16 w(u16 a) { return m[a] | m[(u16)(a + 1)] << 8; }
 static u16 zw(u8 a) { return m[a] | m[(u8)(a + 1)] << 8; }
 static void nz(u8 v) { Z = v == 0; N = v >> 7; }
@@ -28,11 +36,12 @@ static u8 rmw(int k, u8 v) {
     }
     nz(v); return v;
 }
+static int ended;
 static void run(u16 entry) {
     u16 last = entry; long before = cyc;
     push(0xff); push(0xfe); pc = entry;            /* rts goes to $ffff */
     while (pc != 0xffff) {
-        spent[last] += cyc - before; times[last]++; before = cyc; last = pc;
+        spent[last] += cyc - before; times[last]++; before = cyc; last = seen_bank >= 0 && pc >> 13 == 4 ? 0 : pc;        /* 0: the program of the ground in the cartridge */
         if (cyc > 30000000) { fprintf(stderr, "no end: pc %04x a %02x x %02x y %02x\n", pc, A, X, Y); if (cyc > 30000200) exit(1); }
         u8 op = m[pc++]; u16 a = 0, b; int c = 2, cross = 0;
         if ((op & 0x1f) == 0x10) {                  /* branches */
@@ -46,6 +55,7 @@ static void run(u16 entry) {
         case 0x4c: pc = w(pc); cyc += 3; continue;
         case 0x6c: pc = w(w(pc)); cyc += 5; continue;
         case 0x58: case 0x78: cyc += 2; continue;
+        case 0x9a: ended = 1; return;               /* txs: the table comes, all are at the finish */
         case 0x48: push(A); cyc += 3; continue;      case 0x68: A = pull(); nz(A); cyc += 4; continue;
         case 0x08: push(C | Z << 1 | V << 6 | N << 7); cyc += 3; continue;
         case 0x28: a = pull(); C = a & 1; Z = a >> 1 & 1; V = a >> 6 & 1; N = a >> 7 & 1; cyc += 4; continue;
@@ -124,6 +134,7 @@ static int human(int px, int py, int yaw, int speed, int nxt, const u8 *wx, cons
 }
 static const char *above[] = {"step", "camera", "sprites_on", "picture", "hud", "hand_over", "noises", 0};
 static const char *spin[] = {"step", "step", "moves", "camera", "other_screen", "sprites_on", "dots", "draw", "hud", "noises", 0};     /* the map that turns: spin/ */
+static const char *ring[] = {"step", "step", "moves", "camera", "objects", "mountains", "hud", "noises", "ground_now", 0};                    /* in 3D: ring/ */
 #define PARTS 12
 static int has(int n, char **v, const char *name) { size_t l = strlen(name); for (int k = 6; k < n; k++) if (!strncmp(v[k], name, l) && v[k][l] == '=') return 1; return 0; }
 int main(int n, char **v) {
@@ -133,7 +144,7 @@ int main(int n, char **v) {
     load = fgetc(f); load |= fgetc(f) << 8; if (!fread(m + load, 1, 65536 - load, f)) return 2;
     fclose(f);
     m[1] = 0x35;
-    int turning = has(n, v, "moves"), parts = 0; const char **part = turning ? spin : above;
+    int turning = has(n, v, "moves"), parts = 0; const char **part = has(n, v, "ground_now") ? ring : turning ? spin : above;
     int at[PARTS], state = S(state), lap = S(lap), place = S(place), total = S(total), nxt = S(nxt), px = S(px_h), py = S(py_h), yaw = S(yaw), turn = S(turn), wx = S(way_x), wy = S(way_y),
         speed = S(speed), charge = S(charge), drift = S(drift), key = S(key_h), item = S(item), last = -1, tail = 0;
     while (part[parts]) { at[parts] = sym(n, v, part[parts]); parts++; }
@@ -142,7 +153,11 @@ int main(int n, char **v) {
         m[1] = 0x34;
         for (i = 0; i < 4; i++) m[sym(n, v, sq[i]) + 1] = (S(SQ_L) >> 8) + 2 * i;
         m[S(seed)] = atoi(v[5]) >> 4 | 1; m[S(level)] = m[S(cup)] = 0; m[S(track)] = atoi(v[5]) & 15;
-        run(S(begin_race)); run(S(init_factors)); m[S(draw_to)] = 0x44; m[S(ready_at)] = 6; m[S(turned_by)] = 0xff; m[S(view)] = m[S(view) + 1] = m[S(said)] = m[S(bar)] = m[S(ready)] = 0;
+        run(S(begin_race));
+        if (part == ring) {
+            char name[999]; strcpy(name, v[1]); strcpy(strrchr(name, '/') + 1, "rom.bin"); rom = calloc(64, 8192); f = fopen(name, "rb"); if (!f || !fread(rom, 1, 64 * 8192, f)) return 2; fclose(f);
+            m[1] = 0x35; m[S(first_images) + 1] = S(IMAGES_BANK); m[S(turned)] = 0; run(S(begin_show));
+        } else { run(S(init_factors)); m[S(draw_to)] = 0x44; m[S(ready_at)] = 6; m[S(turned_by)] = 0xff; m[S(view)] = m[S(view) + 1] = m[S(said)] = m[S(bar)] = m[S(ready)] = 0; }
     } else {
     run(S(boot)); m[S(seed)] = atoi(v[5]) >> 4 | 1; m[S(track)] = atoi(v[5]) & 15;
     cyc = 0; run(S(load_track)); printf("load_track: %ld cycles\n", cyc); run(S(begin_race)); m[S(front)] = 1; m[S(dirty)] = 1; m[S(ready)] = 0;
@@ -158,9 +173,9 @@ int main(int n, char **v) {
             fwrite(m + S(next_x), 1, 8, stdout); fwrite(m + S(next_y), 1, 8, stdout); putchar(m[S(next_msb)]); fwrite(&c, 4, 1, stdout); m[S(ready)] = 0;
         }
     }
-    memset(spent, 0, sizeof spent);
+    memset(spent, 0, sizeof spent); memset(times, 0, sizeof times);
     int wn = m[S(way_n)];
-    for (k = 0; k < pictures && tail < 100; k++) {
+    for (k = 0; k < pictures && tail < 100 && !ended; k++) {
         int p = m[nxt], x = m[px], y = m[py], dx = m[wx + p] - x, dy = m[wy + p] - y;
         if (dx * dx + dy * dy < (skill & 127) * (skill & 127)) { p = (p + 1) % wn; dx = m[wx + p] - x; dy = m[wy + p] - y; }
         int want = (int)(__builtin_atan2(dx, -dy) * 128 / 3.14159265358979 + 256.5), off = (signed char)(want - m[yaw + 1] - (short)w(turn) / 64);
@@ -173,7 +188,7 @@ int main(int n, char **v) {
         if (m[state] == 3 || skill & 512) stick = 0;
         else if (m[item] && skill & 256 && k % 64 == 0) stick |= 1;
         long c, all = 0;
-        if (turning) { m[S(ran)] = 2; m[S(ready)] = 0; } m[S(frames)]++; for (i = 0; i < parts; i++) { cyc = 0; run(at[i]); c = cyc; sum[i] += c; each[i] = c; all += c; if (c > most[i]) most[i] = c; }
+        if (turning) { m[S(ran)] = 2; if (part == spin) m[S(ready)] = 0; } m[S(frames)]++; for (i = 0; i < parts; i++) { cyc = 0; run(at[i]); c = cyc; sum[i] += c; each[i] = c; all += c; if (c > most[i]) most[i] = c; }
         {   /* the worst 25 pictures one after the other */
             static long ring[25][PARTS + 1], now[PARTS + 1]; int j = k % 25;
             for (i = 0; i <= parts; i++) { now[i] += (i < parts ? each[i] : all) - ring[j][i]; ring[j][i] = i < parts ? each[i] : all; }
@@ -190,7 +205,7 @@ int main(int n, char **v) {
     for (i = 0; i <= parts; i++) printf("%-12s %6ld on average %6ld at most %6ld in the worst 25 pictures\n", i < parts ? part[i] : "all", sum[i] / k, most[i], worst[i] / 25);
     printf("pictures over"); for (i = 0; i < 12; i++) printf(" %dk: %.1f%%", turning ? 26 + 2 * i : 8 + i, 100.0 * over[i] / k); printf("\n");
     f = fopen(v[2], "w");
-    for (i = 0; i < 65536; i++) if (spent[i]) fprintf(f, "%x %.1f\n", i, (double)spent[i] / k);
+    for (i = 0; i < 65536; i++) if (spent[i]) fprintf(f, "%x %.1f %.2f\n", i, (double)spent[i] / k, (double)times[i] / k);
     fclose(f);
     return 0;
 }

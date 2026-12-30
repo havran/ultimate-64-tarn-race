@@ -1,0 +1,246 @@
+; The race: what stands at $8000 while it runs
+
+race_on:
+    jsr begin_race
+    jsr begin_show
+main:                   ; a picture has as many steps as frames went by
+    lda grounds
+    tax
+    sec
+    sbc before_
+    stx before_
+    cmp #STEPS_MOST + 1
+    bcc +
+    lda #STEPS_MOST
++   sta steps
+    cmp #0
+    beq stepped
+_step:
+    lda ntsc            ; 60 frames, 50 steps
+    beq +
+    dec fifth
+    bpl +
+    lda #5
+    sta fifth
+    bne _done           ; always
++   jsr step
+    inc ran
+_done:
+    dec steps
+    bne _step
+stepped:
+    jsr moves
+    jsr camera
+seen:
+    jsr objects
+moved:
+    jsr mountains
+shown:
+    jsr hud
+    jsr noises
+made:
+-   lda grounds         ; wait until the beam has passed the top of the ground two frames after the last time
+    sec
+    sbc target
+    bmi -
+    bit $d011
+    bmi -
+    lda $d012
+    cmp #BEGIN
+    bcc -
+    cmp #BEGIN + LATEST ; the later, the more of the last rows can come too late for the beam: one frame with a row of the picture before
+    bcs -
+    lda grounds
+    clc
+    adc #2
+    sta target
+    lda set             ; the interrupt takes these at the next line 251
+    sta newset
+    lda #1
+    sta new_pic
+drawing:
+    jsr ground_now
+drawn:
+    jmp main
+
+begin_show:
+    ldx turned          ; the speeds and the places in the field go round
+    beq _in_place
+-   lda speeds + 1
+    pha
+    lda slots + 1
+    pha
+    ldy #1
+-   lda speeds + 1,y
+    sta speeds,y
+    lda slots + 1,y
+    sta slots,y
+    iny
+    cpy #CRAFTS - 1
+    bne -
+    pla
+    sta slots,y
+    pla
+    sta speeds,y
+    dex
+    bne --
+_in_place:
+    lda #>SQ_L          ; the upper halves never change
+    sta m1l+1
+    lda #>SQ_H
+    sta m1h+1
+    lda #>SQ2_L
+    sta m2l+1
+    lda #>SQ2_H
+    sta m2h+1
+    lda t_sea           ; the colours of the characters
+    ora #8
+    ldx #0
+-   sta $d800,x
+    sta $d900,x
+    sta $da00,x
+    sta $db00,x
+    inx
+    bne -
+    lda t_mountain
+    ora #8
+    ldx #4 * 40
+-   sta $d800 + 3 * 40 - 1,x
+    dex
+    bne -
+    lda #1
+    ldx #3 * 40
+-   sta $d800 + 20 * 40 - 1,x
+    dex
+    bne -
+    lda track           ; the images of its theme
+    lsr
+    sec
+    adc first_images+1
+    sta theme_bank+1
+    lda track
+    and #1
+    lsr
+    ror
+    lsr
+    lsr
+    lsr
+    ora #>$8000
+    sta theme_at+1
+    lda t_road
+    sta is_road+1
+    lda t_snow
+    sta is_snow+1
+    lda t_kerb
+    sta is_kerb+1
+    lda t_high
+    sta is_high+1
+    lda t_low
+    sta is_low+1
+    ldx #0
+    txa
+-   sta block_of,x      ; no image is there
+    inx
+    bne -
+    ldx #BLOCKS - 1
+-   lda #255
+    sta in_block,x
+    lda #128
+    sta age,x
+    dex
+    bpl -
+    lda #FIRST_BLOCK - 1
+    sta next_block
+    ldx #THINGS - 1
+    lda #0
+-   sta r_on,x
+    dex
+    bpl -
+    ldx #31             ; the sprites of our hovercraft
+-   txa
+    and #3
+    tay
+    lda x_of_own,y
+    sta s_x,x
+    lda #8
+    sta s_c,x
+    dex
+    bpl -
+    lda #0
+    ldx #3
+-   sta s_on,x
+    sta own_was,x
+    sta s_big,x
+    sta s_msb,x
+    sta s_phase,x
+    lda #$17
+    sta s_fine,x
+    lda #0
+    dex
+    bpl -
+    sta now_on
+    sta now_big
+    sta now_msb
+    sta number_p
+    sta new_pic
+    sta set
+    sta pic_no
+    lda #255
+    sta last_k0
+    sta last_k0+1
+    sta said
+    lda yaw_h           ; north
+    sta look+1
+    sta looked+1
+    lda #0
+    sta look
+    sta looked
+    jsr start_panel
+    ldx #46
+-   lda vic,x
+    sta $d000,x
+    dex
+    bpl -
+    lda $dd00           ; the VIC sees $c000 to $ffff
+    and #$fc
+    sta $dd00
+    lda #>nothing
+    sta $ffff
+    sta $0315
+    lda #<frame_ram
+    sta $fffe
+    lda #<frame_rom
+    sta $0314
+    lda #<stop_key      ; with the KERNAL too
+    sta $0318
+    lda #>stop_key
+    sta $0319
+    lda grounds
+    sta before_
+    sta target
+    lda #1
+    sta $d01a
+    sta $d019
+    cli
+    rts
+vic .fill 16
+    .byte 0, $0b, FRAME_LINE, 0, 0, 0, $17, 0
+    .byte SKY_D018, $0f, 0, 0, 255, 0, 0, 0
+    .byte 0, 0, 1, 12, 0, 0, 1
+    .fill 47 - (* - vic)
+
+    .include "../src/finish.asm"
+    .include "../src/race.asm"
+    .include "../src/rivals.asm"
+    .include "../src/items.asm"
+    .include "../src/rest.asm"
+    .include "../src/sound.asm"
+    .include "../src/numbers.asm"
+    .include "rules.asm"
+    .include "view.asm"
+    .include "things.asm"
+    .include "panel.asm"
+code_end
+    .align 256
+SQ  .binary "../build/spin/squares.bin"
+    .include "../build/ring/tables.inc"
