@@ -238,6 +238,8 @@ own_was .fill 4         ; the first of the images of our hovercraft in each set,
 now_fine .byte ?
 now_sky .byte ?
 now_phase .byte ?
+begin_by  .byte ?         ; the line in which the drawing must have begun
+began   .byte ?
 now_msb .byte ?
 now_big .byte ?
 now_on  .byte ?

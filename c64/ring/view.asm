@@ -314,28 +314,8 @@ mountains:              ; two screens for the sky: they are written where nobody
     cmp last_k0,x
     beq _r
     sta last_k0,x
-    sta _from_0 + 1
-    sta _from_1 + 1
-    sta _from_2 + 1
-    sta _from_3 + 1
-    lda _screens,x
-    .for i in _to_0, _to_1, _to_2, _to_3
-    sta i + 2
-    .endfor
-    ldx #38
--
-_from_0 lda panorama,x
-_to_0   sta $c000 + 3 * 40,x
-_from_1 lda panorama + 256,x
-_to_1   sta $c000 + 4 * 40,x
-_from_2 lda panorama + 512,x
-_to_2   sta $c000 + 5 * 40,x
-_from_3 lda panorama + 768,x
-_to_3   sta $c000 + 6 * 40,x
-    dex
-    bpl -
+    jmp sky_now
 _r  rts
-_screens .byte $c0, $cc
 
 below:                  ; tile and surface under the hovercraft, from the map of the ground
     lda py_h

@@ -31,7 +31,7 @@ def race(pictures=6000, look=14, drift=False, items=False, idle=False, human=Fal
         prg = os.path.join("spin", "memory_%d.bin" % track)
     if prg == "ring":                           # in 3D (ring/build.py)
         prg = os.path.join("ring", "memory_%d.bin" % track)
-    program, prof = prg.split(os.sep)[0].split(".")[0], os.path.join(BUILD, ("ring" if prg.startswith("ring") else "race") + ".prof")
+    program, prof = prg.split(os.sep)[0].split(".")[0], os.environ.get("PROF") or os.path.join(BUILD, ("ring" if prg.startswith("ring") else "race") + ".prof")
     names = symbols(program)
     out = subprocess.run([simulator(), os.path.join(BUILD, prg), prof, str(pictures), str(look + 128 * drift + 256 * items + 512 * idle + 1024 * human), str(track - 1 + 16 * seed)] + arguments(program), check=True, text=True, stdout=subprocess.PIPE).stdout
     places = sorted((v, k) for k, v in names.items() if k[0].islower() and v >= 0x801)

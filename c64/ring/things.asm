@@ -541,7 +541,7 @@ _next:
     cpx seen_n
     beq _all
     cpx #8 - OBJECTS_FROM
-    beq _all
+    beq _hidden
     stx make_n
     lda order,x
     sta slot
@@ -559,6 +559,15 @@ _next:
     ldx make_n
     inx
     bne _next           ; always
+_hidden:                ; no sprite is left for the others: they are asked as rarely as those that are not in the picture
+    ldy order,x
+    lda seen_id,y
+    tay
+    lda last_pic
+    sta r_on,y
+    inx
+    cpx seen_n
+    bne _hidden
 _all:
     ldx set
     lda msb_a

@@ -119,7 +119,6 @@ def tables():
                 m |= 1 << k
         q.append(m)
     tb("eighths", q)
-    tb("panorama", open(os.path.join(OUT, "pan.bin"), "rb").read(), True)
     near = lambda d: round((128 * math.log2(d * 64) - round(base)) / 2)
     return "".join(t), dict(NEAREST_LOG=round(base), WIND_FROM=near(56), WIND_TO=near(96))
 
@@ -135,7 +134,7 @@ def main():
     kinds = sheets[0]["kinds"]
     assert all(s["base"][:16] == sheets[0]["base"][:16] for s in sheets) and sheets[0]["theme"] >= 128       # the bank with the first 128 images is the same for all tracks
     numbers.update(more, LINES=LINES, RIVAL_VIEWS=9, FAR_VIEWS=pictures.FAR_VIEWS, K_IMAGE_BOX=kinds["box"], K_IMAGE_MINE=kinds["mine"], K_IMAGE_SHOT=kinds["shot"], IMAGE_KINDS=len(kinds), OWN_IMAGES=sheets[0]["own"], NUMBER_IMAGES=sheets[0]["digits"],
-                   MIDDLE=MIDDLE, EDGE_AT=84, SHORE_AT=184, BLOCKS=95, LATEST=70, FRAME_LINE=251, NUMBER_X=36, NUMBER_Y=51,
+                   MIDDLE=MIDDLE, EDGE_AT=84, SHORE_AT=184, BLOCKS=95, EARLIEST=130, LATEST=240, IN_TIME=204, FRAME_LINE=251, NUMBER_X=36, NUMBER_Y=51,
                    LOAD_PROGRAM=0, LOAD_MENU=1, LOAD_PICTURE=2, LOAD_RACE=3, LOAD_TRACK=4)
     with open(os.path.join(OUT, "consts.inc"), "w") as f:
         f.write("; made by ring/data.py\n" + "".join("%s = %s\n" % x for x in numbers.items()) + "".join("K_%s = %d\n" % (a, v) for v, a in enumerate(KINDS)))

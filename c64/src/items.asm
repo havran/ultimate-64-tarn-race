@@ -25,6 +25,9 @@ items:                  ; a step, for us
     lda lift+1
     bne _air
     .if RING
+    lda parity              ; in one of two steps
+    lsr
+    bcs _air
     jsr under_it
     cmp #K_BOX
     bcc _air

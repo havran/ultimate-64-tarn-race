@@ -48,8 +48,9 @@ made:
     lda $d012
     cmp #BEGIN
     bcc -
-    cmp #BEGIN + LATEST ; the later, the more of the last rows can come too late for the beam: one frame with a row of the picture before
+    cmp begin_by         ; the later, the more of the last rows can come too late for the beam: one frame with a row of the picture before
     bcs -
+    sta began
     lda grounds
     clc
     adc #2
@@ -60,7 +61,35 @@ made:
     sta new_pic
 drawing:
     jsr ground_now
-drawn:
+drawn:                  ; how late may the next one begin? If it takes as long as this one, it ends at the line IN_TIME, before the beam comes to the last row
+    lda grounds
+    sec
+    sbc target
+    cmp #255
+    bne _long           ; more than a frame
+    lda $d011
+    bmi _short
+    lda #IN_TIME
+    sec
+    sbc $d012
+    bcs _early
+    adc began           ; we were later than that
+    bcc _long
+    cmp #EARLIEST
+    bcs _set
+_long:
+    lda #EARLIEST
+    bne _set            ; always
+_early:
+    clc
+    adc began
+    bcs _short
+    cmp #LATEST
+    bcc _set
+_short:
+    lda #LATEST
+_set:
+    sta begin_by
     jmp main
 
 begin_show:
@@ -198,6 +227,8 @@ _in_place:
     lda #0
     dex
     bpl -
+    ldx #EARLIEST
+    stx begin_by
     sta now_on
     sta now_big
     sta now_msb

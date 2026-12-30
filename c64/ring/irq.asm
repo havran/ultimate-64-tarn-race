@@ -273,7 +273,17 @@ same:
     #vector sky, 94
     rts
 sky_of .byte SKY_D018, SKY_D018, SKY_D018 | $30, SKY_D018 | $30
-ground_now:             ; here, because the program lies under the cartridge
+sky_now:                ; x = which screen, a = the first column. Here, because the program lies under the cartridge
+    ldy #$37
+    sty $01
+    ldy first_images+1
+    dey
+    sty $de00
+    jsr $8000
+    lda #$35
+    sta $01
+    rts
+ground_now:
     lda #$37
     sta $01
     jsr rings.draw

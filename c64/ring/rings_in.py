@@ -7,7 +7,8 @@ import sys
 import pan
 
 RINGS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "rings")
-IMAGES = 23                             # the first bank behind the rings
+SKY = 23                                # the bank with the mountains (pan.py), behind the rings; then come the images
+IMAGES = SKY + 1
 
 
 def main(out):
@@ -23,10 +24,9 @@ def main(out):
             return f.read()
     data = read("out", "rings.bin")
     main.banks = [data[i:i + 8192] for i in range(0, len(data), 8192)]
-    assert len(main.banks) == IMAGES - 1
-    rows, sky = pan.main()
-    with open(os.path.join(out, "pan.bin"), "wb") as f:
-        f.write(rows)
+    assert len(main.banks) == SKY - 1
+    program, sky = pan.main()
+    main.banks.append(program)
     main.rams = []                      # for each track: the memory with its maps, from $1000 on
     for i in range(4):
         ram = bytearray(65536)

@@ -249,7 +249,15 @@ ease .macro             ; \1 += (\2 - \1) / 2 ** \3, as "toward"
     .endif
 
 drive:
+    .if RING                ; in one of two steps
+    lda parity
+    lsr
+    bcc +
     jsr below
++
+    .else
+    jsr below
+    .endif
     lda lift
     ora lift+1
     ora lift_v
@@ -871,6 +879,11 @@ pilot:                  ; behind the finish
 _r  rts
 
 guide:                  ; wrong direction, water, stuck
+    .if RING
+    lda parity
+    and #3
+    bne _far
+    .endif
     ldy nxt
     lda way_x,y
     sec
@@ -880,9 +893,11 @@ guide:                  ; wrong direction, water, stuck
     sec
     sbc py_h
     sta dy
+    .if !RING
     lda parity
     and #3
     bne _far
+    .endif
     jsr towards
     sec
     sbc yaw+1

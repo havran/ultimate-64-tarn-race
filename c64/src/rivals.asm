@@ -577,9 +577,15 @@ touching:               ; pairs that are too near push each other away. Each sec
     .endif
     tax
 _a  stx who
+    .if RING                ; one that is not in the picture can only touch us
+    ldy #1
+    lda r_on,x
+    eor pic_no
+    bne +
+    .endif
     txa
     tay
-    lda px_h,x
++   lda px_h,x
     clc
     adc #TOUCH
     sta wa
