@@ -9,6 +9,7 @@ BUILD = os.path.join(ROOT, "build")
 measure = "--measure" in sys.argv
 name = "race_m" if measure else "race"
 out = os.path.join(BUILD, name + ".prg")
+os.makedirs(BUILD, exist_ok=True)
 if os.path.exists(out):         # an old one would be worse than none
     os.remove(out)
 subprocess.run([sys.executable, os.path.join(ROOT, "tools", "gen.py")], check=True)

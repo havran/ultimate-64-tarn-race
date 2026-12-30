@@ -13,6 +13,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "build", "turn")
 sys.path.insert(0, os.path.join(ROOT, "..", "tools"))      # "gen" is the one there
+os.makedirs(os.path.join(ROOT, "..", "build"), exist_ok=True)     # "gen" keeps things there
 import gen
 import tracks
 sys.path.append(os.path.join(ROOT, "rails"))
