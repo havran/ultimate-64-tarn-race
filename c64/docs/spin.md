@@ -16,7 +16,9 @@ The way ahead is always up on the screen, the island turns under us. Seven rival
 - A picture: its steps (as many as frames went by, NTSC leaves out each 6th) -> `moves` (the rivals move once, by one or two steps; the view follows the hovercraft) -> `camera` -> wait until the other screen is free -> sprites -> `draw`.
 - The interrupt at line 186 takes over a picture when `ready` is set: after 6 rows (8 on NTSC), the others are drawn before the beam comes to them. In VICE the nearest was ready 17 lines before it on PAL, 31 on NTSC.
 - Line 176: a forbidden mode shows black, and from there on the rows of characters begin at 183 and 191, wherever those of the map did (before that the panel jumped by a row when the fine scrolling was 6).
-  The fine scrolling of the map is never 0: line 176 would begin a row, the write to `$d011` stops that before cycle 14, and the VIC leaves out a whole row ("linecrunch"): the panel stood 8 lines higher in one picture of 100.
+  `$d011` may change to that only where the VIC does not count a row wrongly: not in the line in which a row begins, and not in the one before it (`black` waits for that). Before, it left out a whole row ("linecrunch") and the panel stood
+  8 lines higher in one picture of 100. Now it stands still with each fine scrolling, also when `black` comes up to 9 lines late (`test_panel.py`, 1192 cases each on PAL and NTSC, VICE; the old code failed there).
+  The fine scrolling of the map is never 0: line 176 would begin a row and take the time of the CPU, so it would be seen now and then (12 of 40 pictures on PAL).
   With 7 line 175 is a bad line, so the interrupt comes a line earlier then.
 
 ## The map
@@ -39,6 +41,7 @@ Free: 16 bytes in the zero page, 198 before `$3800`, 112 before `$7280`, 166 bef
 ## Tests
 - `spin/test_view.py [PLACES [TRACK]]`: pictures, ground and sprites at places by lot against the model, in the simulator. 8000 places: no picture and no ground wrong.
 - `spin/test_vice.py [--ntsc] [TRACK [PICTURES]]`: frames for each picture, whether each row is ready before the beam, how evenly the map turns.
+- `spin/test_panel.py [--ntsc]`: the panel begins at the same line with each fine scrolling and each delay of the interrupt, and the picture ends in line 175.
 - `spin/test_race.py [back] [single] [cup]`: RUN/STOP + RESTORE, the table, again, the menu, a cup with its points (ue2emu).
 - `spin/lap.py [--ntsc] [--turbo] TRACK`: a robot drives a race; `spin/look.py TRACK "wait 3000; shot a; say"` pictures. `tools/profile.py --spin --track N --items`: where the time goes.
 

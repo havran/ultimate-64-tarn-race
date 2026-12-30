@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(data.ROOT, "tools"))
 import profile                          # the one in tools
 
 g = data.g
-OWN = 172, 133                          # things.asm
+OWN, NO_Y = (172, 133), 200              # things.asm
 
 
 def poses(count, way, rnd):
@@ -73,7 +73,7 @@ def test(track, count):
         for i in range(1, 8):
             dx, dy = ((p - q) / 64 for p, q in zip(places[i], places[0]))
             x, y = OWN[0] + dx * math.cos(w) + dy * math.sin(w), OWN[1] + (dy * math.cos(w) - dx * math.sin(w)) * g.TILT
-            on, sx, sy = d[652 + i] != 0, d[644 + i] + 256 * (d[660] >> i & 1), d[652 + i]
+            on, sx, sy = d[652 + i] != NO_Y, d[644 + i] + 256 * (d[660] >> i & 1), d[652 + i]
             should = 8 < x < 335 and 36 < y < 172 and max(abs(dx), abs(dy)) < 238
             clear = 10 < x < 333 and 38 < y < 170 and max(abs(dx), abs(dy)) < 236 or not (6 < x < 337 and 34 < y < 174 and max(abs(dx), abs(dy)) < 242)
             seen += should

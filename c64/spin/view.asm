@@ -243,7 +243,7 @@ found:
     sta make_d016
     lda near_y
     jsr to_scroll
-    bne +               ; never 0: line 176 would begin a row of characters, "black" (show.asm) stops that, and the VIC leaves out a whole row: the panel jumped. A line too low is better
+    bne +               ; never 0: line 176 would begin a row of characters and take the time of the CPU, so that "black" (show.asm) would come a line too late now and then. A line too low is better
     lda #1
 +   ora #$10
     sta make_d011
@@ -411,6 +411,7 @@ turned:
     sta row_code + 3
     sta row_code + 11
     asl                 ; the left one is this less the right one
+    ora #1              ; and 1 more: "columns" adds it with the carry clear
     sta both_v
     lda near_lo + 24
     sta row_code + 15
@@ -463,8 +464,7 @@ _next:
     adc #pointers
     sta RIGHT + 3,x
     sta RIGHT + 11,x
-    eor #$ff
-    sec
+    eor #$ff            ; the carry is clear
     adc both_v
     sta LEFT + 3,x
     sta LEFT + 11,x
@@ -478,8 +478,7 @@ _next:
     sta LEFT + 16,x
     .if \2 > 1
     txa
-    clc
-    adc #ONE
+    adc #ONE            ; the carry is clear: class_here
     tax
     cpx #ONE * \2
     beq +

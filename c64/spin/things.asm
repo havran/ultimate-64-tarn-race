@@ -6,6 +6,7 @@ OWN_Y   = 133
 LEFT_X  = 8             ; from here on something of a sprite is seen
 RIGHT_X = 335
 TOP_Y   = 36
+NO_Y    = 200           ; a sprite that is not seen: this line comes while the sprites belong to the panel. At 0 they would take time from the CPU in the upper border
 LOW_Y   = 172           ; lower, and the points on the small map would come too soon behind it
 
 moves:                  ; behind the steps of a picture: the view follows the hovercraft by 1/8 of the way for each, the rivals move
@@ -296,7 +297,7 @@ _dark:
     bpl _one
     bmi _hop            ; always
 _off:
-    lda #0
+    lda #NO_Y
     sta next_y,x
     clc
     rol next_msb
@@ -343,6 +344,7 @@ _shot:
     bcs no_shot
     ldx #CRAFTS - 1
 -   lda next_y,x
+    cmp #NO_Y
     beq _free
     dex
     bne -

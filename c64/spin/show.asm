@@ -5,6 +5,7 @@
 ;   250 next_one:   all for the picture of the next frame
 
 BLACK_AT = 176          ; the first line that is black
+BLACK_FROM = BLACK_AT - 1 ; the interrupt before it: with sprites at the lower border one line is not enough
 PANEL_AT = 186
 TEXT_FROM = 190         ; the row of characters begins in the next line
 
@@ -84,8 +85,8 @@ start_show:
     lda #$35
     sta $01
     jsr take_over
-    #irq_to BLACK_AT - 1, black
-    lda #$10
+    #irq_to BLACK_FROM, black
+    lda now_d011
     sta $d011
     lda #1
     sta $d01a
@@ -128,7 +129,8 @@ black:
     pha
     lda #$35
     sta $01
-    lda #$57            ; from here on the rows of characters begin at 183 and 191, wherever those of the map did: or the panel would jump by a row
+    lda now_d011        ; black, but the rows of characters stay where they are for now
+    ora #$40
     ldx $d012
     cpx #BLACK_AT       ; already? Something stopped the CPU (the menu of an Ultimate, a reading over REST)
     bcs +
@@ -136,6 +138,14 @@ black:
 -   cpx $d012
     bne -
 +   sta $d011
+    ldx #$57            ; from here on they begin at 183 and 191, wherever those of the map did. Not in the line in which a row begins, and not in the one before it:
+-   clc                 ; the VIC would leave out a whole row, and the panel would jump
+    lda $d012
+    sbc now_d011
+    and #7
+    cmp #6
+    bcs -
+    stx $d011
     lda #PANEL_18
     sta $d018
     #irq_to PANEL_AT, panel_line
@@ -236,11 +246,11 @@ next_one:
     lda now_y + i
     sta $d001 + 2 * i
     .endfor
-    #irq_to BLACK_AT - 1, black
-    lda now_d011        ; fine scrolling 7: line 175 begins a row of characters and takes the time of the CPU, so a line earlier
+    #irq_to BLACK_FROM, black
+    lda now_d011        ; fine scrolling 7: line 175 begins a row of characters and takes the time of the CPU, so another line earlier
     and #7
     cmp #7
     bne +
-    lda #BLACK_AT - 2
+    lda #BLACK_FROM - 1
     sta $d012
 +   jmp leave
