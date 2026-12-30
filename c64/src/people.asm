@@ -23,7 +23,7 @@ PEOPLE  = 7             ; 0 is a guest without a name
 FILE    = $8c00         ; all of the file: only while it is read or written
 F_WHO   = 4             ; $ff: nobody was asked yet
 F_NAMES = 8
-F_LAPS  = $40           ; of the 3D race; $70 bytes behind it the race from above, behind that the one that turns
+F_LAPS  = $40           ; of the 3D race; $70 bytes behind it the race from above, behind that the one that turns, then the one in 3D for a plain C64
 WHO     = BOOK + F_WHO
 NAMES   = BOOK + F_NAMES
 LAPS    = BOOK + 64     ; 1/100, seconds, minutes ($ff: none) for each of them, that for each track
@@ -70,6 +70,19 @@ before:                 ; before each title: is all there, who drives?
     ldx #OWN - 1
 -   lda FILE + SECTION,x
     sta LAPS,x
+    dex
+    bpl -
+    ldx #3 * PEOPLE * TRACKS - 3        ; a file from before there was this section has 0:00.00 there
+-   lda LAPS,x
+    ora LAPS + 1,x
+    ora LAPS + 2,x
+    bne +
+    lda #$ff
+    sta LAPS,x
+    sta LAPS + 1,x
+    sta LAPS + 2,x
++   dex
+    dex
     dex
     bpl -
 _here:
@@ -269,7 +282,7 @@ _one:
     lda FILE + F_NAMES,y
     cmp #BLANK
     bne _stays
-    ldx #2
+    ldx #3
 -   lda _sections_l,x
     ldy _sections_h,x
     jsr wipe
@@ -299,8 +312,8 @@ _stays:
     sta $dd0d
     lda $dd0d
 _r  rts
-_sections_l .byte <(FILE + F_LAPS), <(FILE + F_LAPS + $70), <(FILE + F_LAPS + $e0)
-_sections_h .byte >(FILE + F_LAPS), >(FILE + F_LAPS + $70), >(FILE + F_LAPS + $e0)
+_sections_l .byte <(FILE + F_LAPS), <(FILE + F_LAPS + $70), <(FILE + F_LAPS + $e0), <(FILE + F_LAPS + $150)
+_sections_h .byte >(FILE + F_LAPS), >(FILE + F_LAPS + $70), >(FILE + F_LAPS + $e0), >(FILE + F_LAPS + $150)
 
 wipe:                   ; who, ay = the laps of a section: there is nothing of him any more. x stays
     sta ptr
@@ -380,6 +393,7 @@ new:
 -   sta FILE + F_LAPS,x
     sta FILE + F_LAPS + $70,x
     sta FILE + F_LAPS + $e0,x
+    sta FILE + F_LAPS + $150,x
     dex
     bpl -
     ldx #3

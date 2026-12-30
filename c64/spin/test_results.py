@@ -1,6 +1,6 @@
 """python3 spin/test_results.py [--ntsc] [--turbo] [--above]: the table after a race, in ue2emu (4 minutes). The races are short: from the start on it is the last lap for us and for the rivals (written into the memory).
 Are the times in order, the numbers behind "+" the differences, our time that of the panel, the words below right; do right, fire and down what they say; what if a rival needs another lap, or never comes? Then the cup: four such races, the points.
---above: the race seen from above (build/race.prg), else the map that turns. Pictures: build/results_*.png"""
+--above: the race seen from above (build/race.prg), --ring: the one in 3D (build/ring.crt), else the map that turns. Pictures: build/results_*.png"""
 import os
 import re
 import sys

@@ -774,6 +774,7 @@ book_new:               ; nobody has played yet
     .fill 3 * PEOPLE * TRACKS, $ff
     .fill B_NEXT - B_CUP, 0
     .endfor
+    .fill 3 * PEOPLE * TRACKS, $ff
     .fill book_new + 508 - *, 0
     .enc "ascii"
     .text "TRN1"

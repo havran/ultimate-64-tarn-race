@@ -1,16 +1,18 @@
-"""python3 spin/look.py [--ntsc] [--turbo] [TRACK] "wait 3000; shot a; hold right; say": the race on the map that turns in ue2emu, from the title on into the race on TRACK (0: stay in the title), then these
-commands of its control port; "shot x" saves build/spin_x.png, "hold DIRECTION" and "free" move the stick, "say" prints what happens"""
+"""python3 spin/look.py [--ring] [--ntsc] [--turbo] [TRACK] "wait 3000; shot a; hold right; say": the race on the map that turns (--ring: the one in 3D, ../ring) in ue2emu, from the title on into the race on TRACK (0: stay in the title), then these
+commands of its control port; "shot x" saves build/spin_x.png (ring_x.png), "hold DIRECTION" and "free" move the stick, "say" prints what happens"""
 import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import emu
 
+KIND = "ring" if "--ring" in sys.argv else "spin"
+
 
 class Spin(emu.Ultimate):
     def __init__(self, ntsc=False, turbo=False):
         super().__init__(ntsc=ntsc, turbo=turbo, commands=False, reu=False)
-        self.names, self.stick = emu.labels("spin"), None
+        self.names, self.stick = emu.labels(KIND), None
         self.whole = "--whole" in sys.argv          # in the cartridge with the three races
 
     def choose(self):
@@ -27,7 +29,7 @@ class Spin(emu.Ultimate):
 
     def go(self, track=1, wait=True):
         """To the title, and into a race"""
-        self.run_crt("tarn-race" if self.whole else "spin")
+        self.run_crt("tarn-race" if self.whole else KIND)
         if self.whole:
             self.choose()
         for _ in range(100):
@@ -41,7 +43,7 @@ class Spin(emu.Ultimate):
             self.start(track)
 
     def title(self):
-        with open(os.path.join(emu.ROOT, "build", "spin", "program.bin"), "rb") as f:
+        with open(os.path.join(emu.ROOT, "build", KIND, "program.bin"), "rb") as f:
             f.seek(self.names["menu"] - 0x400)
             return f.read(3)
 
@@ -67,8 +69,8 @@ class Spin(emu.Ultimate):
         d, r = self.zp(), self.read(0x200, 0x200)
         w = lambda n, c=1, s=False: self.of(n, c, d, s)
         q = lambda n, i=0: r[self.names[n] - 0x200 + i]
-        return dict(x=q("px_h") * 4 + q("px_l") / 64, y=q("py_h") * 4 + q("py_l") / 64, yaw=w("yaw", 2) * 360 / 65536, view=w("view", 2) * 360 / 65536, speed=w("speed", 2) / 256, tile=w("tile"), surface=w("surface"),
-                    state=w("state"), lap=w("lap"), place=w("place"), nxt=q("nxt"), item=q("item"), frames=w("frames", 2), pictures=w("pictures", 2), time=w("total") / 100 + d[self.names["total"] + 1] + 60 * d[self.names["total"] + 2],
+        return dict(x=q("px_h") * 4 + q("px_l") / 64, y=q("py_h") * 4 + q("py_l") / 64, yaw=w("yaw", 2) * 360 / 65536, view=w("view" if KIND == "spin" else "look", 2) * 360 / 65536, speed=w("speed", 2) / 256, tile=w("tile"), surface=w("surface"),
+                    state=w("state"), lap=w("lap"), place=w("place"), nxt=q("nxt"), item=q("item"), frames=w("frames", 2) if KIND == "spin" else w("frames"), pictures=w("pictures", 2) if KIND == "spin" else w("pic_no"), time=w("total") / 100 + d[self.names["total"] + 1] + 60 * d[self.names["total"] + 2],
                     others=[(q("px_h", i) * 4, q("py_h", i) * 4) for i in range(1, 8)])
 
     def hold(self, stick):
@@ -80,7 +82,7 @@ class Spin(emu.Ultimate):
             self.stick = stick
 
     def shot(self, name):
-        self.cmd("png " + os.path.join(emu.ROOT, "build", "spin_%s.png" % name))
+        self.cmd("png " + os.path.join(emu.ROOT, "build", KIND + "_%s.png" % name))
 
     def play(self, line):
         word = line.split()

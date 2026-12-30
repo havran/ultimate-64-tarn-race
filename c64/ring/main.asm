@@ -234,7 +234,7 @@ s_phase .fill 4
 s_msb   .fill 4
 s_big   .fill 4
 s_on    .fill 4
-own_was .fill 4         ; the first of the images of our hovercraft in each set
+own_was .fill 4         ; the first of the images of our hovercraft in each set, $ff: none
 now_fine .byte ?
 now_sky .byte ?
 now_msb .byte ?

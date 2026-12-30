@@ -787,7 +787,7 @@ _away:                  ; the name and all of his records, also those of the rac
 -   lda li
     jsr lap_of
     lda #$ff
-    .for i = 0, i < 3 * (B_NEXT - B_LAPS), i += B_NEXT - B_LAPS
+    .for i = 0, i < 4 * (B_NEXT - B_LAPS), i += B_NEXT - B_LAPS
     sta copy + B_LAPS + i,y
     sta copy + B_LAPS + i + 1,y
     sta copy + B_LAPS + i + 2,y
@@ -796,7 +796,7 @@ _away:                  ; the name and all of his records, also those of the rac
     bpl -
     ldx li
     lda #0
-    .for i = 0, i < 3 * (B_NEXT - B_LAPS), i += B_NEXT - B_LAPS
+    .for i = 0, i < 4 * (B_NEXT - B_LAPS), i += B_NEXT - B_LAPS
     sta copy + B_CUP + i,x
     sta copy + B_LEVEL + i,x
     .endfor

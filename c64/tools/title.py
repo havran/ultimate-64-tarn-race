@@ -252,12 +252,12 @@ def dimmed(screen, colours):
     return [DIM[v >> 4] << 4 | DIM[v & 15] for v in screen] + [DIM[v] for v in colours]
 
 
-VIEW_ROWS, VIEW_COLS = 4, 10        # a picture in a box of the launcher
-BOX_ROW, BOX_COLS = 9, (1, 14, 27)  # the frames: 12 columns, 6 rows
+VIEW_ROWS, VIEW_COLS = 4, 7         # a picture in a box of the launcher
+BOX_ROW, BOX_COLS = 9, (1, 11, 21, 31)      # the frames: 9 columns, 6 rows
 
 
 def place(u, v):
-    """The same bend for the three pictures: we are at 0, 0 and drive to the right, the way turns left. A unit is a line of the screen"""
+    """The same bend for all pictures: we are at 0, 0 and drive to the right, the way turns left. A unit is a line of the screen"""
     bend = max(u - 2, 0)
     off = (v - bend * bend / 38) / (1 + (bend / 19) ** 2) ** .5
     if abs(off) < 8.5:
@@ -280,8 +280,8 @@ SMALL_CRAFT = """
 
 
 def views():
-    """From above; from above and we always look up; from behind. 40 x 32 points each"""
-    W, H = VIEW_COLS * 4, VIEW_ROWS * 8
+    """From above; from above and we always look up; from behind; from behind with the colours of the evening, for 64 MHz. 28 x 32 points each, cut out of 40"""
+    W, H = 40, VIEW_ROWS * 8
     above, turned, behind = ([[WHITE] * W for _ in range(H)] for _ in range(3))
     art = [[int(c.replace(".", "0"), 16) for c in row] for row in ABOVE.split()]
     sky = panorama()
@@ -306,19 +306,21 @@ def views():
         for x, c in enumerate(row):
             if c != ".":
                 behind[H - 14 + y][12 + x] = int(c, 16)
-    return above, turned, behind
+    cut = lambda view, x: [row[x:x + VIEW_COLS * 4] for row in view]
+    evening = [[(ORANGE if y < 5 else YELLOW) if c == SKY else c for c in row] for y, row in enumerate(behind)]
+    return cut(above, 3), cut(turned, 6), cut(behind, 6), cut(evening, 6)
 
 
 def launcher():
-    """The first screen of the cartridge (src/cart.asm): the same mountains and three boxes, 15 rows. -> what stands in its second bank, whole pages:
+    """The first screen of the cartridge (src/cart.asm): the same mountains and four boxes, 15 rows. -> what stands in its second bank, whole pages:
     the bitmap, the screen with the colours of the texts, the colours of the characters; for each of the four rows in the boxes 40 bytes as they are when chosen and 40 when not: screen, then colours; sprites"""
     pic = [row[:] for row in points()[:64]] + [[BLACK] * 160 for _ in range(136)]
     for c0, view in zip(BOX_COLS, views()):
-        frame(pic, 4 * c0 + 2, 8 * BOX_ROW + 4, 44, 40, GREY)
+        frame(pic, 4 * c0 + 2, 8 * BOX_ROW + 4, 4 * VIEW_COLS + 4, 40, GREY)
         for y, row in enumerate(view):
             pic[8 * BOX_ROW + 8 + y][4 * c0 + 4:4 * c0 + 4 + len(row)] = row
     last = BOX_ROW + VIEW_ROWS + 2
-    bits, screen, colours = cells(pic, last, 8 * BOX_ROW, lambda row, col, back: row in (BOX_ROW, last - 1) or row >= BOX_ROW and not any(c < col < c + 11 for c in BOX_COLS))
+    bits, screen, colours = cells(pic, last, 8 * BOX_ROW, lambda row, col, back: row in (BOX_ROW, last - 1) or row >= BOX_ROW and not any(c < col <= c + VIEW_COLS for c in BOX_COLS))
     screen += [0xc0] * 40 + [0xf0] * 40 + [0] * 40 + [0x50] * 80 + [0] * 40 + [0x70] * 40 + [0x10] * 120     # the texts: names, needs, what is found, keys (_rows in cart.asm)
     page = lambda data, n: data + [0] * (n * 256 - len(data))
     rows = range(BOX_ROW + 1, BOX_ROW + 1 + VIEW_ROWS)

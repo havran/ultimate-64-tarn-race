@@ -1,5 +1,5 @@
-; The cartridge (Magic Desk, 8 KB banks at $8000, $de00 = the bank, bit 7 = off): bank 0 looks what the machine can do and starts one of the three: 2D from above, 2D on the map
-; that turns (spin/), both on any C64, or 3D (the folder above: Ultimate 64 with 64 MHz and REU). ../cart.py puts it together and writes build/cart.inc: where they lie, our letters.
+; The cartridge (Magic Desk, 8 KB banks at $8000, $de00 = the bank, bit 7 = off): bank 0 looks what the machine can do and starts one of the four: 2D from above, 2D on the map
+; that turns (spin/), 3D (ring/), all three on any C64, or 3D for an Ultimate 64 with 64 MHz and REU (the folder above). ../cart.py puts it together and writes build/cart.inc: where they lie, our letters.
 ; Nothing starts by itself, and 2D is chosen first on each machine (the wishes of the user).
 ; It looks like the titles of all (tools/title.py): 15 rows in multicolour, below them text in hires. No interrupts: it waits for the lines
 
@@ -21,10 +21,10 @@ PALE     = 12
 LOGO_X   = 88
 LOGO_Y   = 54
 BOX_ROW  = 9
-MANY     = 3
+MANY     = 4
 
 cnt      = $02
-chosen   = $03          ; 0 2D from above, 1 2D on the map that turns, 2 3D
+chosen   = $03          ; 0 2D from above, 1 2D on the map that turns, 2 3D, 3 3D with 64 MHz
 seconds  = $04          ; for the turbo, 0: over. It goes on looking also then
 frames   = $05
 turbo_in = $06          ; so often in a row 64 MHz: 3 are enough
@@ -266,7 +266,7 @@ decide:                 ; once in a frame: joystick, time
     lsr
     bcs _time
 _go lda chosen
-    cmp #2
+    cmp #3
     bne +
     lda turbo_in
     cmp #3
@@ -274,7 +274,7 @@ _go lda chosen
     lda reu_in
     beq _cannot
 +   jmp start_it
-_cannot:                ; 3D by hand, but the machine is not ready for it. It goes on looking: the settings can change now
+_cannot:                ; 3D with 64 MHz, but the machine is not ready for it. It goes on looking: the settings can change now
     lda #<text_needs
     sta texts_l + 5
     lda #>text_needs
@@ -334,7 +334,7 @@ _time:
     sta due
 _r  rts
 
-start_it:               ; the program of "chosen" from its banks to $0801, the cartridge off, go. The map that turns has a loader of its own in its first bank
+start_it:               ; the program of "chosen" from its banks to $0801, the cartridge off, go. 1 and 2 have a loader of their own in their first bank
     lda #$0b
     sta $d011
     lda #0
@@ -345,10 +345,10 @@ start_it:               ; the program of "chosen" from its banks to $0801, the c
     lda first_bank,x
     sta BANK
     sta cnt
-    cpx #1
+    lda pages_of,x
     bne +
     jmp ($8000)
-+   lda pages_of,x
++
     sta pages
     ldy #0
     sty ptr
@@ -387,10 +387,10 @@ _byte:
     ldx #$ff
     txs
     jmp (ptr)
-first_bank .byte FIRST_2D, FIRST_SPIN, FIRST_3D
-pages_of   .byte PAGES_2D, 0, PAGES_3D
-start_lo   .byte <START_2D, 0, <START_3D
-start_hi   .byte >START_2D, 0, >START_3D
+first_bank .byte FIRST_2D, FIRST_SPIN, FIRST_RING, FIRST_3D
+pages_of   .byte PAGES_2D, 0, 0, PAGES_3D
+start_lo   .byte <START_2D, 0, 0, <START_3D
+start_hi   .byte >START_2D, 0, 0, >START_3D
 
 tests:                  ; what is found stays found
     lda reu_in
@@ -499,7 +499,7 @@ _name:
     pha
     lda columns,x
     tax
-    lda #12
+    lda #9
     sta left
 -   .for i = 0, i < 4, i += 1
     lda BOXES + 80 * i,y
@@ -521,10 +521,10 @@ _name:
     lda tone
     .for i = 1, i < 5, i += 1
     sta SCREEN + 40 * (BOX_ROW + i) - 1,x
-    sta SCREEN + 40 * (BOX_ROW + i) - 12,x
+    sta SCREEN + 40 * (BOX_ROW + i) - 9,x
     .endfor
     rts
-columns .byte 1, 14, 27 ; BOX_COLS in title.py
+columns .byte 1, 11, 21, 31 ; BOX_COLS in title.py
 
 one_text:               ; half a row, if one is new: there is no time for more
     ldy half
@@ -611,8 +611,8 @@ _rows_h .byte >(BITS + 320 * _rows)
 texts_l .byte <[text_names, text_under, text_turbo, text_reu, text_fire, text_keys, text_keys + 40, text_keys + 40]
 texts_h .byte >[text_names, text_under, text_turbo, text_reu, text_fire, text_keys, text_keys + 40, text_keys + 40]
     .enc "race"
-text_names .text "      2D       2D TURNING       3D      "
-text_under .text "   ANY C64      ANY C64    64 MHZ / REU "
+text_names .text "     2D     2D TURN      3D     3D TURBO"
+text_under .text "  ANY C64   ANY C64   ANY C64  64MHZ REU"
 text_turbo .text "   TURBO 64 MHZ      FOUND              "
            .text "   TURBO 64 MHZ      NOT FOUND          "
            .text "   TURBO 64 MHZ      WAITING...         "
@@ -621,9 +621,9 @@ text_reu   .text "   REU               FOUND              "
 text_fire  .text "   LEFT RIGHT - CHOICE   FIRE - START   "
 text_keys  .text "   JOYSTICK 2                           "
            .text "                                        "
-text_needs .text "   3D NEEDS THE ULTIMATE 64 ELITE II    "
-           .text "   TURBO CONTROL - U64 TURBO REGISTERS  "
-           .text "   RAM EXPANSION UNIT - ENABLED         "
+text_needs .text "  3D TURBO NEEDS AN ULTIMATE 64 ELITE II"
+           .text "  TURBO CONTROL - U64 TURBO REGISTERS   "
+           .text "  RAM EXPANSION UNIT - ENABLED          "
     .cerror * - text_names != 40 * 13
     .align 256
 letters:

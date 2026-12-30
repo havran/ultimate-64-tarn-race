@@ -171,6 +171,17 @@ player:
 _well:
     jsr drive
     lda parity
+    .if RING
+    and #3
+    cmp #3
+    beq _where
+    cmp #1
+    bne +
+    ldx #0
+    jsr advance
+    jmp +
+_where:
+    .else
     lsr
     bcc +
     ldx #0
@@ -178,6 +189,7 @@ _well:
     lda parity
     and #2
     bne +
+    .endif
     lda state           ; just now at the finish: "laps" knows our place
     cmp #2
     bne +
@@ -211,6 +223,30 @@ _clock:
     sta 1,x
     inc 2,x
 +   rts
+
+    .if RING
+ease .macro             ; \1 += (\2 - \1) / 2 ** \3, as "toward"
+    sec
+    lda \2
+    sbc \1
+    sta wa
+    lda \2+1
+    sbc \1+1
+    .for i = 0, i < \3, i += 1
+    cmp #$80
+    ror
+    ror wa
+    .endfor
+    tay
+    clc
+    lda wa
+    adc \1
+    sta \1
+    tya
+    adc \1+1
+    sta \1+1
+    .endm
+    .endif
 
 drive:
     jsr below
@@ -280,9 +316,19 @@ _up sta lift_v+1
 _air:
 ; ---- the course
     jsr steering
+    .if RING
+    clc
+    lda yaw
+    adc turn
+    sta yaw
+    lda yaw+1
+    adc turn+1
+    sta yaw+1
+    .else
     ldx #yaw
     ldy #turn
     jsr add_to
+    .endif
     ldx surface
     lda _grip,x
     ldy drift
@@ -291,14 +337,20 @@ _air:
 +   ldy lift+1
     beq +
     lda #4
-+   ldx #course
++
+    .if RING
+    cmp #1
+    bne _slowly
+    #ease course, yaw, 1
+    jmp _eased
+_slowly:
+    .endif
+    ldx #course
     ldy #yaw
     jsr toward
+_eased:
     .if RING                ; the camera
-    lda #2
-    ldx #look
-    ldy #course
-    jsr toward
+    #ease look, course, 2
     .endif
 ; ---- the speed
     lda lift+1          ; in the air it stays
@@ -344,6 +396,21 @@ _want:
     ldx #>-$20
     bne _change         ; always
 _faster:
+    .if RING
+    lda wa+1
+    ldy boost
+    bne +
+    .for i = 0, i < 3, i += 1
+    lsr
+    ror wa
+    .endfor
++   .for i = 0, i < 3, i += 1
+    lsr
+    ror wa
+    .endfor
+    sta wa+1
+    jmp _gains
+    .endif
     ldy #6
     lda boost
     beq +
@@ -353,6 +420,7 @@ _faster:
     ror wa
     dey
     bne -
+_gains:
     lda #$80
     ldx #0
 _change:
@@ -533,10 +601,16 @@ _set:
     sta wb
     lda _high,y
     sta wb+1
--   lda #2
+-
+    .if RING
+    #ease turn, wb, 2
+    rts
+    .else
+    lda #2
     ldx #turn
     ldy #wb
     jmp toward
+    .endif
 _free:
     tya                 ; the stick is in the middle, on the ground: a little towards the way
     bne _set

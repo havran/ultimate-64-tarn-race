@@ -169,12 +169,13 @@ _in_place:
     lda #0
     ldx #3
 -   sta s_on,x
-    sta own_was,x
     sta s_big,x
     sta s_msb,x
     sta s_phase,x
     lda #$17
     sta s_fine,x
+    lda #$ff            ; no image is there yet; 0 is one of them
+    sta own_was,x
     lda #0
     dex
     bpl -
