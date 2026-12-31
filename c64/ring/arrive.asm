@@ -262,4 +262,3 @@ _number .byte NUMBER_Y, 0       ; nobody sees the big number there: our place is
 _line   .byte GROUND_LINE, rings.GROUND_TOP - 4
 _ram    .byte <ground_ram, <late_ram
 _rom    .byte <ground_rom, <late_rom
-text_fine .byte 0

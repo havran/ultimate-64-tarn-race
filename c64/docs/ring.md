@@ -45,6 +45,7 @@ line 226, and without this line the first row of the texts was broken. Bit 3 of 
 The last row of the sky is character 255, sea, in both sets of characters.
 
 ## Behind the finish
+`ring/behind.py TRACK LEVEL` looks at each frame there: the rows must stand still. They shook by 2 points because the number for `$d016` was in `arrive.asm`, under the BASIC ROM: an interrupt that comes while `$01` = `$37` reads the ROM. **What an interrupt reads must lie below `$8000` or from `$c000` to `$cfff`.**
 `arrive.asm`: who came when, a row for each, in the place of the sky, while the race goes on below, as in the race for 64 MHz. `arrivals` runs in each step; rivals are asked only in every 4th one, so a row waits 4 steps, or two of them could stand in the
 wrong order. 2.5 s after the last one, or with fire, the full table comes (`src/table.asm`). `at_late` in `irq.asm` is the interrupt between the rows and the ground: eight sprites can take the CPU there, so two lines are black by a forbidden mode
 and the ground begins right in each frame (measured in VICE, 696 frames each on PAL and NTSC).

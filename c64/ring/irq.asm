@@ -315,6 +315,8 @@ number_at lda #NUMBER_Y  ; (sky_is)
     sta $d015
     #vector sky, SEVEN_LINE
     rts
+text_fine .byte 0        ; (sky_is) here and not in arrive.asm: that lies under the BASIC ROM, and with $01 = $37 the interrupt read 34 there. The rows of who came when shook by 2 points
+    .cerror * > $8000
 ground_now:             ; here, because the program lies under the cartridge
     lda #$37
     sta $01
