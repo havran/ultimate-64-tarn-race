@@ -154,7 +154,7 @@ nothing_else rts
 at_things_later:        ; without the KERNAL the change would be in the middle of the line
     jsr nothing_else
     nop
-at_things:              ; a line from 188 to 194 where the kerb does not change (or this is the change): here about 250 cycles are free for the second set of the sprites 0 to 3
+at_things:              ; a line from 180 to 186 where the kerb does not change (or this is the change): the sprites 0 to 3, which showed things far away, are our hovercraft from here on
     ldx EV
     lda rings.EVENTS + 256,x
     sta $d012
@@ -165,15 +165,15 @@ at_things:              ; a line from 188 to 194 where the kerb does not change 
     asl
     bmi +
     lda #<irq_ram
-    sta $fffe
-    lda #<irq_rom
-    sta $0314
-    rts
+    ldx #<irq_rom
+    bne ++              ; always
 +   lda #<text_ram
-    sta $fffe
-    lda #<text_rom
-    sta $0314
-    rts
+    ldx #<text_rom
++   sta $fffe
+    stx $0314
+    ldy now_far
+    bmi nothing_else
+    jmp own_again
 
 at_text:                ; the last line but one of the ground. The texts begin one line later than the row of characters would: between them is a line without characters, where nothing is fetched.
     lda #$18 | (rings.TEXT_LINE + 3) & 7
@@ -241,20 +241,21 @@ is_top lda #1
     sta $d022
 is_grey lda #12
     sta $d023
+    ldy now_set         ; a picture can stand for more than two frames: then its second set again, because at_text moved the things away
     ldx new_pic
-    bne +
-    jmp same
-+   dex
-    bne +
-    ldx #2
-    stx new_pic
-    ldx newset
-    jmp ++
-+   lda #0
-    sta new_pic
-    ldx newset
+    beq _load
+    ldy newset
+    dex
+    beq +
+    iny                 ; the second frame
+    ldx #256 - 2
++   inx
     inx
-+                       ; x = the set for this frame
+    stx new_pic         ; 1 -> 2 -> 0
+    sty now_set
+_load:
+    tya
+    tax                 ; the set for this frame
     lda s_fine,x
     sta now_fine
     lda s_msb,x
@@ -270,7 +271,29 @@ is_grey lda #12
     asl
     asl
     tay
-    .for i = 0, i < 7, i += 1
+    lda s_far,x
+    bne _far            ; the sprites 0 to 3 are our hovercraft in the whole picture
+    jsr own_sprites
+    ldx #$ff
+    bne _own            ; always
+_far:
+    .for i = 0, i < 4, i += 1
+    lda s_x + i,y
+    sta $d000 + 2 * i
+    lda s_y + i,y
+    sta $d001 + 2 * i
+    lda s_c + i,y
+    sta $d027 + i
+    lda s_p + i,y
+    .for m in MATRICES
+    sta m + $3f8 + i
+    .endfor
+    .endfor
+    tya
+    tax
+_own:
+    stx now_far
+    .for i = 4, i < 7, i += 1
     lda s_x + i,y
     sta $d000 + 2 * i
     lda s_y + i,y

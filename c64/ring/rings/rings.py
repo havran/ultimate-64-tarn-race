@@ -23,7 +23,7 @@ ZP = dict(WHAT=0x02, DD=0x03, PT=0x04, CAMC=0x06, wa=0x0a, cu=0x0c, cv=0x0d, mid
 MARK_ZP = dict(jump=0x30, colr=0x32, row_now=0x34, count=0x35, at_y=0x36, end=0x37, first=0x38, behind=0x39, colour=0x3a, kind=0x0e)      # kind: mid
 TEXT = 225                                              # the line of the interrupt before the texts, which begin in line 227
 KERB_FROM = 30                                          # lines below the horizon; farther away the stripes of the kerb are only its mean colour (each change is an interrupt)
-SWITCH = 188, 194                                       # the lines in which the sprites may be switched
+SWITCH = 180, 186                                       # the lines in which the sprites may be switched
 
 
 def near(x):

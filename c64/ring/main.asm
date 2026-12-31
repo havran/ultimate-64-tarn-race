@@ -235,6 +235,34 @@ old_v   .fill CRAFTS
 push_end
     .cerror * > $2900
     .endv
+    .virtual $2980          ; our hovercraft in the four sets, 8 bytes each: four lines, four images; and four colours
+o_y     .fill 32
+o_p     = o_y + 4
+o_c     .fill 32
+f_n     .byte ?         ; the things in the sprites 0 to 3 above the line SWITCH_LINE: so many; which ones, the left edge in the first frame
+f_id    .fill 4
+f_xl    .fill 4
+f_xh    .fill 4
+coasted .byte ?         ; 1: in this picture they only go on as before
+old_qa  .word ?
+    .cerror * > $2a00
+    .endv
+    .virtual $2b80
+v_q     .fill THINGS    ; how much the things in f_id move in a picture: direction, line; and the picture of that
+    .cerror * > $2c00
+    .endv
+    .virtual $2c80
+v_y     .fill THINGS
+    .cerror * > $2d00
+    .endv
+    .virtual $2d80
+v_on    .fill THINGS
+    .cerror * > $2e00
+    .endv
+    .virtual $2a80
+near_on .fill THINGS    ; the picture in which a thing was seen, not in the sprites 0 to 3: rivals far away steer and push like those that nobody sees
+    .cerror * > $2b00
+    .endv
     .virtual $0300
 mine_x  .fill MINES     ; 4 texels
 mine_y  .fill MINES
@@ -256,6 +284,9 @@ s_big   .fill 4
 s_on    .fill 4
 own_was .fill 4         ; the first of the images of our hovercraft in each set (0 and 2), $ff: none; and behind it that of the lower half
 own_low = own_was + 1
+s_far   .fill 4         ; so many of the sprites 0 to 3 are things far away until at_things
+now_set .byte ?
+now_far .byte ?         ; 8 * the set, $ff: they are ours in the whole picture
 now_fine .byte ?
 now_phase .byte ?
 begin_by  .byte ?         ; the line in which the drawing must have begun
@@ -614,6 +645,42 @@ image_part:                  ; the number of 64 bytes -> the lower half of the a
     ror
     ror
     rts
+own_again:              ; at_things: y = 8 * the set
+    lda now_msb
+    and #$f0
+    sta $d010
+    lda now_big
+    and #$f0
+    sta $d017
+    sta $d01d
+    lda now_on
+    ora #$0f
+    sta $d015
+own_sprites:            ; the sprites 0 to 3 are our hovercraft. y stays
+    .for i = 0, i < 4, i += 1
+    lda o_y + i,y
+    sta $d001 + 2 * i
+    .endfor
+    .for i = 0, i < 4, i += 1
+    lda o_p + i,y
+    .for m in MATRICES
+    sta m + $3f8 + i
+    .endfor
+    .endfor
+    lda #OWN_X
+    sta $d000
+    sta $d004
+    lda #OWN_X + 24
+    sta $d002
+    sta $d006
+    lda #8
+    sta $d027
+    sta $d028
+    lda o_c + 2,y
+    sta $d029
+    sta $d02a
+    rts
+    .include "coast.asm"
 resident_end
     .cerror * > rings.DVT
 

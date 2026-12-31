@@ -30,7 +30,14 @@ So a turn of 2 degrees is a shift by a column, the fine part is `$d016`. Pads, r
 
 ## The things
 Sprites 0 to 3 are our hovercraft, 4 to 7 the four nearest things, 7 above the ground is the big number. The images of all sizes are made from the pictures of the other race (`images.py`), 95 of them are in the memory at once (`image_block`), the others come from the cartridge.
-When there are more than four, things beside the road are left out first; rivals, boxes and mines are more important (`make_sprites`). Sprites used twice in a picture were too expensive (estimate).
+When there are more than four, things beside the road are left out first; rivals, boxes and mines are more important (`make_sprites`). If more than four are left, sprites 0 to 3 are used twice in a frame: at line 251 (`at_frame`) they get up to four things far away,
+in line 180 to 186 (`at_things`, `SWITCH` in `rings.py`) our hovercraft again. So a far thing must end above line 180 (`FAR_LINE`), and our hovercraft must not be higher than `SWITCH_LIFT`; in a jump only four things are seen. Up to four near ones keep 4 to 7.
+- Before, a rival that should be seen was missing in 28 to 37 % of the cases in a race in the crowd, up to 200 pictures long; now in 0.4 to 5 %, at most 23 pictures (VICE, PAL, a robot, tracks 3 and 4, 900 pictures each).
+- It costs time: a thing takes about 1100 cycles. So in every second picture the far ones are not calculated but go on as in the last picture (`coast.asm`, 300 cycles each; twice in a row when we are late; their speed is `v_q`, `v_y`). They also steer and push each
+  other as seldom as those that nobody sees (`near_on`). In these crowds PAL has 24.2 to 24.9 pictures a second (24.9 to 25.0 without all that), NTSC 26.2 to 29.3 (27.8 to 29.5).
+- Sprites 0 to 3 are in front of the others, so a far thing covers a near one where they touch: in 0 to 10 % of the pictures of a race, mostly with a quarter of itself or less.
+- Boxes farther than 250 texels are not shown (`BOX_FROM`): three points that took the sprites of three rivals.
+- When a picture stands for a third frame, `at_frame` must load the same set again (`now_set`): `at_text` had put sprites 4 to 6 to the side, and the things flashed at a wrong place.
 
 Rivals jumped at first (measured in VICE, PAL, a robot in a crowd, 31 December 2026: their speed on the screen changed by 7.2 points from picture to picture, now by about 2; the place in the second frame was wrong by 3.4 points, now 0.4). What helped:
 - Two that touch go apart a little in each picture (`pushed` in `things.asm`), not 3 texels at once in every fourth step: that was up to 40 points on the screen.
@@ -40,7 +47,7 @@ The lower half of our hovercraft has images with sparks (drift, two colours for 
 0 is an image too: `own_was` begins with 255, or our hovercraft is rubbish until it turns.
 
 ## Lines
-99 (`SEVEN_LINE`) sprite 7 is no longer the number but a thing (one that would begin above this line is hidden), 101 the lower colour of the sky (`at_sky` waits for the start of the line: in the middle of it one saw the step, and the later VICs show a grey dot), 108 colours and characters of the ground, 115 to 226 the ground, 225 `at_text`, 228 the texts, 251 the next frame. Between ground and texts is one line without characters: eight sprites can take the CPU at the end of
+99 (`SEVEN_LINE`) sprite 7 is no longer the number but a thing (one that would begin above this line is hidden), 101 the lower colour of the sky (`at_sky` waits for the start of the line: in the middle of it one saw the step, and the later VICs show a grey dot), 108 colours and characters of the ground, 115 to 226 the ground, 180 to 186 `at_things`, 225 `at_text`, 228 the texts, 251 the next frame. Between ground and texts is one line without characters: eight sprites can take the CPU at the end of
 line 226, and without this line the first row of the texts was broken. Bit 3 of `$d011` must stay set there, or the border closes over the last row.
 The last row of the sky is character 255, sea, in both sets of characters.
 
@@ -52,7 +59,7 @@ and the ground begins right in each frame (measured in VICE, 696 frames each on 
 In the cup `whom.asm` says before the races 2 to 4 how many points we are behind or ahead of whom, and at its end the first three see the cup (`trophy` in `src/table.asm`).
 
 ## Memory and cartridge
-The map of memory is at the top of `ring/main.asm`. `$d800` to `$dfff` (RAM) is free, and 128 bytes each at `$2880`, `$2980` ... `$3680`. 37 banks: 0 the loader, 1 to 22 the ground, 23 the mountains, 24 to 26 images, 27 sparks and flames, then packed parts. Drawing and loading need `$01` = `$37`; there interrupts go through the KERNAL (`$0314`),
+The map of memory is at the top of `ring/main.asm`. `$d800` to `$dfff` (RAM) is free, and 128 bytes each at `$2e80`, `$2f80` ... `$3680`. 37 banks: 0 the loader, 1 to 22 the ground, 23 the mountains, 24 to 26 images, 27 sparks and flames, then packed parts. Drawing and loading need `$01` = `$37`; there interrupts go through the KERNAL (`$0314`),
 otherwise `$01` = `$35`. Code that switches must lie below `$8000`.
 In the whole cartridge it is the third of four races: 60 of 64 banks. 512 KB with Magic Desk need a new firmware of the Ultimate (3.11, read in its source). Version 1.4.0 of the cartridge runs on the real Ultimate 64 of the user, also this race (31 December 2026).
 

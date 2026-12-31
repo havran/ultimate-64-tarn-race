@@ -250,21 +250,12 @@ _in_place:
 -   sta r_on,x
     dex
     bpl -
-    ldx #31             ; the sprites of our hovercraft
--   txa
-    and #3
-    tay
-    lda x_of_own,y
-    sta s_x,x
-    lda #8
-    sta s_c,x
-    dex
-    bpl -
     lda #0
     ldx #3
 -   sta s_on,x
     sta s_big,x
     sta s_msb,x
+    sta s_far,x
     sta s_phase,x
     lda #$17
     sta s_fine,x
@@ -278,6 +269,9 @@ _in_place:
     sta now_on
     sta now_big
     sta now_msb
+    sta now_set
+    sta f_n
+    sta coasted
     sta number_p
     sta new_pic
     sta set

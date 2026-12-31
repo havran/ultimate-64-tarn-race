@@ -117,7 +117,7 @@ steer_it:               ; one that is not in the picture steers half as often
     ldy #6
     cpx #0
     beq +
-    lda r_on,x
+    lda near_on,x
     eor pic_no
     beq _seen
     lda parity
@@ -586,7 +586,7 @@ touching:               ; pairs that are too near push each other away. Each sec
 _a  stx who
     .if RING                ; one that is not in the picture can only touch us
     ldy #1
-    lda r_on,x
+    lda near_on,x
     eor pic_no
     bne +
     .endif

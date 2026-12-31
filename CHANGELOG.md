@@ -3,7 +3,11 @@
 The files are on the [page of the releases](https://github.com/havran/ultimate-64-tarn-race/releases). Newest first.
 
 ## Not released yet
+### Better
+- 3D on any C64: up to eight rivals and other things at once in front of you, before only four. In a crowd rivals vanished again and again
+
 ### Repaired
+- 3D on any C64: rivals flashed at a wrong place for a moment when a picture took longer than usual
 - 3D on any C64: behind the finish the rows of who came when shook to the left and to the right
 
 ## 1.4.1 - 31 December 2026

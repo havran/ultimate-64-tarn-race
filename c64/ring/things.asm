@@ -6,9 +6,13 @@ N_MINES = N_BOXES + BOXES
 N_SCENE = N_MINES + MINES
 THINGS  = N_SCENE + 48
 IN_SIGHT = 8
-OBJECTS_FROM = 4        ; sprites 0 to 3 are we
+OBJECTS_FROM = 4        ; sprites 0 to 3 are we; above the line SWITCH_LINE they can be things far away
+SWITCH_LINE = 180       ; at_things in irq.asm comes in this line or up to 6 later (SWITCH in rings/rings.py)
+FAR_LINE = SWITCH_LINE - HORIZON    ; nothing of a thing that is less than this below the horizon is seen there
+SWITCH_LIFT = 14        ; when we are higher than this, the first line of our hovercraft would come too early
 SEVEN_LINE = NUMBER_Y + 43
     .cerror NUMBER_Y < 56, "PAL has 312 lines: a sprite at line 55 comes at line 311 too, and that costs time"
+BOX_FROM = 212          ; 64 * log2(250 texels / 25)
 WIDEST  = 188           ; so far beside the middle something can be seen, points
 LOWEST  = 150           ; lines below the horizon: nearer things are not shown
 HORIZON = 107           ; the line on the screen
@@ -124,11 +128,46 @@ objects:                ; a thing that was not in the picture the last time is a
     lda qa+1
     sbc qb+1
     sta swing+1
+    ldy #0              ; ---- in every second picture the things far away go on as in the last one (coast), twice when we are late
+    lda coasted
+    sty coasted
+    sta wa
+    tax
+    beq +
+    dex
+    bne _all_new        ; that were two
+    lda rings.hurry
+    cmp #1
+    bne _all_new
++   ldx f_n
+    beq _all_new
+    lda state           ; before the start we do not know yet how they move
+    cmp #2
+    bcc _all_new
+    lda lift+1
+    cmp #SWITCH_LIFT
+    bcs _all_new
+    lda old_qa+1        ; not over north
+    eor qa+1
+    cmp #2
+    bcs _all_new
+    dex
+-   ldy f_id,x
+    lda pic_no
+    sta r_on,y          ; nothing else looks at it now
+    dex
+    bpl -
+    ldx wa
+    inx
+    stx coasted
+_all_new:
     ldx #CRAFTS - 1     ; ---- the rivals
 _rival:
     lda r_on,x
     cmp last_pic
     beq +
+    cmp pic_no
+    beq _no_rival
     txa
     adc pic_no
     and #3
@@ -202,6 +241,8 @@ _next:
     lda r_on + N_SCENE - BOXES,x
 +   cmp last_pic
     beq +
+    cmp pic_no
+    beq _none
     txa
     adc pic_no
     and #3
@@ -216,17 +257,24 @@ _next:
     sta who
     ldy spot_y,x
     lda spot_x,x
-    jmp +
+    jsr at_tile
+    bcs _not
+    lda at_i            ; so far away it is only a few points, and three of them take the sprites of the rivals
+    cmp #BOX_FROM
+    bcs _not
+    bcc _seen           ; always
 _scene:
     txa
     adc #N_SCENE - BOXES - 1        ; the carry is set
     sta who
     ldy t_scene_y - BOXES,x
     lda t_scene_x - BOXES,x
-+   jsr at_tile
-    bcs +
+    jsr at_tile
+    bcs _not
+_seen:
     jsr into_list
-+   ldy make_x
+_not:
+    ldy make_x
 _none:
     iny
     cpy #8
@@ -489,6 +537,7 @@ into_list:              ; the nearest 8 stay
     ldx who             ; too near, but it was in the picture
     lda pic_no
     sta r_on,x
+    sta near_on,x
     lda #128
     sta r_q,x
     rts
@@ -567,10 +616,13 @@ make_sprites:
     stx msb_a
     stx msb_b
     stx big
-    lda #15
-    sta on_a
-    sta on_b
+    stx on_a
+    stx on_b
     jsr own
+    lda coasted
+    beq +
+    jsr coast
++
     sec                 ; more things than sprites: first what stands beside the road is left out, the farthest one first. Rivals, boxes and mines are more important
     lda seen_n
     sbc #8 - OBJECTS_FROM
@@ -598,19 +650,62 @@ _less:
     ldx make_n
     dec wb
     bne _less
-_enough:
+_enough:                ; ---- who gets which sprite: with more than four the near ones have 4 and so on, the next ones 0 and so on, the farthest ones the rest of 4 to 7
+    ldx #0
+    stx fars
+    lda coasted
+    bne _few
+    stx f_n
+    lda seen_n
+    sec
+    sbc #8 - OBJECTS_FROM
+    beq _few
+    bcc _few
+    sta wb
+    lda lift+1
+    cmp #SWITCH_LIFT
+    bcs _few
+-   ldy order,x         ; how many are near
+    lda seen_y,y
+    cmp #FAR_LINE
+    bcc +
+    inx
+    cpx seen_n
+    bne -
+    ldx #0              ; all of them
+    beq _few            ; always
++   lda wb
+    cpx #8 - OBJECTS_FROM + 1
+    bcc +
+    stx wb              ; more than four near ones: the farthest of those are not shown
+    lda seen_n
+    sbc wb              ; the carry is set
++   sta fars
+    sta f_n
+_few:
+    stx nears
     ldx #0
 _next:
     cpx seen_n
     beq _all
-    cpx #8 - OBJECTS_FROM
-    beq _hidden
     stx make_n
     lda order,x
     sta slot
     txa
-    clc
+    ldy fars
+    beq +
+    cpx nears
+    bcc +
+    sec
+    sbc nears
+    cmp fars
+    bcc _far            ; 0, 1 ...
+    txa
+    sbc fars            ; the carry is set
++   cmp #8 - OBJECTS_FROM
+    bcs _hidden
     adc #OBJECTS_FROM
+_far:
     tay
     lda bit_of,y
     sta make_bit
@@ -619,9 +714,15 @@ _next:
     adc make_s
     sta make_x
     jsr one_sprite
-    ldx make_n
-    cpx #3
-    bne +
+    lda make_bit
+    cmp #16
+    bcc _keep_far
+    ldy slot
+    ldx seen_id,y
+    lda pic_no
+    sta near_on,x
+    asl make_bit
+    bcc +
     ldy make_x          ; the last sprite is the big number until line SEVEN_LINE: something far away is not seen there
     ldx s_y,y
     cpx #SEVEN_LINE + 2
@@ -637,19 +738,67 @@ _next:
     ora #$7f
     and on_b
     sta on_b
-    ldx make_n
-+
++   ldx make_n
     inx
     bne _next           ; always
-_hidden:                ; no sprite is left for the others
+_keep_far:              ; what coast needs in the next picture
+    lda make_n
+    sec
+    sbc nears
+    tay
+    lda wb
+    sta f_xl,y
+    lda wb+1
+    sta f_xh,y
+    ldx slot
+    lda seen_id,x
+    sta f_id,y
+    cmp #CRAFTS         ; a shot or a mine: they are always asked
+    bcc +
+    cmp #N_BOXES
+    bcc _never
+    cmp #N_MINES
+    bcc +
+    cmp #N_SCENE
+    bcs +
+_never:
+    ldy #2
+    sty coasted
++   tay                 ; how it moves: the middle between what we thought and what it did, or the mistakes grow
+    lda seen_my,x
+    pha
+    lda seen_mq,x
+    clc
+    adc #80
+    cmp #160
+    lda #0
+    bcs +
+    lda seen_mq,x
++   ldx v_on,y
+    cpx last_pic
+    bne _first
+    #middle_of v_q
+    pla
+    #middle_of v_y
+    jmp _known
+_first:
+    sta v_q,y
+    pla
+    sta v_y,y
+_known:
+    lda pic_no
+    sta v_on,y
+    ldx make_n
+    inx
+    jmp _next
+_hidden:                ; no sprite is left for it
     ldy order,x
     lda seen_id,y
     tay
     lda last_pic
     sta r_on,y
     inx
-    cpx seen_n
-    bne _hidden
+    jmp _next
 _all:
     ldx set
     lda msb_a
@@ -659,12 +808,45 @@ _all:
     lda big
     sta s_big,x
     sta s_big+1,x
+    lda qa
+    sta old_qa
+    lda qa+1
+    sta old_qa+1
+    ldy f_n
+    tya
+    sta s_far,x
+    sta s_far+1,x
     lda on_a
-    sta s_on,x
+    cpy #0
+    bne +
+    ora #$0f            ; we
++   sta s_on,x
     lda on_b
-    sta s_on+1,x
+    cpy #0
+    bne +
+    ora #$0f
++   sta s_on+1,x
     rts
+fars    .byte 0
+nears   .byte 0
 bit_of  .byte 1, 2, 4, 8, 16, 32, 64, 128
+
+middle_of .macro        ; \1,y = the middle between that and a, signed, where a is when the difference is 1
+    sta wa
+    sec
+    sbc \1,y
+    bvc +
+    lda #0
++   cmp #$80
+    ror
+    bpl +
+    adc #0
++   sta wa+1
+    sec
+    lda wa
+    sbc wa+1
+    sta \1,y
+    .endm
 
 one_sprite:             ; slot -> sprite make_x
     ldx slot
@@ -743,11 +925,11 @@ _single:
 +   sta wide
     sty wa
     ldy block_of,x      ; the picture x, as in image_block
-    beq _bring
+    beq bring_it
     lda pic_no
     sta age - FIRST_BLOCK,y
     tya
-_there:
+it_is_there:
     ldx make_x
     sta s_p,x
     sta s_p + 8,x
@@ -772,7 +954,8 @@ _there:
     lda seen_xh,y
     adc #0
     sta wb+1
-    lda seen_mq,y       ; half of its own movement, if that is less than 80
+    lda seen_mq,y
+place_x:                ; wb = the left edge, a = its own movement: half of that, if it is less than 80
     clc
     adc #80
     cmp #160
@@ -826,10 +1009,10 @@ _b_done:
     sta on_b
 _r  rts
 
-_bring:
+bring_it:
     txa
     jsr image_block
-    jmp _there
+    jmp it_is_there
 
 kind_of:                ; thing y -> kind, a = its colour
     cpy #CRAFTS
@@ -1006,15 +1189,15 @@ _one:
     lda image
     jsr image_block
     ldy make_x
-    sta s_p,y
-    sta s_p + 8,y
+    sta o_p,y
+    sta o_p + 8,y
     iny
     rts
 _same:
     lda pic_no
-    ldx s_p,y
+    ldx o_p,y
     sta age - FIRST_BLOCK,x
-    ldx s_p + 1,y
+    ldx o_p + 1,y
     sta age - FIRST_BLOCK,x
     rts
 _it ldx make_s
@@ -1028,8 +1211,8 @@ _it ldx make_s
     and #1
     eor wa
 +   .for i = 0, i < 4, i += 1
-    sta s_y + i,x
-    sta s_y + 8 + i,x
+    sta o_y + i,x
+    sta o_y + 8 + i,x
     .endfor
     ldy #7              ; the lower ones shine with a shield
     lda shield
@@ -1039,12 +1222,9 @@ _it ldx make_s
     beq +
     ldy #3
 +   tya
-    sta s_c + 2,x
-    sta s_c + 3,x
-    sta s_c + 8 + 2,x
-    sta s_c + 8 + 3,x
+    sta o_c + 2,x
+    sta o_c + 8 + 2,x
     rts
-x_of_own .byte OWN_X, OWN_X + 24, OWN_X, OWN_X + 24
 image_block:            ; a = the number of an image -> a = the block where it is. There are 95 of them in the memory; one that is not there comes from the cartridge
     tax
     ldy block_of,x
