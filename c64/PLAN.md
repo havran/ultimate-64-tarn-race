@@ -40,7 +40,7 @@
   - Rýchlosť vo VICE, celé preteky s robotom, obrázky za sekundu na tratiach 1 až 4: PAL všade 25 (viac sa pri dvoch snímkach na obrázok nedá), NTSC 29,6 / 29,6 / 28,9 / 28,7. Na začiatku to bolo 24 až 25 a 22.
   - Cartridge má teraz štyri voľby (2D, 2D TURN, 3D, 3D TURBO) a 512 KB. Podľa zdrojového kódu Ultimate to chce firmvér aspoň 3.11.
   - Cartridge 1.4.0 (512 KB) na skutočnom Ultimate 31. 12. 2026: funguje, ale pocit z jazdy je horší než v 3D TURBO. Skutočný C64 ešte nie.
-  - **Súperi skákali** (tvoj postreh): pri dotyku odskočili naraz o 3 texely, druhá snímka obrázka prestreľovala a veľkosť s natočením kmitali. Opravené 31. 12. 2026 (VICE, PAL a NTSC), na Ultimate ešte nevyskúšané.
+  - **Súperi skákali** (tvoj postreh): pri dotyku odskočili naraz o 3 texely, druhá snímka obrázka prestreľovala a veľkosť s natočením kmitali. Opravené 31. 12. 2026 (VICE, PAL a NTSC), vydané v 1.4.1.
 
 - **Disketa D64** (tvoj nápad, 31. 12. 2026, vydaná v 1.4.0; `build/tarn-race.d64`): „2D", „2D TURN" a „3D TURBO" na jednej diskete, 182 blokov je voľných. Tá istá prvá obrazovka, len s tromi políčkami, a RUN/STOP + RESTORE sa na ňu vráti.
   - „3D" pre obyčajný C64 na nej nie je: počas pretekov potrebuje 176 KB hotových programov na kreslenie a C64 má 64 KB. Dve diskety by nepomohli, chýba pamäť, nie miesto na diskete.

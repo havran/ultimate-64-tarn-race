@@ -2,9 +2,11 @@
 
 The files are on the [page of the releases](https://github.com/havran/ultimate-64-tarn-race/releases). Newest first.
 
-## Not released yet
+## 1.4.1 - 31 December 2026
 ### Better
 - 3D on any C64: the rivals move smoothly. They jumped when somebody touched them, went too far in every second frame, and flickered between two sizes or two views
+
+Only the cartridge changed. The disk and the PRG are the same as in 1.4.0.
 
 ## 1.4.0 - 31 December 2026
 ### New
