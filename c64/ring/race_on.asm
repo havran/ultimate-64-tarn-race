@@ -3,18 +3,26 @@
 race_on:
     jsr begin_race
     jsr begin_show
-main:                   ; a picture has as many steps as frames went by
+main:                   ; a picture has as many steps as frames went by, but at most two while we are late: the others come when there is time. Else each picture that takes three frames
+                        ; has more to do in the next one, which takes three frames again ...
     lda grounds
     tax
     sec
     sbc before_
     stx before_
+    clc
+    adc owed
+    beq stepped
     cmp #STEPS_MOST + 1
     bcc +
     lda #STEPS_MOST
-+   sta steps
-    cmp #0
-    beq stepped
++   sta owed
+    ldx #2
+    ldy rings.hurry
+    dey
+    beq +
+    inx
++   stx steps
 _step:
     lda ntsc            ; 60 frames, 50 steps
     beq +
@@ -25,18 +33,30 @@ _step:
     bne _done           ; always
 +   jsr step
     inc ran
-_done:
     dec steps
+    beq _enough
+_done:
+    dec owed
     bne _step
+    beq stepped         ; always
+_enough:
+    dec owed
 stepped:
     jsr moves
     jsr camera
 seen:
     jsr objects
 shown:
-    jsr hud
-    jsr noises
+    jsr are_we_late     ; then the panel waits for the next picture, but only once
+    bne +
+    dec no_hud
+    beq ++
++   jsr hud
+    lda #1
+    sta no_hud
++   jsr noises
 made:
+    jsr are_we_late     ; for the drawing and the steps of the next picture
 -   lda grounds         ; wait until the beam has passed the top of the ground two frames after the last time
     sec
     sbc target
@@ -67,8 +87,11 @@ drawn:                  ; how late may the next one begin? If it takes as long a
     bne _long           ; more than a frame
     lda $d011
     bmi _short
-    lda #IN_TIME
-    sec
+    lda #IN_TIME - RESTS    ; if the next one is late it does less (rested), but not twice
+    ldx rings.rested
+    bne +
+    lda #IN_TIME + RESTS
++   sec
     sbc $d012
     bcs _early
     adc began           ; we were later than that
@@ -91,6 +114,26 @@ _short:
 _set:
     sta begin_by
     jmp main
+
+are_we_late:            ; -> zero flag: yes. rings.hurry: 1 yes, 0 no, $80 there is time for all rows: we came more than BEGIN lines too early
+    ldx #$80
+    lda grounds
+    sec
+    sbc target
+    bmi _it
+    bit $d011
+    bmi _it
+    lda $d012
+    cmp #FRAME_LINE
+    bcs _it
+    ldx #0
+    cmp #HURRY
+    bcc _it
+    inx
+_it:
+    stx rings.hurry
+    dex
+    rts
 
 begin_show:
     ldx turned          ; the speeds and the places in the field go round
@@ -263,6 +306,9 @@ _in_place:
     sta $0318
     lda #>stop_key
     sta $0319
+    lda #0
+    sta owed
+    sta no_hud
     lda grounds
     sta before_
     sta target

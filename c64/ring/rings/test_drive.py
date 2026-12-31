@@ -1,5 +1,5 @@
-"""python3 test_drive.py [pictures]: the 6502 code of the ground on the views of a race, one after the other (tools/sim.c with POSES), against the model: rows 0 to 3 may be those of the picture before, moved, but
-not twice; all others, and the colours of the marks, must be right. After ring/build.py and test_rings.py"""
+"""python3 test_drive.py [pictures]: the 6502 code of the ground on the views of a race, one after the other (tools/sim.c with POSES), against the model: rows 0 to 3 (0 to 6 in pictures with
+"hurry", half of them) may be those of the picture before, moved, but not twice; all others, and the colours of the marks, must be right. After ring/build.py and test_rings.py"""
 import os
 import re
 import subprocess

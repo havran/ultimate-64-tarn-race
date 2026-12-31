@@ -14,7 +14,7 @@ SPRITES = $e800
 CRAFTS  = 8             ; 0 is the player
 ACTORS  = 10            ; 8 our shot, 9 one of the rivals
 TRACKS  = 4
-STEPS_MOST = 4
+STEPS_MOST = 12         ; so many steps can wait, after that the race goes slower than the clock
 SCREEN_A = $4000        ; outside of a race
 LETTERS = $5000
 MAP     = $8000
@@ -118,6 +118,8 @@ before_ .byte ?         ; frames when the last steps were made
 steps   .byte ?
 ran     .byte ?         ; so many of them were made: things.asm
 fifth   .byte ?
+owed    .byte ?         ; frames that have no step yet
+no_hud  .byte ?         ; 0: the panel was left out in the last picture
 turn_of .byte ?         ; what the panel shows next
 pic_no  .byte ?
 k0      .byte ?         ; the first of the 180 directions in the picture

@@ -133,8 +133,8 @@ static void art(int r, int rel, int level, u8 *out) {
 
 /* ---- the marks on the ground: boost pads, ramps, the line. They are painted over a row when it is ready; one is a rectangle that we see from the front */
 #define SCALED (254 / 256.)          /* a number of the turned place for a texel */
-enum { FIRST_MARK_ROW = 3, SLOTS = 4, SHAPES = 7, MARK0 = 230, KINDS = 3, SIZES = 4 };
-static struct mark { int x, y, kind, lies, wide; } marks[TRACKS][16]; static int n_marks[TRACKS];     /* lies: its two tiles are side by side in x (0), in y (1), it is only one (2), a piece of the line of this track (3). wide: half of it, only for the line */
+enum { FIRST_MARK_ROW = 3, SLOTS = 4, SHAPES = 7, MARK0 = 230, KINDS = 3, SIZES = 4, ACROSS = 32 };
+static struct mark { int x, y, kind, lies, wide; } marks[TRACKS][16]; static int n_marks[TRACKS];     /* the last three are the line, its middle is the last one. lies: its two tiles are side by side in x (0), in y (1), it is only one (2), a piece of the line of this track (3). wide: half of it, only for the line */
 static signed char sin_k[RAYS], cos_k[RAYS];
 static u8 log_1[256], log_2[256], hyp[256], top_of[SIZES][256], end_of[SIZES][256], col_of[ROWS][256], size_k[RAYS];
 static const int wide_of[SIZES] = {8 * 254, 13 * 254, 16 * 254, 8 * 254};       /* half of it, 256ths of what SCALED says: seen along the two tiles, slanting, across, only one */
@@ -152,7 +152,7 @@ static void mark_tables(void) {
     for (k = 0; k < TRACKS; k++) for (i = 0; i < track[k].marks; i++) {      /* the line is three pieces beside each other, together the road without its kerbs */
         int *q = track[k].mark[i], j; double w = (track[k].half - KW - 1) / 3;
         if (q[0] < 2) marks[k][n_marks[k]++] = (struct mark){q[2], q[3], q[0], q[1] < 2 ? 2 : q[2] % 16 == 0 ? 0 : 1, 0};
-        else for (j = -1; j < 2; j++) marks[k][n_marks[k]++] = (struct mark){q[2] + near_(2 * w * j), q[3], 2, 3, near_(w * 254 + 100)};
+        else for (j = -1; j < 2; j++) marks[k][n_marks[k]++] = (struct mark){q[2] + near_(2 * w * (int[]){-1, 1, 0}[j + 1]), q[3], 2, 3, near_(w * 254 + 100)};
     }
 }
 static const char *shape[KINDS] = {"3333" ".33." ".33." "3..3" "3..3" "3333" "3333" "3333", "2222" "2222" "2222" "3333" "3333" "3333" "3333" "3333", "33.." "33.." "33.." "33.." "..33" "..33" "..33" "..33"};     /* 3: the colour of the mark, 2: that of the ice */
@@ -175,10 +175,11 @@ static long c_plain, c_bail, c_edge, g_plain, g_bail, g_edge, out_of_range; stat
 static void find_marks(void) {
     int i, r, cx = floor(camx), cy = floor(camy), me = t - track; memset(n_items, 0, sizeof n_items);
     for (i = n_marks[me] - 1; i >= 0; i--) {
-        struct mark *q = marks[me] + i; int size = q->lies > 1 ? 3 : q->lies ? 2 - size_k[k0] : size_k[k0], wide = q->wide ? q->wide : wide_of[size], dx = q->x - cx, dy = q->y - cy; if (abs(dx) > 127 || abs(dy) > 127) continue;
+        struct mark *q = marks[me] + i; int size = q->lies > 1 ? 3 : q->lies ? 2 - size_k[k0] : size_k[k0], wide = q->wide ? q->wide : wide_of[size], me_ = i, dx = q->x - cx, dy = q->y - cy; if (abs(dx) > 127 || abs(dy) > 127) continue;
         int z = dx * cos_k[k0] + dy * sin_k[k0], o = dy * cos_k[k0] - dx * sin_k[k0]; if (z < 0 || o < -55 * 256 || o >= 55 * 256) continue;
         int z8 = z * 2 >> 8, o8 = abs(o * 2 >> 8); if (z8 < 16 || o8 >= z8) continue;
-        int d = log_2[z8] + hyp[log_1[z8] - log_1[o8]], a = top_of[size][d], b = end_of[size][d], el = o * 2 + 32768 - wide >> 8, er = o * 2 + 32768 + wide >> 8;
+        int d = log_2[z8] + hyp[log_1[z8] - log_1[o8]], a = top_of[size][d], b = end_of[size][d]; if (a >= b) continue; if (q->wide && me_ == n_marks[me] - 1 && abs(cos_k[k0]) <= ACROSS && o8 < 80) wide *= 3, i -= 2;      /* we look straight at the line: all three pieces as one */
+        int el = o * 2 + 32768 - wide >> 8, er = o * 2 + 32768 + wide >> 8;
         for (r = a >> 2; a < b; r++) {
             int e = r * 4 + 4 < b ? 4 : b - r * 4, u = a & 3, n = e - u, k = u ? e == 4 ? u : u + e > 4 ? 4 - n : 3 + n : e == 4 ? 0 : 3 + e; a = r * 4 + 4;
             u8 from = col_of[r][el], to = col_of[r][er]; if (from < to && n_items[r] < SLOTS) items[r][n_items[r]++] = (struct item){from, to, MARK0 + q->kind * SHAPES + k};
@@ -270,6 +271,18 @@ static void pictures(const char *name, int n, char **v) {      /* track:point:si
     fclose(f);
 }
 /* ---- for rings.py */
+static void write_boxes(FILE *f) {                 /* for each k0: where a mark can be (steps of 8 texels, from the step in which the camera is) so that we see something of it: first and last one in x and in y */
+    int i, r, dx, dy, lies, wide = 0; for (i = 0; i < TRACKS; i++) for (r = 0; r < n_marks[i]; r++) if (marks[i][r].wide > wide) wide = marks[i][r].wide;
+    t = track; n_marks[0] = 1; camx = camy = 512;
+    for (k0 = 0; k0 < RAYS; k0++) {
+        int b[4] = {99, -99, 99, -99}, d[2];
+        for (dy = -127; dy < 128; dy += 2) for (dx = -127; dx < 128; dx += 2) for (lies = 0; lies < 4; lies++) {
+            marks[0][0] = (struct mark){512 + dx, 512 + dy, 0, lies, lies == 3 ? wide : 0}; find_marks(); int any = 0; for (r = 0; r < ROWS; r++) any |= n_items[r]; if (!any) continue;
+            d[0] = dx, d[1] = dy; for (i = 0; i < 2; i++) { int from = floor((d[i] - 1) / 8.), to = ceil((d[i] + 1) / 8.); if (from < b[2 * i]) b[2 * i] = from; if (to > b[2 * i + 1]) b[2 * i + 1] = to; }
+        }
+        for (i = 0; i < 4; i++) fputc(b[i], f);
+    }
+}
 static void write_tables(const char *name) {
     FILE *f = fopen(name, "wb"); int r, k, i, j, x, m;
     for (r = 0; r < ROWS; r++) {
@@ -282,7 +295,7 @@ static void write_tables(const char *name) {
     for (i = 0; i < TRACKS; i++) for (t = track + i, m = 0; m < MAPS; m++) { int n = 1024 / es[m]; for (j = 0; j < n; j++) fwrite(t->what[m][j], 1, n, f); for (j = 0; j < n; j++) fwrite(t->far_[m][j], 1, n, f); }
     fwrite(sin_k, 1, RAYS, f); fwrite(cos_k, 1, RAYS, f); fwrite(log_1, 1, 256, f); fwrite(log_2, 1, 256, f); fwrite(hyp, 1, 256, f); fwrite(size_k, 1, RAYS, f); fwrite(top_of, 1, SIZES * 256, f); fwrite(end_of, 1, SIZES * 256, f); for (r = 0; r < ROWS; r++) fwrite(col_of[r], 1, 256, f);
     for (i = 0; i < TRACKS; i++) { fputc(n_marks[i], f); for (k = 0; k < 16; k++) { struct mark *q = marks[i] + k; u8 h[8] = {q->x, q->x >> 8, q->y, q->y >> 8, q->kind, q->lies, q->wide, q->wide >> 8}; fwrite(h, 1, 8, f); } }
-    fclose(f);
+    write_boxes(f); fclose(f);
 }
 static void write_drive(const char *log, const char *name) { /* the same for a race of the simulator (tools/sim.c, POSES=): one picture after the other; the first number is the track */
     FILE *f = fopen(name, "wb"), *g = fopen(log, "r"); int i, x, y, k, r, c;

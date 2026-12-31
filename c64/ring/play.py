@@ -15,8 +15,8 @@ PAL = [(0, 0, 0), (255, 255, 255), (129, 51, 56), (117, 206, 200), (142, 60, 151
 
 
 class Ring(emu.Vice):
-    def __init__(self, ntsc=False, cycles=3 * 10 ** 9):
-        super().__init__(os.path.join(emu.ROOT, "build", "ring.crt"), ntsc=ntsc, cycles=cycles)
+    def __init__(self, ntsc=False, cycles=3 * 10 ** 9, more=()):
+        super().__init__(os.path.join(emu.ROOT, "build", "ring.crt"), ntsc=ntsc, cycles=cycles, more=more)
         self.n, self.ids, self.stick, self.ntsc = emu.labels("ring"), None, None, ntsc
 
     def pc(self, address):

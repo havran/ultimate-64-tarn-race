@@ -1,11 +1,12 @@
 # TARN RACE for the C64
 
-The hovercraft race on the half melted moon Tarn, seen from above, for **any C64** (PAL or NTSC, no expansion needed): four tracks, seven rivals, drifts, boosts, items and a cup.
-It scrolls in all directions with 50 pictures a second. The same race in 3D, for the Ultimate 64 at 64 MHz, is in [the folder above](../README.md).
+The hovercraft race on the half melted moon Tarn, in 3D and seen from above, for **any C64** (PAL or NTSC, no expansion needed): four tracks, seven rivals, drifts, boosts, items and a cup.
+The race for the Ultimate 64 at 64 MHz is in [the folder above](../README.md).
 
 | | |
 | --- | --- |
 | ![The choice at the start](docs/choice.png) | ![Seen from above](docs/above.png) |
+| ![3D on a plain C64](docs/ring.png) | ![Behind the finish](docs/ring_end.png) |
 | ![The map turns](docs/turning.png) | ![Results](docs/results.png) |
 
 **[The cartridge](https://github.com/havran/ultimate-64-tarn-race/releases/latest)** (CRT, Magic Desk, 512 KB) has four versions of the race:
@@ -14,7 +15,7 @@ It scrolls in all directions with 50 pictures a second. The same race in 3D, for
 | --- | --- | --- |
 | **2D** | from above, 50 pictures a second | any C64 |
 | **2D TURNING** | from above, the map turns so that we always drive up; 25 pictures a second on PAL, about 28 on NTSC, 50 or 60 with the turbo of an Ultimate 64 | any C64 |
-| **3D** | behind the hovercraft, nearly the race of the Ultimate 64; about 24 pictures a second on PAL, 22 on NTSC (VICE) | any C64 |
+| **3D** | behind the hovercraft, nearly the race of the Ultimate 64; 25 pictures a second on PAL, about 29 on NTSC (VICE) | any C64 |
 | **3D TURBO** | the race of the Ultimate 64, also for two players | 64 MHz and a REU |
 
 At the start it looks for 64 MHz and a REU. Left / right chooses, fire starts; RUN/STOP + RESTORE comes back to this choice. 2D, 2D TURNING and 3D TURBO were played on a real Ultimate 64; the 3D race for any C64, and a C64 without an Ultimate, were only tried in emulators.

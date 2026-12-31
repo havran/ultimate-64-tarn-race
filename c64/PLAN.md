@@ -35,7 +35,9 @@
   (mapa v kruhoch okolo kamery, hotové programy v cartridge), ty si ho vybral.
   - Je tam: štyri trate s farbami, zrýchľovacie polia, rampy, štartová čiara, pruhované okraje cesty, hory, sedem súperov, boxy, strely, míny, štít, drift, skok, závetrie, veci vedľa cesty, veľké číslo miesta, titulka, výsledky, pohár, mená a rekordy.
   - Nie je tam: hra pre dvoch (split screen sme vynechali, ako si dovolil). Naraz vidno najviac štyri veci okrem nás.
-  - Rýchlosť vo VICE na PAL, celé preteky s robotom: 24,7 / 24,8 / 24,0 / 23,9 obrázka za sekundu na tratiach 1 až 4. Na NTSC 21,9 (20 s štvrtej trate).
+  - Pribudlo 31. 12. 2026: za cieľom sa hore postupne objavuje, kto kedy prišiel, a dole preteky bežia ďalej; iskry pri drifte a plamene pri zrýchlení; pred ďalším kolom pohára text, o koľko bodov si za kým; pohár pre prvých troch.
+    Veci vedľa cesty už neblikajú. Konzultant zrýchlil kreslenie zeme (vzdialené riadky sa kreslia na striedačku, a keď obrázok mešká, robí sa len to dôležité). Lampy a vlajky majú stĺpik aj z diaľky.
+  - Rýchlosť vo VICE, celé preteky s robotom, obrázky za sekundu na tratiach 1 až 4: PAL všade 25 (viac sa pri dvoch snímkach na obrázok nedá), NTSC 29,6 / 29,6 / 28,8 / 28,5. Na začiatku to bolo 24 až 25 a 22.
   - Cartridge má teraz štyri voľby (2D, 2D TURN, 3D, 3D TURBO) a 512 KB. Podľa zdrojového kódu Ultimate to chce firmvér aspoň 3.11.
   - Skutočný C64 ani Ultimate ešte nie.
 
@@ -45,7 +47,7 @@
   Staršia verzia s dvomi hrami na skutočnom Ultimate 29. 12. 2026: REU našla hneď, turbo po 4,4 s a 3D sa spustilo (ešte verzia, ktorá štartovala sama).
 
 ## Ďalej
-- 3D na obyčajnom C64: vyskúšať na Ultimate bez turba; viac vecí v obraze naraz (sprity použité dvakrát), ak na to zostane čas; rovnomernejší obraz na NTSC.
+- 3D na obyčajnom C64: vyskúšať na Ultimate bez turba; rovnomernejší obraz na NTSC. Viac ako štyri veci v obraze naraz nepôjdu, sú pridrahé (odhad).
 - Vyskúšať cartridge na Ultimate: raz s turbom a REU, raz bez nich.
 - Doladiť obťažnosť súperov v 2D podľa hrania.
 - Tretí režim „otáčavá mapa" (pôvodne „3D s REU bez turba", tvoj nápad pre C64 s Ultimate II+). Ukážka na PC je hotová (`rails/`, vyrobí ju `python3 rails/scene.py`) a má obe možnosti:

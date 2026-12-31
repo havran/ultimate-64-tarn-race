@@ -137,7 +137,10 @@ _squares:
     asl
     asl
     adc ptr
-    sbc #7 - 1          ; the carry is clear: less 7, y starts with 7
+    bcc +
+    inc ptr+1
++   sec
+    sbc #7              ; y starts with 7
     sta ptr
     bcs +
     dec ptr+1

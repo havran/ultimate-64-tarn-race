@@ -4,7 +4,7 @@
 half melted moon Tarn, eight hovercraft, drifts, boosts and items, for one player or for two on a split screen.
 Written in 6502 assembly.
 
-**[Download the game](https://github.com/havran/ultimate-64-tarn-race/releases/latest)**: a cartridge (CRT) with this race and two versions for any C64, or this race alone (PRG)
+**[Download the game](https://github.com/havran/ultimate-64-tarn-race/releases/latest)**: a cartridge (CRT) with this race and three versions for any C64, or this race alone (PRG)
 
 | | |
 | --- | --- |
@@ -16,13 +16,13 @@ second on PAL and 30 on NTSC.
 
 ## For any C64: `c64/`
 
-[c64/](c64/README.md) has the same race for a plain C64 without turbo and REU, seen from above, in two versions: with a map
-that stands still and with one that turns. A cartridge has them and the 3D race together; one chooses at the start.
+[c64/](c64/README.md) has the same race for a plain C64 without turbo and REU: in 3D too, nearly the same race as here with 25 pictures
+a second, and seen from above, with a map that stands still or with one that turns. A cartridge has all of them and this race together; one chooses at the start.
 It is in the [download](https://github.com/havran/ultimate-64-tarn-race/releases/latest) too.
 
 | | |
 | --- | --- |
-| ![The choice at the start](c64/docs/choice.png) | ![The map turns](c64/docs/turning.png) |
+| ![The choice at the start](c64/docs/choice.png) | ![3D on a plain C64](c64/docs/ring.png) |
 
 ## What you need
 

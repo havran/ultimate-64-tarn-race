@@ -1,9 +1,6 @@
-; The marks on the ground: boost pads, ramps, the line. rings.py puts this into the bank behind the rings, with its tables (SINE ... COL); ringcode.asm calls it.
-; find: which marks do we see, and which cells of which rows are they? A mark is a rectangle on the ground that we see from the front. paint: when a row is ready, over it.
-        jmp find
-        jmp paint
-
-; ---- find: zero page behind PZ, which is not in use yet
+; The marks on the ground: boost pads, ramps, the line. rings.py puts this into the bank behind the rings, with its tables (SINE ... COL); ringcode.asm calls it before the rows are drawn.
+; find: which marks do we see, and which cells of which rows are they? A mark is a rectangle on the ground that we see from the front. ringpaint.asm paints them when a row is ready.
+; Piece n (0 to 3) of a row has the number row + 16 * n. Zero page behind PZ, which is not in use yet
 c_l     = PZ                    ; pointers into the table of squares: sum and difference, lower and upper bytes, with the cosine
 c_h     = PZ + 2
 cd_l    = PZ + 4
@@ -24,8 +21,10 @@ cx_l    = PZ + 24               ; our place - 128
 cx_h    = PZ + 25
 cy_l    = PZ + 26
 cy_h    = PZ + 27
-lx      = PZ + 28               ; the first eighth that can be near enough
+lx      = PZ + 28               ; the first one that can be near enough
 ly      = PZ + 29
+wx      = PZ + 30               ; and how many
+wy      = PZ + 31
 size_of = PZ + 46               ; 4 bytes: tiles side by side in x, in y, only one, a piece of the line
 size    = PZ + 33
 mk      = PZ + 34
@@ -38,38 +37,52 @@ row     = PZ + 40
 table_p     = PZ + 41
 at_left    = PZ + 43
 rows_p  = PZ + 44
+plain   = PZ + 32
+this    = PZ + 40 + 13          ; the character of this row
+at_right = PZ + 40 + 14
+straight = PZ + 40 + 15          ; $80: we look straight at the line
+o_8     = PZ + 40 + 16          ; o without its sign, texels
 wide_l  = PZ + 50
 wide_h  = PZ + 51
 
-find    lda #0
+find    lda has                 ; what the last picture had has to go
+        sta any
+        beq +
+        lda #0
+        sta has
         .for i = FIRST_MARK_ROW, i < ROWS, i += 1
         sta N_ITEMS + i
         .endfor
-        lda has                 ; what the last picture had has to go
-        sta any
-        lda #0
-        sta has
-        lda #$ff
++       lda #$ff
         sta size_of
+        ldy RAY0                ; the box around what can be seen in this direction, in steps of 8 texels; for y it is that of the direction 90 degrees before
+        lda SIZE_K,y
+        lsr
+        lsr
+        tax
         sec
         lda OWN_X+1
-        sbc #16
+        adc BOX_FROM,x
         sta lx
-        sec
+        clc
         lda OWN_Y+1
-        sbc #16
-        sta ly
+        adc BOX_FROM + 15,x
+        sta ly                  ; one less than lx would be: the carry is clear below
+        lda BOX_WIDE,x
+        sta wx
+        lda BOX_WIDE + 15,x
+        sta wy
         ldx MARKS
         dex
         bmi _end
 _loop   lda MARK_X8,x
         sec
         sbc lx
-        cmp #33
+        cmp wx
         bcs _next
         lda MARK_Y8,x           ; the carry is clear
         sbc ly
-        cmp #32
+        cmp wy
         bcs _next
         jsr near
 _next   dex
@@ -188,6 +201,7 @@ ready   sec
         jmp none
 +
         tax
+        stx o_8
         ; how far away it is, as a logarithm: which lines
         ldy z_h
         lda LOG_1,y
@@ -245,11 +259,32 @@ ready   sec
         beq +
         sta wide_h
         lda MARK_WL,y
+        sta wide_l
+        bit straight              ; the line is the last three marks, the middle one behind the others: seen from the front all three are one
+        bpl ++
+        iny
+        cpy MARKS
+        bne ++
+        ldy o_8                 ; (or it would not fit into the tables)
+        cpy #80
+        bcs ++
+        ldy wide_h              ; three times as wide
+        asl
+        rol wide_h
+        clc
+        adc wide_l
+        sta wide_l
+        tya
+        adc wide_h
+        sta wide_h
+        dec mk                  ; go on behind the other two
+        dec mk
         jmp ++
 +       lda wide_hi,x
         sta wide_h
         lda wide_lo,x
-+       sta wide_l
+        sta wide_l
++
         lda o_l
         sec
         sbc wide_l
@@ -264,56 +299,76 @@ ready   sec
         adc wide_h
         eor #128
         sta right
-next_row lda row
+        ldy mk
+        lda MARK_CHAR,y         ; the character of a whole row
+        sta plain
+        ldx up                  ; the first row
+        lda row
+        cmp last
+        bne +
+        txa
+        ora last_e
+        jmp ++
++       txa
+        ora #3
++       tax
+        clc
+        lda shape_of,x
+        adc plain
+        sta this
+        ldx row
+        txa
         clc
         adc #(>COL) - FIRST_MARK_ROW
-        sta table_p + 1
+        sta table_p + 1         ; its lower half is 0
+next_row
+        ldy right               ; which cells
+        lda (table_p),y
         ldy left
-        lda (table_p),y
-        sta at_left
-        ldy right
-        lda (table_p),y
-        cmp at_left
+        cmp (table_p),y
         beq skip_row
         bcc skip_row
-        pha
-        ldx row
+        sta at_right
+        lda (table_p),y
         ldy N_ITEMS,x
-        cpy #SLOTS
-        bcs full_row
+        bne another
         inc N_ITEMS,x
-        tya
-        adc row_4,x
-        tax
-        pla
-        sta ITEM_TO,x
-        lda at_left
         sta ITEM_FROM,x
-        lda up
-        ldy row
-        cpy last
-        bne +
-        ora last_e
-        bcs ++                  ; the carry is set
-+       ora #3
-+       tay
-        lda shape_of,y
-        ldy mk
-        clc
-        adc MARK_CHAR,y
+        lda at_right
+        sta ITEM_TO,x
+        lda this
         sta ITEM_CHAR,x
-        lda #1
         sta has
-skip_row   lda #0
-        sta up
-        lda row
-        inc row
-        cmp last
+skip_row
+        lda plain
+        sta this
+        inc table_p + 1
+        inx
+        cpx last
         bcc next_row
+        beq last_row
 none    ldx mk
         rts
-full_row   pla
-        jmp skip_row
+last_row ldy last_e
+        clc
+        lda shape_of,y
+        adc plain
+        sta this
+        bne next_row            ; always
+another cpy #SLOTS
+        bcs skip_row
+        inc N_ITEMS,x
+        sta at_left
+        txa
+        ora times_16,y
+        tay
+        lda at_left
+        sta ITEM_FROM,y
+        lda at_right
+        sta ITEM_TO,y
+        lda this
+        sta ITEM_CHAR,y
+        bne skip_row            ; always
 prepare lda OWN_X+1              ; our place - 128, texels
         sta cx_l
         lda OWN_Y+1
@@ -343,7 +398,16 @@ prepare lda OWN_X+1              ; our place - 128, texels
         sta i + 1
         .endfor
         ldy RAY0
-        ldx SIZE_K,y
+        lda COSINE,y
+        sec
+        sbc #128 - ACROSS
+        cmp #2 * ACROSS + 1
+        ror                     ; the carry is clear: we look along y, over the line
+        eor #128
+        sta straight
+        lda SIZE_K,y
+        and #3
+        tax
         stx size_of
         lda two_less,x
         sta size_of + 1
@@ -370,220 +434,18 @@ prepare lda OWN_X+1              ; our place - 128, texels
         ldx mk
         rts
 
-; ---- paint: x = the row. A row remembers which cells of the colour RAM are not the sea (from, to, the colour; 0: more than one)
-paint   lda N_ITEMS,x
-        ora WAS_TO,x
-        bne +
-        rts
-+       stx row_now
-        lda row_lo,x
-        sta scr
-        lda #>chars
-        sta mid + 1
-        lda N_ITEMS,x
-        bne +
-        lda row_hi,x
-        ora #$d8
-        sta scr + 1
-        jsr sea_again           ; nothing here any more
-        ldx row_now
-        lda #0
-        sta WAS_FROM,x
-        sta WAS_TO,x
-        sta WAS_COL,x
-        rts
-+       sta count
-        lda row_hi,x
-        sta scr + 1
-        lda row_4,x
-        sta item
-_item   ldy item                ; the characters
-        lda ITEM_TO,y
-        sec
-        sbc ITEM_FROM,y
-        tax
-        lda into_chars,x
-        sta mid
-        lda ITEM_FROM,y
-        tax
-        lda ITEM_CHAR,y
-        sta end                 ; (only for a moment)
-        txa
-        tay
-        lda end
-        jsr go_on
-        inc item
-        dec count
-        bne _item
-        lda scr + 1             ; the colours: is it one piece?
-        ora #$d8
-        sta scr + 1
-        ldy row_now
-        lda N_ITEMS,y
-        sta count
-        ldx row_4,y
-        lda ITEM_FROM,x
-        sta first
-        lda ITEM_TO,x
-        sta behind
-        jsr colour_x
-        sta colour
-_more   dec count
-        beq _one
-        inx
-        jsr colour_x
-        cmp colour
-        beq +
-        jmp several
-+       lda behind
-        cmp ITEM_FROM,x
-        bcs +
-        jmp several
-+       lda ITEM_TO,x
-        cmp first
-        bcs +
-        jmp several
-+       cmp behind
-        bcc +
-        sta behind
-+       lda ITEM_FROM,x
-        cmp first
-        bcs _more
-        sta first
-        bcc _more
-_one    ldx row_now
-        lda WAS_COL,x
-        cmp colour
-        beq _same
-        jsr sea_again
-        lda behind
-        sta end
-        ldy first
-        lda colour
-        jsr fill
-        jmp remember
-_same   lda WAS_FROM,x          ; the same colour: only what changes
-        cmp first
-        bne +
-        lda WAS_TO,x
-        cmp behind
-        bne +
-        rts
-+       lda WAS_TO,x            ; the sea at the left of it
-        cmp first
-        bcc +
-        lda first
-+       sta end
-        ldy WAS_FROM,x
-        lda sea_colour
-        jsr fill
-        ldx row_now
-        lda WAS_TO,x            ; and at the right
-        sta end
-        ldy WAS_FROM,x
-        cpy behind
-        bcs +
-        ldy behind
-+       lda sea_colour
-        jsr fill
-        ldx row_now
-        lda WAS_FROM,x          ; what is new at the left
-        cmp behind
-        bcc +
-        lda behind
-+       sta end
-        ldy first
-        lda colour
-        jsr fill
-        ldx row_now
-        lda behind              ; and at the right
-        sta end
-        ldy WAS_TO,x
-        cpy first
-        bcs +
-        ldy first
-+       lda colour
-        jsr fill
-remember ldx row_now
-        lda first
-        sta WAS_FROM,x
-        lda behind
-        sta WAS_TO,x
-        lda colour
-        sta WAS_COL,x
-        rts
-several ldx row_now             ; more than one colour, or something between them
-        jsr sea_again
-        ldx row_now
-        lda N_ITEMS,x
-        sta count
-        lda row_4,x
-        sta item
-        lda #COLS
-        sta first
-        lda #0
-        sta behind
--       ldx item
-        lda ITEM_TO,x
-        sta end
-        cmp behind
-        bcc +
-        sta behind
-+       jsr colour_x
-        ldy ITEM_FROM,x
-        cpy first
-        bcs +
-        sty first
-+       jsr fill
-        inc item
-        dec count
-        bne -
-        lda #0
-        sta colour
-        beq remember
-
-sea_again lda WAS_TO,x
-        sta end
-        ldy WAS_FROM,x
-        lda sea_colour
-fill    cpy end                 ; a into the colour RAM, cells y to end - 1; x is lost
-        bcs +
-        sty mid                 ; (only for a moment)
-        pha
-        lda end
-        sbc mid                 ; the carry is clear: one less
-        tax
-        lda into_chars + 1,x
-        sta mid
-        pla
-go_on   jmp (mid)
-+       rts
-colour_x ldy ITEM_CHAR,x        ; the colour of piece x
-        lda kind_of - MARK_0,y
-        tay
-        lda mark_colour,y
-        rts
-        .cerror (* & 255) + 3 * COLS > 255, "the chain has to lie in one page"
-chars   .rept COLS
-        sta (scr),y
-        iny
-        .endrept
-chars_end rts
-
 ; ---- small tables: rings.py puts them behind the tables with 180 numbers
 small_1 .segment
 deep_hi .byte >TOP_16, >TOP_11, >TOP_8, >TOP_8
 wide_lo .byte <WIDE_0, <WIDE_1, <WIDE_2, <WIDE_3
 wide_hi .byte >WIDE_0, >WIDE_1, >WIDE_2, >WIDE_3
-row_4   .byte 4 * range(ROWS)
+times_16 .byte 0, 16, 32, 48
 ; first pair of lines * 4 + last one -> 0 whole, 1 to 3 without the first ones, 4 to 6 only the first ones
 shape_of .byte 4, 5, 6, 0,  0, 4, 5, 1,  0, 0, 3, 2,  0, 0, 0, 3
 
 two_less .byte 2, 1, 0
-kind_of .byte 0,0,0,0,0,0,0, 1,1,1,1,1,1,1, 2,2,2,2,2,2,2
         .endsegment
-small_2 .segment
-row_lo  .byte <(SCREEN + 40 * range(ROWS))
-row_hi  .byte >(SCREEN + 40 * range(ROWS))
-into_chars .byte <(chars_end - 3 * range(COLS + 1))
+small_2 .segment                ; for each 18 degrees: where the box begins, less 1, and how wide it is
+BOX_FROM .byte BOX_FROM_
+BOX_WIDE .byte BOX_WIDE_
         .endsegment

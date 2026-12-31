@@ -78,6 +78,13 @@ def shrink(rows, wide, high, whole):
             if wide < 9:
                 n[BLACK] *= .55                         # a small one would be only its outline
             line.append(max(range(4), key=lambda k: (n[k], k == OWN)))
+        if not any(line):                               # a pole is thinner than a point: it must not have holes
+            y0, y1 = y * H / high, (y + 1) * H / high
+            part = [rows[yy] for yy in range(int(y0), min(H, math.ceil(y1 - 1e-9)))]
+            seen = [(x * wide // W, r[x]) for r in part for x in range(W) if r[x]]
+            if len(seen) * 2 >= len(part):
+                x = max(range(wide), key=lambda x: sum(s[0] == x for s in seen))
+                line[x] = max(range(1, 4), key=lambda k: (sum(s == (x, k) for s in seen), k == OWN))
         out.append(line)
     return out
 

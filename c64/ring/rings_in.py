@@ -24,9 +24,10 @@ def main(out):
             return f.read()
     data = read("out", "rings.bin")
     main.banks = [data[i:i + 8192] for i in range(0, len(data), 8192)]
-    assert len(main.banks) == SKY - 1
+    assert len(main.banks) == SKY       # in the last one is a part of the marks (ringpaint.asm)
     program, sky = pan.main()
-    main.banks.append(program)
+    assert not any(a and b for a, b in zip(program, main.banks[-1]))
+    main.banks[-1] = bytes(a | b for a, b in zip(program, main.banks[-1]))
     main.rams = []                      # for each track: the memory with its maps, from $1000 on
     for i in range(4):
         ram = bytearray(65536)

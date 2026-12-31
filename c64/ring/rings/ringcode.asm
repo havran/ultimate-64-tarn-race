@@ -1,6 +1,6 @@
 ; The ground of the 3D race for a plain C64: draw. It needs out/rings.inc before it (rings.py), the tables of out/ram.bin in the memory, the maps of a track (spread) and the rings in the cartridge.
 ; Before: camx, camy = the camera, 1/32 of a texel (0 to 32767), k0 = the direction of the first column, 2 degrees each (0 to 179), $01 = $37 (interrupts are allowed, through $0314).
-; It writes $c140 to $c36f and the colour RAM of the marks, nothing above or below. Zero page: $02 to $1a, $30 to $3a, $40 to $81. This code must lie below $8000, the cartridge is over the rest:
+; hurry: not 0 when it comes late; then it does less. It writes $c140 to $c36f and the colour RAM of the marks, nothing above or below. Zero page: $02 to $1a, $30 to $3a, $40 to $81. This code must lie below $8000, the cartridge is over the rest:
 ; it begins where it is included, and goes on at $6c00.
 
 fill    .macro          ; pointers to the rows of the map around the camera: \1 table of the rows (lower, upper), \2 how many
@@ -91,7 +91,8 @@ move    .macro                  ; a row that is not drawn in this picture
 marks_  .macro
         lda any
         beq +
-        ldx bank_0 + ROWS - 1   ; the bank behind the last ring
+        ldx bank_0 + ROWS - 1   ; the second bank behind the last ring
+        inx
         inx
         stx $de00
         ldx #\1
@@ -163,9 +164,19 @@ _some   sta turned_by
         cmp #3
         bcc +
         lda #1
-        bne +                   ; always
++       ldx hurry               ; $80: all rows, there is time. 1, the program is late: rows 4 to 6 too are only moved, if they were not the last time
+        bmi _all
+        beq +
+        ldx rested
+        beq _rest
+        ldx #0
+        beq +                   ; always
+_rest   inx
+        bne +
 _all    lda #0
-+       sta stays               ; 0: no row, 1: rows 0 and 1, 2: rows 2 and 3
+        tax
++       stx rested
+        sta stays               ; 0: no row, 1: rows 0 and 1, 2: rows 2 and 3
         lsr
         bcc +
         jmp nearer
@@ -261,25 +272,55 @@ _far_done
         #move 2
         jmp _is_2
 _draw_2 #row_2 2
-_is_2   lda stays
-        and #2
-        beq _draw_3
-        lda N_ITEMS + 3         ; marks have a colour, that does not move
-        ora WAS_TO + 3
-        bne _draw_3
-        #move 3
-        jmp _is_3
-_draw_3 #row_2 3
-        #marks_ 3
-_is_3
+_is_2
         .cerror MOVED != 4 || SPLIT != 2 || FIRST_MARK_ROW != 3
-        .for i = MOVED, i < WHOLE, i += 1
+        .for i = 3, i < WHOLE, i += 1
+        .block
+        .if i < MOVED
+        lda stays
+        and #2
+        .else
+        lda rested
+        .endif
+        beq draw_it
+        lda N_ITEMS + i         ; marks have a colour, that does not move
+        ora WAS_TO + i
+        bne draw_it
+        #move i
+        jmp it_is
+draw_it
+        .if i < WHOLE - 1       ; its last group of cells goes on in the next row, which may stay
+        lda rested
+        beq +
+        ldx #40 * (i - 3)
+        jsr keep
++       #row_2 i
+        lda rested
+        beq +
+        ldx #40 * (i - 3)
+        jsr give
++
+        .else
         #row_2 i
+        .endif
         #marks_ i
+it_is
+        .bend
         .endfor
         .for i = WHOLE, i < ROWS, i += 1
         #row_1 i
         #marks_ i
+        .endfor
+        rts
+
+keep    .for i = 0, i < 6, i += 1       ; the first cells of row 4 + x / 40
+        lda SCREEN + 160 + i,x
+        sta kept_6 + i
+        .endfor
+        rts
+give    .for i = 0, i < 6, i += 1
+        lda kept_6 + i
+        sta SCREEN + 160 + i,x
         .endfor
         rts
 
@@ -350,10 +391,13 @@ marks_reset
         ldx #ROWS - 1
 -       sta WAS_FROM,x
         sta WAS_TO,x
-        sta WAS_COL,x
+        sta WAS_KIND,x
+        sta N_ITEMS,x
         dex
         bpl -
         sta has
+        sta hurry
+        sta rested
         lda #255
         sta last_ray
         ldx #3

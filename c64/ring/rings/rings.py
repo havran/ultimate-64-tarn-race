@@ -12,14 +12,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BUILD, OUT = os.path.join(HERE, "build"), os.path.join(HERE, "out")
 TRACKS, RAYS, COLS, ROWS, REL, LEVELS, MARKS = 4, 180, 39, 14, 32, 60, 12
 SPLIT, WHOLE, GROUPS, TOP, Y0 = 2, 7, 33, 115, 8        # rows with the far map; the first row with all its code in one bank, groups that it can have; the first line of the ground on the screen, below the horizon
-MOVED, MOVE_ROW = 4, 0x9ef0            # so many rows are drawn only in each second picture; where the code is that moves them (mover)
+MOVED, MOVE_ROW = 4, 0x9ef0            # so many rows are drawn only in each second picture (up to WHOLE when the program is late); where the code is that moves them (mover)
 FIRST_MARK_ROW, SIZES = 3, 4
+PAINT, COLOUR_CHAINS = 0x9400, 0x8800  # ringpaint.asm in the bank with the mountains
 # the memory. In the pages of COSC, COS and PTR only the upper halves are used (Y = 128 + direction); the far map lies in the lower ones
 COSC, COS, PTR, MAP1, STATE, MARK_LIST, MAP0, SEA, CP, ROWT, DVT, EVENTS, CP1, END = 0x1000, 0x2800, 0x3500, 0x1000, 0x3000, 0x3600, 0x3700, 0x5f00, 0x6000, 0x6200, 0x6800, 0x7800, 0x7a00, 0x7c00
 SCREEN = 0xc000 + 40 * 8
 # zero page, up to PZ + 65; the code in the banks knows these numbers. RAY0, OWN_X, OWN_Y: copies of k0, camx, camy
 ZP = dict(WHAT=0x02, DD=0x03, PT=0x04, CAMC=0x06, wa=0x0a, cu=0x0c, cv=0x0d, mid=0x0e, shift=0x10, shift_2=0x11, more=0x12, part=0x13, part_2=0x14, any=0x15, RAY0=0x16, OWN_X=0x17, OWN_Y=0x19, PZ=0x40)
-MARK_ZP = dict(scr=0x30, colr=0x32, row_now=0x34, count=0x35, item=0x36, end=0x37, first=0x38, behind=0x39, colour=0x3a)
+MARK_ZP = dict(jump=0x30, colr=0x32, row_now=0x34, count=0x35, at_y=0x36, end=0x37, first=0x38, behind=0x39, colour=0x3a, kind=0x0e)      # kind: mid
 TEXT = 225                                              # the line of the interrupt before the texts, which begin in line 227
 KERB_FROM = 30                                          # lines below the horizon; farther away the stripes of the kerb are only its mean colour (each change is an interrupt)
 SWITCH = 188, 194                                       # the lines in which the sprites may be switched
@@ -55,6 +56,7 @@ class Tables:
         for _ in range(TRACKS):
             n, q = self.raw(1)[0], self.raw(16 * 8)
             self.marks.append([struct.unpack_from("<HHBBH", q, i * 8) for i in range(n)])
+        self.boxes = [self.signed(4) for _ in range(RAYS)]
         assert self.p == len(data)
 
     def raw(self, n):
@@ -63,6 +65,15 @@ class Tables:
 
     def signed(self, n):
         return [b - 256 if b > 127 else b for b in self.raw(n)]
+
+    def box(self):
+        """for each 9 rays: the first step of 8 texels in x where a mark can be, and how many; for y it is the box of the direction 45 rays before"""
+        step, out = 9, []
+        for i in range(RAYS // step):
+            b = [self.boxes[k][:2] for k in range(i * step, i * step + step)] + [self.boxes[(k + 45) % RAYS][2:] for k in range(i * step, i * step + step)]
+            first, last = min(q[0] for q in b), max(q[1] for q in b)
+            out.append((first, last - first + 1))
+        return out + out[:15]
 
 
 def listing(v):
@@ -204,7 +215,7 @@ def ring_banks(t):
                     o += table(kind.upper() + half + ("_" if first else ""), ["%s%s%d" % (sign, kind, k) for k in range(first, last)])
                     if first:
                         o += "%s = %s_ - %d\n" % (kind.upper() + half, kind.upper() + half, first)
-            move = " .cerror * > MOVE_ROW\n .fill MOVE_ROW - *\n" + mover(r, first > 0) if r < MOVED else ""
+            move = " .cerror * > MOVE_ROW\n .fill MOVE_ROW - *\n" + mover(r, first > 0) if r < WHOLE else ""
             got.append(assemble("MOVE_ROW = $%04x\n" % MOVE_ROW + o + "START\n" + text + "\n" + move + ".here\n", "ring_%d_%d" % (r, first)))
         print("row", r, "sizes", [len(b) for b in got])
         of.append([len(banks), len(banks) + parts - 1])
@@ -313,28 +324,33 @@ def main():
             q, same = labels("ring_%d_%d" % (r, first)), two if r < WHOLE else one
             assert all(q[k] == same[k] for k in (("SC", "ENTLO", "ENTHI", "START") if r < WHOLE else ("SC", "GROUP", "G_AT", "ELO", "QHI", "START")))
     inc = "; written by rings.py\n" + "".join("%s = $%04x\n" % q for q in dict(COSC=COSC, PTR=PTR, MAP0=MAP0, MAP1=MAP1, CP=CP, CP1=CP1, ROWT=ROWT, DVT=DVT, EVENTS=EVENTS, SCREEN=SCREEN, MARKS=MARK_LIST).items())
-    inc += "".join("%s = %d\n" % q for q in dict(ROWS=ROWS, COLS=COLS, SPLIT=SPLIT, WHOLE=WHOLE, FIRST_MARK_ROW=FIRST_MARK_ROW, MOVED=MOVED, MOVE_ROW=MOVE_ROW, SCREEN_LINE=115, BANKS=len(banks) + 1, KERB_FROM=KERB_FROM, ROAD_AT=84, SHORE_AT=184, MARKS_SIZE=1 + 10 * MARKS, GROUND_TOP=TOP, TEXT_LINE=TEXT).items())
+    inc += "".join("%s = %d\n" % q for q in dict(ROWS=ROWS, COLS=COLS, SPLIT=SPLIT, WHOLE=WHOLE, FIRST_MARK_ROW=FIRST_MARK_ROW, MOVED=MOVED, MOVE_ROW=MOVE_ROW, SCREEN_LINE=115, BANKS=len(banks) + 2, KERB_FROM=KERB_FROM, ROAD_AT=84, SHORE_AT=184, MARKS_SIZE=1 + 10 * MARKS, GROUND_TOP=TOP, TEXT_LINE=TEXT).items())
     inc += "; zero page\n" + "".join("%s = $%02x\n" % q for q in ZP.items())
     inc += "; in the banks\nENTLO = $%04x\nENTHI = $%04x\nSTART_2 = $%04x\n" % (two["ENTLO"], two["ENTHI"], two["START"])
     inc += "".join("%s = $%04x\n" % (k, one[k]) for k in ("GROUP", "G_AT", "G_DU", "G_LO", "G_HI", "G_SG")) + "".join("%s_1 = $%04x\n" % (k, one[k]) for k in ("SC", "ELO", "EHI", "QLO", "QHI", "START"))
-    inc += "MARK_FIND = $8400\nMARK_PAINT = $8403\n"
-    inc += "; the marks: what we see of them now, and what is in the colour RAM\n" + "".join("%s = $%04x\n" % q for q in dict(N_ITEMS=STATE, WAS_FROM=STATE + 16, WAS_TO=STATE + 32, WAS_COL=STATE + 48, mark_colour=STATE + 64, sea_colour=STATE + 67, has=STATE + 68, last_ray=STATE + 69, turned_by=STATE + 70, to_side=STATE + 71, stays=STATE + 72).items())
-    inc += "; the banks of each row, the first ring is bank 1; rays 0 to 89, 90 to 179. The program adds its first bank to both tables. The marks are in the bank behind the last row\n"
+    inc += "MARK_FIND = $8400\nMARK_PAINT = $%04x\n" % PAINT
+    inc += "; the marks: what we see of them now, and what is in the colour RAM\n" + "".join("%s = $%04x\n" % q for q in dict(N_ITEMS=STATE, WAS_FROM=STATE + 16, WAS_TO=STATE + 32, WAS_KIND=STATE + 48, mark_colour=STATE + 64, sea_colour=STATE + 67, has=STATE + 68, last_ray=STATE + 69, turned_by=STATE + 70, to_side=STATE + 71, stays=STATE + 72, hurry=STATE + 73, rested=STATE + 74, kept_6=STATE + 75).items())
+    inc += "; the banks of each row, the first ring is bank 1; rays 0 to 89, 90 to 179. The program adds its first bank to both tables. The marks are in the two banks behind the last row\n"
     inc += "".join("bank_%d .byte %s\n" % (i, ",".join(str(b[i] + 1) for b in of)) for i in (0, 1)) + "        .cerror bank_1 != bank_0 + ROWS\n"
     with open(os.path.join(OUT, "rings.inc"), "w") as f:
         f.write(inc)
     with open(os.path.join(HERE, "ringmark.asm")) as f:
         text = f.read()
-    private = "".join("%s = $%02x\n" % q for q in MARK_ZP.items()) + "SLOTS = 4\nMARK_0 = %d\nITEM_FROM = $%04x\nITEM_TO = $%04x\nITEM_CHAR = $%04x\n" % (new(230), STATE + 256, STATE + 256 + 64, STATE + 512)
+    private = "".join("%s = $%02x\n" % q for q in MARK_ZP.items()) + "SLOTS = 4\nACROSS = 32\nCOLOUR_CHAINS = $%04x\nMARK_0 = %d\nITEM_FROM = $%04x\nITEM_TO = $%04x\nITEM_CHAR = $%04x\n" % (COLOUR_CHAINS, new(230), STATE + 256, STATE + 256 + 64, STATE + 512)
     private += "".join("WIDE_%d = %d\n" % (i, w * 254) for i, w in enumerate((8, 13, 16, 8)))
     private += "".join("MARK_%s = $%04x\n" % (n, MARK_LIST + 1 + MARKS * i) for i, n in enumerate(("X8", "Y8", "XL", "XH", "YL", "YH", "CHAR", "LIES", "WL", "WH")))
     square = [(i - 256) ** 2 // 4 for i in range(512)]
-    tables = [("COSINE", [128 + c for c in t.cos]), ("SINE", [128 + c for c in t.sin]), ("SIZE_K", t.size), ("LOG_1", t.log1), ("LOG_2", t.log2), ("HYP", t.hyp), ("TOP_16", t.top[0]), ("TOP_11", t.top[1]), ("TOP_8", t.top[2]),
+    tables = [("COSINE", [128 + c for c in t.cos]), ("SINE", [128 + c for c in t.sin]), ("SIZE_K", [k // 9 * 4 + s for k, s in enumerate(t.size)]), ("LOG_1", t.log1), ("LOG_2", t.log2), ("HYP", t.hyp), ("TOP_16", t.top[0]), ("TOP_11", t.top[1]), ("TOP_8", t.top[2]),
               ("END_16", t.end[0]), ("END_11", t.end[1]), ("END_8", t.end[2]), ("SQ_LO", [q & 255 for q in square]), ("SQ_HI", [q >> 8 for q in square]), ("COL", b"".join(t.col[FIRST_MARK_ROW:]))]
-    small = {"COSINE": " #small_1\n", "SINE": " #small_2\n"}
+    small = {"COSINE": " #small_1\n", "SIZE_K": " #small_2\n"}
+    for i, name in enumerate(("BOX_FROM_", "BOX_WIDE_")):
+        text = text.replace(name, ",".join(str(b[i] - 1 & 255 if i == 0 else b[i]) for b in t.box()))
     mark = assemble(inc[:inc.index("; the banks of each row")] + private + " * = $8000\n .logical $8000\n" + "".join(table(n, list(v)) for n, v in tables if n[:2] == "SQ") + text + "".join(" .align 256\n" + table(n, list(v)) + small.get(n, "") for n, v in tables if n[:2] != "SQ") + " .here\n", "marks")
-    print("the bank of the marks:", len(mark))
-    assert len(mark) <= 8192
+    assert len(mark) <= 8192 and labels("marks")["find"] == 0x8400
+    with open(os.path.join(HERE, "ringpaint.asm")) as f:
+        text = f.read()
+    paint = assemble(inc[:inc.index("; the banks of each row")] + private + " * = COLOUR_CHAINS\n .logical COLOUR_CHAINS\n .for r = 3, r < ROWS, r += 1\n .for c = COLS - 1, c >= 0, c -= 1\n sta SCREEN + $1800 + 40 * r + c,y\n .endfor\n rts\n .fill 10\n .endfor\n .fill MARK_PAINT - *\n" + text + " .here\n", "paint")
+    print("the marks: boxes", t.box()[:20], "paint", len(paint))
     chars = bytearray(2048)
     for c in range(256):
         if c < 251:
@@ -342,7 +358,7 @@ def main():
     for c in range(4):
         chars[(128 + c) * 8:(128 + c) * 8 + 8] = bytes([c * 0x55] * 8)
     chars[2040:] = b"\xff" * 8                          # 255 is the sea in the sky above the ground too
-    out = {"rings.bin": b"".join(banks) + mark.ljust(8192, b"\0"), "ram.bin": memory(t), "chars.bin": bytes(chars), "events.bin": memory(t)[EVENTS - COSC:][:512]}
+    out = {"rings.bin": b"".join(banks) + mark.ljust(8192, b"\0") + bytes(COLOUR_CHAINS - 0x8000) + paint.ljust(0xa000 - COLOUR_CHAINS, b"\0"), "ram.bin": memory(t), "chars.bin": bytes(chars), "events.bin": memory(t)[EVENTS - COSC:][:512]}
     for i in range(TRACKS):
         out["maps_%d.bin" % (i + 1)] = maps(t, i)
         out["track_%d.bin" % (i + 1)] = with_maps(out["ram.bin"], maps(t, i))
