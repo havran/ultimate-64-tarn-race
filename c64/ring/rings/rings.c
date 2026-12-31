@@ -284,6 +284,14 @@ static void write_tables(const char *name) {
     for (i = 0; i < TRACKS; i++) { fputc(n_marks[i], f); for (k = 0; k < 16; k++) { struct mark *q = marks[i] + k; u8 h[8] = {q->x, q->x >> 8, q->y, q->y >> 8, q->kind, q->lies, q->wide, q->wide >> 8}; fwrite(h, 1, 8, f); } }
     fclose(f);
 }
+static void write_drive(const char *log, const char *name) { /* the same for a race of the simulator (tools/sim.c, POSES=): one picture after the other; the first number is the track */
+    FILE *f = fopen(name, "wb"), *g = fopen(log, "r"); int i, x, y, k, r, c;
+    while (fscanf(g, "%d %d %d %d", &i, &x, &y, &k) == 4) {
+        t = track + i; camx = x / 32.; camy = y / 32.; k0 = k; draw(); u8 h[6] = {0, x, x >> 8, y, y >> 8, k0}; fwrite(h, 1, 6, f); fwrite(screen, 1, ROWS * COLS, f);
+        for (r = 0; r < ROWS; r++) for (c = 0; c < COLS; c++) { int j, w = 0; for (j = 0; j < n_items[r]; j++) if (c >= items[r][j].from && c < items[r][j].to) w = 1 + (items[r][j].c - MARK0) / SHAPES; fputc(w, f); }
+    }
+    fclose(f); fclose(g);
+}
 static void write_poses(const char *name, int count) {      /* each: kind (0 as one drives, 1 anywhere, 2 near a mark), camx, camy (1/32 texel), k0, the screen of the model, which mark has painted each cell; first those of track 1 */
     FILE *f = fopen(name, "wb"); int k, i, r, c;
     for (i = 0; i < TRACKS; i++) {
@@ -309,6 +317,7 @@ int main(int n, char **v) {
     printf("wrong points in cells with an edge because of the characters: %.2f %%\n", make_sets(only < 0 ? 24000 : 8000, only));
     if (!strcmp(v[2], "tables")) write_tables(v[3]);
     else if (!strcmp(v[2], "poses")) write_poses(v[3], atoi(v[4]));
+    else if (!strcmp(v[2], "drive")) write_drive(v[3], v[4]);
     else if (!strcmp(v[2], "stats")) stats();
     else pictures(v[2], n - 3, v + 3);
     return 0;

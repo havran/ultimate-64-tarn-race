@@ -106,6 +106,23 @@ static void run(u16 entry) {
 static void load(const char *folder, const char *name, u8 *to, int most) { char p[999]; sprintf(p, "%s/%s", folder, name); FILE *f = fopen(p, "rb"); if (!f || !fread(to, 1, most, f)) { fprintf(stderr, "%s?\n", p); exit(1); } fclose(f); }
 enum { TRACKS = 4, ROWS = 14, COLS = 39, FIRST_BANK = 7 };
 static int by_size(const void *a, const void *b) { return *(int *)a - *(int *)b; }
+static int drive(const char *name, int draw, int spread, int reset, const char *out, u8 *used) {     /* views of a race, one after the other (rings drive): rows 0 to 3 may be the old ones, moved, but not twice; all others are right */
+    static u8 was[ROWS][COLS]; int k, r, c, old[ROWS] = {0}, track = -1, k0 = 0, wrong = 0, colours = 0, turned = 0; long moved = 0, count = 0, sum = 0, most = 0; FILE *f = fopen(name, "rb"); unsigned s = 1;
+    track = name[strlen(name) - 1] - '1'; char maps[20]; sprintf(maps, "maps_%d.bin", track + 1); load(out, maps, m + 0xa000, 1 << 15); m[0x40] = 0; m[0x41] = 0xa0; run(spread); for (k = 0; k < 1000; k++) m[0xd800 + k] = 11; run(reset);
+    for (k = 0;; k++) {
+        u8 h[6], want[2][ROWS][COLS]; if (fread(h, 1, 6, f) != 6 || !fread(want, 1, sizeof want, f)) break;
+        for (r = 2; r < 0x82; r++) if (r < 0x1b || r > 0x2f) m[r] = s = s * 1103515245 + 12345 >> 3; memcpy(m + 0x20, h + 1, 4); m[0xf0] = h[5]; m[0xd011] = 128; cyc = 0; bank = 63; A = 7; X = 99; Y = 200; C = 1; run(draw); sum += cyc; if (cyc > most) most = cyc; count++;
+        int e = (h[5] - k0 + 270) % 180 - 90; k0 = h[5];
+        for (r = 0; r < ROWS; r++) {
+            u8 now[COLS], shift[COLS]; int right = 0, same = 0;
+            for (c = 0; c < COLS; c++) { int g = m[0xc140 + 40 * r + c]; if (g >= 128 && g < 132) g -= 128; now[c] = g; int w = want[0][r][c]; right += g == (w < 128 ? w : w + 4); int from = c + e; shift[c] = was[r][from < 0 ? 0 : from >= COLS ? COLS - 1 : from]; same += g == shift[c];
+                int is = g >= 234 && g < 255 ? (int[]){15, 12, 9}[(g - 234) / 7] : used[g] ? 11 : m[0xd940 + 40 * r + c]; if (m[0xd940 + 40 * r + c] != is) { if (colours++ < 9) printf("picture %d row %d column %d (%d): colour %d instead of %d\n", k, r, c, g, m[0xd940 + 40 * r + c], is); } }
+            if (right == COLS) old[r] = 0; else if (r < 4 && k && same == COLS && !old[r]) old[r] = 1, moved++; else { if (wrong++ < 9) printf("picture %d row %d: %d cells right, %d as moved by %d, %s\n", k, r, right, same, e, old[r] ? "again" : ""); old[r] = 0; }
+            memcpy(was[r], now, COLS);
+        }
+    }
+    printf("%s: %ld pictures, %.0f cycles on average, %ld at most; %ld rows are the old ones, moved; %d rows wrong, %d colours wrong\n", name, count, (double)sum / count, most, moved, wrong, colours); return wrong || colours;
+}
 int main(int n, char **v) {   /* ringsim OUT TEST.bin POSES.bin COUNT draw ring_banks spread marks_reset : the code of the C64 against the model */
     char *out = v[1]; int count = atoi(v[4]), draw = strtol(v[5], 0, 16), banks = strtol(v[6], 0, 16), spread = strtol(v[7], 0, 16), reset = strtol(v[8], 0, 16), i, k, r, c; long wrong = 0, cells = 0, colours = 0;
     unsigned s = 1; for (i = 0; i < 65536; i++) s = s * 1103515245 + 12345, m[i] = s >> 16;
@@ -113,13 +130,14 @@ int main(int n, char **v) {   /* ringsim OUT TEST.bin POSES.bin COUNT draw ring_
     static u8 chars[2048]; load(out, "chars.bin", chars, 2048);
     FILE *f = fopen(v[3], "rb"); for (i = 0; i < 2 * ROWS; i++) m[banks + i] += FIRST_BANK - 1;
     static u8 used[256]; for (i = 0; i < 256; i++) for (k = 0; k < 8; k++) for (c = 0; c < 8; c += 2) if ((chars[i * 8 + k] >> c & 3) == 3) used[i] = 1;      /* with the colour of the colour RAM */
+    if (n > 9) return drive(v[9], draw, spread, reset, out, used);
     static int cycles[1000000]; static double all[65536], all_n[65536]; long drives = 0;
     for (i = 0; i < TRACKS; i++) {
         char name[20]; sprintf(name, "maps_%d.bin", i + 1); load(out, name, m + 0xa000, 1 << 15); m[0x40] = 0; m[0x41] = 0xa0; run(spread); for (k = 0; k < 40 * 25; k++) m[0xd800 + k] = 11; run(reset); int done = 0; double sum = 0;
         for (k = 0; k < count; k++) {
             u8 h[6], want[2][ROWS * COLS]; if (fread(h, 1, 6, f) != 6 || !fread(want, 1, sizeof want, f)) exit(1);
             for (r = 2; r < 0x82; r++) if (r < 0x1b || r > 0x2f) m[r] = s = s * 1103515245 + 12345 >> 3; memcpy(m + 0x20, h + 1, 4); m[0xf0] = h[5]; for (r = 0xc140; r < 0xc370; r++) m[r] = 4; u8 above[320], below[136]; memcpy(above, m + 0xc000, 320); memcpy(below, m + 0xc370, 136);
-            memset(spent, 0, sizeof spent); memset(times, 0, sizeof times); m[0x3045] = 255; cyc = 0; bank = 63; A = 7; X = 99; Y = 200; C = 1; run(draw);
+            memset(spent, 0, sizeof spent); memset(times, 0, sizeof times); m[0x3045] = 255; m[0xd011] = 128; cyc = 0; bank = 63; A = 7; X = 99; Y = 200; C = 1; run(draw);
             if (!h[0]) { cycles[done++] = cyc; sum += cyc; drives++; for (r = 0; r < 65536; r++) all[r] += spent[r], all_n[r] += times[r]; }
             static long by_row[ROWS]; if (k == count - 1 && i == 3) { for (r = 0; r < ROWS; r++) printf("%ld ", by_row[r]); printf("wrong in each row\n"); } int bad = 0, bad_c = 0; for (r = 0; r < ROWS; r++) for (c = 0; c < COLS; c++) {
                 int got = m[0xc140 + 40 * r + c], w = want[0][r * COLS + c], x = w < 128 ? w : w + 4, colour = m[0xd940 + 40 * r + c]; if (got >= 128 && got < 132) got -= 128; cells++;

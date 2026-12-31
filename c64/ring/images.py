@@ -117,6 +117,37 @@ def craft_views():
     return right + left
 
 
+# The lower half of our hovercraft with sparks (a drift; snow and water fly up) and with flames (a boost), two pictures of each that follow each other: ../../src/sparks.asm. Column and line of a spark, two lines high
+SPARKS = [(1, 12), (3, 15), (0, 17), (4, 18), (2, 19), (21, 13), (23, 15), (20, 17), (22, 18), (19, 19)], [(2, 13), (0, 14), (3, 17), (1, 19), (4, 16), (22, 12), (20, 15), (23, 18), (21, 19), (19, 17)]
+FLAMES = [(6, 7), (14, 5)], [(6, 5), (14, 7)]           # column, how long
+EFFECTS = 192                                           # the number of the first one: view * 8 + 4 for the flames + 2 for the second picture + 1 for the right half. Views 0 to 7
+
+
+def effects():
+    out = []
+    for p in craft_views()[:8]:
+        rows = own_rows(p, LOWER)
+        for kind in SPARKS, FLAMES:
+            for places in kind:
+                q = [list(r) for r in rows]
+                for k, (x, n) in enumerate(places):
+                    if kind is SPARKS:
+                        for y in n, min(n + 1, 20):
+                            q[y][x] = OWN if k % 5 == 2 else WHITE
+                    else:
+                        for y in range(n):
+                            q[14 + y][x:x + 4] = [OWN, WHITE, WHITE, OWN] if y < n - 2 else [OWN] * 4 if y < n - 1 else [q[14 + y][x], OWN, OWN, q[14 + y][x + 3]]
+                out += [bytes_of([r[x:x + 12] for r in q]) for x in (0, 12)]
+    return out
+
+
+def own_rows(p, table):
+    """48 x 21 points"""
+    used = [y for y, r in enumerate(p) if any(r)]
+    rows = p[used[-1] - 20:used[-1] + 1] if len(used) > 21 else [[None] * 64 for _ in range(21 - len(used))] + p[used[0]:used[-1] + 1]
+    return [[table.get(c, NONE) for c in r[8:56:2]] for r in rows]
+
+
 def sheet(i, name=None):
     images, first, base, colours, kinds = [], [], [], [], {}
 
@@ -130,11 +161,9 @@ def sheet(i, name=None):
             images.append(bytes_of(at_class(rows, tw, th, c)))
     views = craft_views()
     own = len(images)
-    for p in views:                                     # 48 x 21 points: left and right, the upper sprites and the lower ones
-        used = [y for y, r in enumerate(p) if any(r)]
-        rows = p[used[-1] - 20:used[-1] + 1] if len(used) > 21 else [[None] * 64 for _ in range(21 - len(used))] + p[used[0]:used[-1] + 1]
+    for p in views:                                     # left and right, the upper sprites and the lower ones
         for table in UPPER, LOWER:
-            q = [[table.get(c, NONE) for c in r[8:56:2]] for r in rows]
+            q = own_rows(p, table)
             for x in 0, 12:
                 images.append(bytes_of([r[x:x + 12] for r in q]))
     digits = len(images)
@@ -152,7 +181,7 @@ def sheet(i, name=None):
         if n == "left":
             rows = [r[::-1] for r in rows]
         add(n, rows, len(rows[0]) * CELL, len(rows) * CELL, colour)
-    assert len(images) <= 255, len(images)
+    assert len(images) <= EFFECTS, len(images)
     return dict(images=images, first=first, base=base, colours=colours, kinds=kinds, own=own, digits=digits, names=names, theme=base[-3] + first[-3])
 
 
@@ -167,6 +196,7 @@ def picture(path, s):
                 of[b + c] = s["colours"][k] or 5
     for k in range(s["own"], s["digits"]):
         of[k] = 8 if (k - s["own"]) % 4 < 2 else 7
+    of[EFFECTS:] = [7] * len(of[EFFECTS:])
     rows = [[(100, 100, 120)] * (32 * 26) for _ in range(23 * (len(of) + 31 >> 5))]
     for n, b in enumerate(s["images"]):
         for y in range(21):
@@ -193,4 +223,5 @@ if __name__ == "__main__":
     for i in range(4):
         s = sheet(i)
         print(big.tracks.TRACKS[i]["name"], len(s["images"]), "images", dict(zip(s["kinds"], s["first"])))
+        s["images"] = s["images"].copy() + [bytes(64)] * (EFFECTS - len(s["images"])) + effects()
         picture(os.path.join(out, "look_images_%d.png" % (i + 1)), s)

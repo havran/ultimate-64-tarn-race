@@ -12,6 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BUILD, OUT = os.path.join(HERE, "build"), os.path.join(HERE, "out")
 TRACKS, RAYS, COLS, ROWS, REL, LEVELS, MARKS = 4, 180, 39, 14, 32, 60, 12
 SPLIT, WHOLE, GROUPS, TOP, Y0 = 2, 7, 33, 115, 8        # rows with the far map; the first row with all its code in one bank, groups that it can have; the first line of the ground on the screen, below the horizon
+MOVED, MOVE_ROW = 4, 0x9ef0            # so many rows are drawn only in each second picture; where the code is that moves them (mover)
 FIRST_MARK_ROW, SIZES = 3, 4
 # the memory. In the pages of COSC, COS and PTR only the upper halves are used (Y = 128 + direction); the far map lies in the lower ones
 COSC, COS, PTR, MAP1, STATE, MARK_LIST, MAP0, SEA, CP, ROWT, DVT, EVENTS, CP1, END = 0x1000, 0x2800, 0x3500, 0x1000, 0x3000, 0x3600, 0x3700, 0x5f00, 0x6000, 0x6200, 0x6800, 0x7800, 0x7a00, 0x7c00
@@ -163,6 +164,19 @@ def table(name, values, fill=0):
     return name + "\n" + "\n".join(" .byte " + ",".join(map(str, values[i:i + 16])) for i in range(0, len(values), 16)) + ("\n .fill %d" % fill if fill else "") + "\n"
 
 
+def mover(r, left):
+    """A row that is not drawn in this picture, but moved because we turn: 1 to 4 cells to the left (x: how many; it stands in the bank for rays 0 to 89) or 1 to 3 to the right (x: 4 - so many; the other bank).
+    What comes in at the side is the last cell again, until the next picture"""
+    row, last = SCREEN + 40 * r, COLS - 1
+    if left:                                            # we turn to the left, the cells go to the right
+        o = [" ldy $%04x" % row] + [" lda $%04x,x\n sta $%04x" % (row + c - 4, row + c) for c in range(last, 0, -1)]
+        o += [" tya\n sta $%04x" % row] + [" cpx #%d\n bcs +\n sta $%04x" % (4 - i, row + i) for i in (1, 2)]
+    else:
+        o = [" ldy $%04x" % (row + last)] + [" lda $%04x,x\n sta $%04x" % (row + c, row + c) for c in range(last)]
+        o += [" tya\n sta $%04x" % (row + last)] + [" cpx #%d\n bcc +\n sta $%04x" % (i + 1, row + last - i) for i in (1, 2, 3)]
+    return "\n".join(o) + "\n+ rts\n"
+
+
 def ring_banks(t):
     """-> the banks, for each row the numbers of its first and its last one, rays 0 to 89 and 90 to 179"""
     banks, of = [], []
@@ -190,7 +204,8 @@ def ring_banks(t):
                     o += table(kind.upper() + half + ("_" if first else ""), ["%s%s%d" % (sign, kind, k) for k in range(first, last)])
                     if first:
                         o += "%s = %s_ - %d\n" % (kind.upper() + half, kind.upper() + half, first)
-            got.append(assemble(o + "START\n" + text + "\n.here\n", "ring_%d_%d" % (r, first)))
+            move = " .cerror * > MOVE_ROW\n .fill MOVE_ROW - *\n" + mover(r, first > 0) if r < MOVED else ""
+            got.append(assemble("MOVE_ROW = $%04x\n" % MOVE_ROW + o + "START\n" + text + "\n" + move + ".here\n", "ring_%d_%d" % (r, first)))
         print("row", r, "sizes", [len(b) for b in got])
         of.append([len(banks), len(banks) + parts - 1])
         banks += [b.ljust(8192, b"\0") for b in got]
@@ -298,12 +313,12 @@ def main():
             q, same = labels("ring_%d_%d" % (r, first)), two if r < WHOLE else one
             assert all(q[k] == same[k] for k in (("SC", "ENTLO", "ENTHI", "START") if r < WHOLE else ("SC", "GROUP", "G_AT", "ELO", "QHI", "START")))
     inc = "; written by rings.py\n" + "".join("%s = $%04x\n" % q for q in dict(COSC=COSC, PTR=PTR, MAP0=MAP0, MAP1=MAP1, CP=CP, CP1=CP1, ROWT=ROWT, DVT=DVT, EVENTS=EVENTS, SCREEN=SCREEN, MARKS=MARK_LIST).items())
-    inc += "".join("%s = %d\n" % q for q in dict(ROWS=ROWS, COLS=COLS, SPLIT=SPLIT, WHOLE=WHOLE, FIRST_MARK_ROW=FIRST_MARK_ROW, BANKS=len(banks) + 1, KERB_FROM=KERB_FROM, ROAD_AT=84, SHORE_AT=184, MARKS_SIZE=1 + 10 * MARKS, GROUND_TOP=TOP, TEXT_LINE=TEXT).items())
+    inc += "".join("%s = %d\n" % q for q in dict(ROWS=ROWS, COLS=COLS, SPLIT=SPLIT, WHOLE=WHOLE, FIRST_MARK_ROW=FIRST_MARK_ROW, MOVED=MOVED, MOVE_ROW=MOVE_ROW, SCREEN_LINE=115, BANKS=len(banks) + 1, KERB_FROM=KERB_FROM, ROAD_AT=84, SHORE_AT=184, MARKS_SIZE=1 + 10 * MARKS, GROUND_TOP=TOP, TEXT_LINE=TEXT).items())
     inc += "; zero page\n" + "".join("%s = $%02x\n" % q for q in ZP.items())
     inc += "; in the banks\nENTLO = $%04x\nENTHI = $%04x\nSTART_2 = $%04x\n" % (two["ENTLO"], two["ENTHI"], two["START"])
     inc += "".join("%s = $%04x\n" % (k, one[k]) for k in ("GROUP", "G_AT", "G_DU", "G_LO", "G_HI", "G_SG")) + "".join("%s_1 = $%04x\n" % (k, one[k]) for k in ("SC", "ELO", "EHI", "QLO", "QHI", "START"))
     inc += "MARK_FIND = $8400\nMARK_PAINT = $8403\n"
-    inc += "; the marks: what we see of them now, and what is in the colour RAM\n" + "".join("%s = $%04x\n" % q for q in dict(N_ITEMS=STATE, WAS_FROM=STATE + 16, WAS_TO=STATE + 32, WAS_COL=STATE + 48, mark_colour=STATE + 64, sea_colour=STATE + 67, has=STATE + 68, far_ray=STATE + 69).items())
+    inc += "; the marks: what we see of them now, and what is in the colour RAM\n" + "".join("%s = $%04x\n" % q for q in dict(N_ITEMS=STATE, WAS_FROM=STATE + 16, WAS_TO=STATE + 32, WAS_COL=STATE + 48, mark_colour=STATE + 64, sea_colour=STATE + 67, has=STATE + 68, last_ray=STATE + 69, turned_by=STATE + 70, to_side=STATE + 71, stays=STATE + 72).items())
     inc += "; the banks of each row, the first ring is bank 1; rays 0 to 89, 90 to 179. The program adds its first bank to both tables. The marks are in the bank behind the last row\n"
     inc += "".join("bank_%d .byte %s\n" % (i, ",".join(str(b[i] + 1) for b in of)) for i in (0, 1)) + "        .cerror bank_1 != bank_0 + ROWS\n"
     with open(os.path.join(OUT, "rings.inc"), "w") as f:

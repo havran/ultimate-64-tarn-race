@@ -49,9 +49,13 @@ def rows_of(u):
 
 def there(u):
     if look.KIND == "ring":                 # behind the finish, at the place of the sky: who is here already
-        rows = ["".join(LETTERS.get(c, "?") for c in u.read(0xc000 + 40 * y, 40)) for y in range(8)]
-        if rows[0][:3] == "  1" and u.of("state") == 3 and u.of("rows_on") == 1:
+        on = u.of("state"), u.of("rows_on")
+        rows = "".join(LETTERS.get(c, "?") for c in u.read(0xc000, 320))
+        rows = [rows[y:y + 40] for y in range(0, 320, 40)]
+        if rows[0][:3] == "  1" and on == (3, 1) == (u.of("state"), u.of("rows_on")) and u.read(0xd011)[0] & 16:
             u.sky = rows
+            if rows[7][2] != "8":           # the last one stays for 2.5 s only: not before we have seen it
+                u.ask("PUT", "machine:writemem?address=%04x&data=00" % u.names["rows_seen"])
     r = rows_of(u)
     return re.fullmatch("THE FINISH|THE CUP - RACE . OF 4", r[1].strip()) and "LAP RECORD" in r[22] and r[17][2] == "8" and r[24].strip().startswith("FIRE")
 
@@ -165,6 +169,12 @@ with (Above if above else look.Spin)(ntsc="--ntsc" in sys.argv, turbo="--turbo" 
     u.cmd("joy 2 fire 100")
     points = {}
     for k in range(4):
+        if k and look.KIND == "ring":       # before the start: who must be beaten
+            said = lambda: "".join(LETTERS.get(c, "?") for c in u.read(0xc000 + 966, 28))
+            until(u, lambda: u.of("state") == 1 and said().lstrip().startswith("YOU ARE"), 30)
+            best = max(NAMES[1:], key=lambda n: points[n])
+            more = points["YOU"] - points[best]
+            check(said().split() == ("YOU ARE EVEN WITH %s" % best if not more else "YOU ARE %d %s %s" % (abs(more), "AHEAD OF" if more > 0 else "BEHIND", best)).split(), "|%s| %s" % (said(), points))
         place = short(u)
         check((u.of("track"), u.of("cup")) == (k, k + 1), "the cup, race %d" % (k + 1))
         check(until(u, lambda: there(u)), "its table")

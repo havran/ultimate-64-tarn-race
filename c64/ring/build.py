@@ -69,7 +69,7 @@ themes = [b"".join(s["images"][128:]) for s in sheets]
 assert all(len(t) <= 4096 for t in themes) and all(s["images"][:128] == sheets[0]["images"][:128] for s in sheets)
 rom, first = [b""] + rings, []
 assert len(rom) == gen.rings_in.IMAGES
-rom += banks(b"".join(sheets[0]["images"][:128])) + banks(b"".join(t.ljust(4096, b"\0") for t in themes))
+rom += banks(b"".join(sheets[0]["images"][:128])) + banks(b"".join(t.ljust(4096, b"\0") for t in themes)) + banks(b"".join(gen.pictures.effects()))
 for s in packed:
     first.append(len(rom))
     rom += banks(s)

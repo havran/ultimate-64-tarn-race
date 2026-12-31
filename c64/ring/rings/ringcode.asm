@@ -79,6 +79,15 @@ row_1   .macro
         jsr START_1
 +
         .endm
+move    .macro                  ; a row that is not drawn in this picture
+        ldx turned_by
+        beq +
+        ldy to_side             ; one direction stands in the bank of the first half of the rays, the other one in that of the second half
+        lda bank_0 + \1,y
+        sta $de00
+        jsr MOVE_ROW
++
+        .endm
 marks_  .macro
         lda any
         beq +
@@ -129,14 +138,39 @@ draw    lda k0
         txa
         eor #ROWS
         sta part_2
-        ; ---- far rows: entries of 32 texels. When we do not turn they change little: then only in each second picture
+        ; ---- how far did we turn since the last picture? Of rows 0 to 3 only two are drawn in a picture, the others are moved, the next time it is the other way round. After a wide turn all are drawn
+        ldx last_ray
         lda RAY0
-        cmp far_ray
-        bne +
-        ldx #255                ; no direction: the next time they are made
-        stx far_ray
+        sta last_ray
+        cpx #180                ; 255: there is no picture yet
+        bcs _all
+        stx wa
+        sec
+        sbc wa
+        bcs +
+        adc #180
++       ldy #0
+        cmp #5
+        bcc _some               ; to the right, 0 to 4 cells
+        cmp #177
+        bcc _all
+        sbc #176                ; to the left: x for the code that moves, 4 - so many cells, 1 to 3
+        ldy #ROWS
+_some   sta turned_by
+        sty to_side
+        lda stays
+        eor #3
+        cmp #3
+        bcc +
+        lda #1
+        bne +                   ; always
+_all    lda #0
++       sta stays               ; 0: no row, 1: rows 0 and 1, 2: rows 2 and 3
+        lsr
+        bcc +
         jmp nearer
-+       sta far_ray
++
+        ; ---- far rows: entries of 32 texels
         lda camx+1
         lsr
         lsr
@@ -174,8 +208,15 @@ draw    lda k0
         lda CP1 + 256,x
         sta CAMC+3
         #do_fill fill_1, 1
-        .for i = 0, i < SPLIT, i += 1
-        #row_2 i
+        #row_2 0
+        .for i = 0, i < 6, i += 1   ; behind row 1 up to six cells more can come: the first ones of row 2, which may stay
+        lda SCREEN + 80 + i
+        pha
+        .endfor
+        #row_2 1
+        .for i = 5, i >= 0, i -= 1
+        pla
+        sta SCREEN + 80 + i
         .endfor
 nearer  ; ---- the others: entries of 16 texels
         lda camx+1
@@ -201,11 +242,40 @@ nearer  ; ---- the others: entries of 16 texels
         lda CP + 256,x
         sta CAMC+1
         #do_fill fill_0, 0
-        .for i = SPLIT, i < WHOLE, i += 1
+        lda stays
+        lsr
+        bcc _far_done
+-       bit $d011               ; not before the beam has passed the row that is drawn next
+        bmi +
+        lda $d012
+        cmp #SCREEN_LINE + 8 * SPLIT
+        bcs +
+        cmp #SCREEN_LINE - 16   ; (the next frame)
+        bcs -
++       #move 0
+        #move 1
+_far_done
+        lda stays
+        and #2
+        beq _draw_2
+        #move 2
+        jmp _is_2
+_draw_2 #row_2 2
+_is_2   lda stays
+        and #2
+        beq _draw_3
+        lda N_ITEMS + 3         ; marks have a colour, that does not move
+        ora WAS_TO + 3
+        bne _draw_3
+        #move 3
+        jmp _is_3
+_draw_3 #row_2 3
+        #marks_ 3
+_is_3
+        .cerror MOVED != 4 || SPLIT != 2 || FIRST_MARK_ROW != 3
+        .for i = MOVED, i < WHOLE, i += 1
         #row_2 i
-        .if i >= FIRST_MARK_ROW
         #marks_ i
-        .endif
         .endfor
         .for i = WHOLE, i < ROWS, i += 1
         #row_1 i
@@ -285,7 +355,7 @@ marks_reset
         bpl -
         sta has
         lda #255
-        sta far_ray
+        sta last_ray
         ldx #3
 -       lda mark_colours,x
         sta mark_colour,x

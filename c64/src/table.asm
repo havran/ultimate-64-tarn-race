@@ -193,9 +193,54 @@ cup_end:
 _last:
     lda #0
     jsr table_rows
+    .if RING
+    jsr trophy
+    .endif
     jsr P_CUP
     jsr wait_long
+    .if RING
+    lda #0
+    sta $d015
+    .endif
     jmp restart
+    .if RING
+TROPHY_AT = SCREEN_A + $400     ; nothing is there outside of a race
+trophy:                 ; the cup itself for the first three, right of the rows: gold, silver, bronze (../src/cup_words.asm)
+    ldx #2
+-   lda order,x
+    beq +
+    dex
+    bpl -
+    rts
++   lda _metal,x
+    sta $d027
+    ldx #63
+-   lda _cup,x
+    sta TROPHY_AT,x
+    dex
+    bpl -
+    lda #(TROPHY_AT & $3fff) / 64
+    sta SCREEN_A + $3f8
+    lda #<(24 + 34 * 8)
+    sta $d000
+    lda #70
+    sta $d001
+    lda #1              ; with the colours of the 3D race
+    sta $d025
+    lda #12
+    sta $d026
+    lda #0
+    sta $d01b
+    lda #1
+    sta $d01c
+    sta $d010
+    sta $d017
+    sta $d01d
+    sta $d015
+    rts
+_metal  .byte 7, 1, 8
+_cup    .binary "../../build/cup.bin"
+    .endif
 our_race:               ; below the table: before whom, behind whom, our best lap, the best one on this track
     #print words_below
     lda our             ; 0: we have won

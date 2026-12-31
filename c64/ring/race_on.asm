@@ -290,6 +290,7 @@ vic .fill 16
     .include "things.asm"
     .include "panel.asm"
     .include "arrive.asm"
+    .include "whom.asm"
 code_end
     .align 256
 SQ  .binary "../build/spin/squares.bin"

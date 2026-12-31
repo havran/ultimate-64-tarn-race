@@ -43,13 +43,13 @@ _who:
     lda home_h,x
     cmp #$ff
     beq _not            ; not here yet
-    lda home_l,x
-    cmp la
-    lda home_h,x
-    sbc la+1
-    lda lb+1
-    sbc lb
-    bcs _not
+    lda la              ; as soon as the best one so far? Then the one with the lower number is the first, as in the table
+    cmp home_l,x
+    lda la+1
+    sbc home_h,x
+    lda lb
+    sbc lb+1
+    bcc _not
     lda home_l,x
     sta la
     lda home_h,x
@@ -61,7 +61,17 @@ _not:
     dex
     bpl _who
     lda who
-    bpl +
+    bmi _later
+    sec                 ; a rival is asked only in each fourth step: could somebody have been here before this one?
+    lda clock
+    sbc la
+    tax
+    lda clock+1
+    sbc la+1
+    bne +
+    cpx #4
+    bcs +
+_later:
     rts
 +   lda lb              ; the time of a rival can be wrong by two steps: behind us it is not less than ours
     cmp #2
@@ -112,8 +122,8 @@ _squares:
     sta (wa),y
     iny
     sta (wa),y
-    lda #<_names        ; the name; ours is in the book
-    ldy #>_names
+    lda #<names_8        ; the name; ours is in the book
+    ldy #>names_8
     cpx #0
     bne +
     ldx BOOK_AWAY + 4
@@ -215,7 +225,7 @@ _in_it:                 ; how often a + 256 * x is in la: x. The rest stays ther
     rts
 _low    .byte <range(MATRIX, MATRIX + 320, 40)
 _high   .byte >range(MATRIX, MATRIX + 320, 40)
-_names  .text "YOU     CINDER  BRINE   THISTLE SULPHUR GLACIER CORAL   LICHEN  "
+names_8  .text "YOU     CINDER  BRINE   THISTLE SULPHUR GLACIER CORAL   LICHEN  "
 la_     .word 0
 
 sky_is:                 ; x = 0: the mountains, 1: text. The interrupts have their values in the code

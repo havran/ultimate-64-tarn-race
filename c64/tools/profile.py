@@ -22,7 +22,7 @@ def simulator():
 
 
 def arguments(name):
-    return ["%s=%x" % (k, v) for k, v in symbols(name).items() if len(k) > 2]
+    return ["%s=%x" % (k, v) for k, v in symbols(name).items() if len(k) > 2 or k == "qa"]
 
 
 def race(pictures=6000, look=14, drift=False, items=False, idle=False, human=False, track=1, seed=1, prg="race.prg"):

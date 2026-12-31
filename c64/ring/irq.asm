@@ -1,4 +1,4 @@
-; The interrupts of a frame: 251 the values for the next one - 94 the big number goes, sprite 7 is something in the race again - 108 the colours of the ground - the list of the ground:
+; The interrupts of a frame: 251 the values for the next one - SEVEN_LINE the big number goes, sprite 7 is something in the race again - 108 the colours of the ground - the list of the ground:
 ; rows that are not 8 lines high, stripes of the kerbs - TEXT_LINE. Each can come with $01 = $35 (vector $fffe) and $37 (through the KERNAL, $0314)
     .cerror * & 255
 
@@ -306,7 +306,7 @@ number_at lda #NUMBER_Y  ; (sky_is)
     lda now_on
     ora #$80
     sta $d015
-    #vector sky, 94
+    #vector sky, SEVEN_LINE
     rts
 ground_now:             ; here, because the program lies under the cartridge
     lda #$37

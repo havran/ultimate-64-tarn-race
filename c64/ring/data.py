@@ -107,7 +107,7 @@ def tables():
     tb("back_l", s)
     tb("back_h", [x >> 8 for x in s])
     tb("log_of", [min(127, r(128 * math.log2(a / 128))) for a in range(128, 256)])
-    tb("log_sec", [r(-128 * math.log2(math.cos(a * math.pi / 720))) for a in range(182)])
+    tb("log_sec", [r(-128 * math.log2(math.cos(a * math.pi / 720))) + -round(base) % 256 for a in range(182)])        # and what is missing to NEAREST_LOG
     tb("low_of", [(y & 1) << 7 for y in range(16)])
     tb("high_of", [y >> 1 for y in range(16)])
     # eighths of the world, seen from "look" (0 = north), 11.25 degrees of it at a time: bit 0 to 3 the longer distance is that to the east or west: east and south, west and south, east and north, west and north; 4 to 7: the other one is
@@ -133,7 +133,7 @@ def main():
     names = sheets[0]["names"]
     kinds = sheets[0]["kinds"]
     assert all(s["base"][:16] == sheets[0]["base"][:16] for s in sheets) and sheets[0]["theme"] >= 128       # the bank with the first 128 images is the same for all tracks
-    numbers.update(more, LINES=LINES, RIVAL_VIEWS=9, FAR_VIEWS=pictures.FAR_VIEWS, K_IMAGE_BOX=kinds["box"], K_IMAGE_MINE=kinds["mine"], K_IMAGE_SHOT=kinds["shot"], IMAGE_KINDS=len(kinds), OWN_IMAGES=sheets[0]["own"], NUMBER_IMAGES=sheets[0]["digits"],
+    numbers.update(more, LINES=LINES, RIVAL_VIEWS=9, EFFECTS=pictures.EFFECTS, FAR_VIEWS=pictures.FAR_VIEWS, K_IMAGE_BOX=kinds["box"], K_IMAGE_MINE=kinds["mine"], K_IMAGE_SHOT=kinds["shot"], IMAGE_KINDS=len(kinds), OWN_IMAGES=sheets[0]["own"], NUMBER_IMAGES=sheets[0]["digits"],
                    MIDDLE=MIDDLE, EDGE_AT=84, SHORE_AT=184, BLOCKS=95, EARLIEST=130, LATEST=240, IN_TIME=204, FRAME_LINE=251, NUMBER_X=36, NUMBER_Y=56,
                    LOAD_PROGRAM=0, LOAD_MENU=1, LOAD_PICTURE=2, LOAD_RACE=3, LOAD_TRACK=4)
     with open(os.path.join(OUT, "consts.inc"), "w") as f:

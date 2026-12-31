@@ -239,7 +239,8 @@ s_phase .fill 4
 s_msb   .fill 4
 s_big   .fill 4
 s_on    .fill 4
-own_was .fill 4         ; the first of the images of our hovercraft in each set, $ff: none
+own_was .fill 4         ; the first of the images of our hovercraft in each set (0 and 2), $ff: none; and behind it that of the lower half
+own_low = own_was + 1
 now_fine .byte ?
 now_phase .byte ?
 begin_by  .byte ?         ; the line in which the drawing must have begun
@@ -550,7 +551,18 @@ first_images:
     ldy #0              ; the bank: start writes it here
     bne image_there          ; always
 image_theme:
-    and #127
+    cmp #EFFECTS        ; our lower half with sparks and flames, the same for all tracks, in the bank behind the themes
+    bcc +
+    and #63
+    lsr
+    lsr
+    ora #>$8000
+    ldy first_images+1
+    iny
+    iny
+    iny
+    bne image_there     ; always
++   and #127
     lsr
     lsr
 theme_at:

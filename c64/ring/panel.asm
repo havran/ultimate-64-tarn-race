@@ -21,7 +21,7 @@ start_panel:
     bpl -
     lda #0
     sta turn_of
-    rts
+    jmp whom
 _words  .text " LAP 1/3   TIME 0:00.00   BEST -:--.--  "
     .text " SPEED                    DRIFT ---     "
     .cerror * - _words != 80
@@ -201,9 +201,9 @@ _found:
     lda place
     sta MSG + 14
 _r  rts
-_low    .byte <range(_texts, _texts + 13 * MSG_W, MSG_W)
-_high   .byte >range(_texts, _texts + 13 * MSG_W, MSG_W)
-_texts  .text "                            "
+_low    .byte <range(panel_texts, panel_texts + 13 * MSG_W, MSG_W)
+_high   .byte >range(panel_texts, panel_texts + 13 * MSG_W, MSG_W)
+panel_texts  .text "                            "
     .text "HOLD FIRE AND STEER - DRIFT "      ; 1
     .text "FIRE JUST BEFORE GO - BOOST "
     .text "   WRONG WAY - TURN AROUND  "      ; 3
@@ -216,4 +216,4 @@ _texts  .text "                            "
     .text "      STICK UP - BOOST      "
     .text "       YOU WIN!   FIRE      "      ; 11
     .text "      FINISH:    /8   FIRE  "
-    .cerror * - _texts != 13 * MSG_W
+    .cerror * - panel_texts != 13 * MSG_W

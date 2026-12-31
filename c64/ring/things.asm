@@ -7,6 +7,8 @@ N_SCENE = N_MINES + MINES
 THINGS  = N_SCENE + 48
 IN_SIGHT = 8
 OBJECTS_FROM = 4        ; sprites 0 to 3 are we
+SEVEN_LINE = NUMBER_Y + 43
+    .cerror NUMBER_Y < 56, "PAL has 312 lines: a sprite at line 55 comes at line 311 too, and that costs time"
 WIDEST  = 188           ; so far beside the middle something can be seen, points
 LOWEST  = 150           ; lines below the horizon: nearer things are not shown
 HORIZON = 107           ; the line on the screen
@@ -347,28 +349,19 @@ _x_axis:                ; it is wa
     adc #>angle_of
     sta _get+2
 _get lda angle_of,x
-    jmp +
-_flat:
-    lda #0
-+   sta wa              ; the angle, 0 to 180
+_angle:
+    sta wa              ; the angle, 0 to 180
     tax
-    clc                 ; how far: the longer one and what the angle adds
+    clc                 ; how far: the longer one and what the angle adds, - NEAREST_LOG (a part of it is in the table)
     lda la
     adc log_sec,x
-    tax
+    sta at_i
     lda la+1
-    adc #0
-    sta wb+1
-    sec
-    txa
-    sbc #<NEAREST_LOG
-    sta wb
-    lda wb+1
-    sbc #>NEAREST_LOG
+    adc #256 - (NEAREST_LOG + 255) / 256
     bcc _out
     lsr
     bne _out
-    ror wb
+    ror at_i
     lda part_way,y      ; forward or back from the axis
     bne +
     lda base_l,y        ; the carry does not matter
@@ -391,48 +384,50 @@ _flat:
     sta rel
     lda at_q+1
     sbc qa+1
-    sta rel+1           ; -1440 to 1440
+    beq _to_right       ; most of them; it is -1440 to 1440
+    cmp #$ff
+    beq _to_left
     cmp #4
-    bcc _short
+    bcc _far_right
     cmp #$fc
-    bcs _short
+    bcs _out
+    sta rel+1
     asl
-    bcs _less
-    sec
     lda rel
-    sbc #<1440
+    bcs _less
+    sbc #<1440 - 1      ; the carry is clear
     sta rel
     lda rel+1
     sbc #>1440
-    sta rel+1
     jmp _short
 _less:
-    clc
-    lda rel
-    adc #<1440
+    adc #<1440 - 1      ; the carry is set
     sta rel
     lda rel+1
     adc #>1440
-    sta rel+1
-_short:
-    lda rel             ; is it in the picture?
-    clc
-    adc #WIDEST
-    tax
-    lda rel+1
-    adc #0
-    beq +
-    cmp #1
+_short:                 ; is it in the picture?
+    beq _to_right
+    cmp #$ff
     bne _out
-    cpx #<(2 * WIDEST)
-    bcs _out
-+   lda wb
-    sta at_i
+_to_left:
+    sta rel+1
+    lda rel
+    cmp #256 - WIDEST
+    bcc _out
     clc
     rts
+_to_right:
+    sta rel+1
+    lda rel
+    cmp #WIDEST
+    rts
+_far_right:             ; WIDEST is less than 256
 _out:
     sec
     rts
+_flat:
+    lda #0
+    beq _angle          ; always
 negate .macro           ; -> a = the upper half
     sec
     lda #0
@@ -588,6 +583,25 @@ _next:
     sta make_x
     jsr one_sprite
     ldx make_n
+    cpx #3
+    bne +
+    ldy make_x          ; the last sprite is the big number until line SEVEN_LINE: something far away is not seen there
+    ldx s_y,y
+    cpx #SEVEN_LINE + 2
+    ror wa              ; the carry into bit 7
+    lda wa
+    ora #$7f
+    and on_a
+    sta on_a
+    ldx s_y + 8,y
+    cpx #SEVEN_LINE + 2
+    ror wa
+    lda wa
+    ora #$7f
+    and on_b
+    sta on_b
+    ldx make_n
++
     inx
     bne _next           ; always
 _hidden:                ; no sprite is left for the others
@@ -617,53 +631,59 @@ bit_of  .byte 1, 2, 4, 8, 16, 32, 64, 128
 
 one_sprite:             ; slot -> sprite make_x
     ldx slot
-    lda seen_id,x
-    tay
+    ldy seen_id,x
+    cpy #N_SCENE
+    bcs _scene
     jsr kind_of         ; -> kind, a = the colour. y = who
-    ldx make_x
+    jmp +
+_scene:
+    ldx t_scene_k - N_SCENE,y
+    stx kind
+    lda t_tints,x
++   ldx make_x
     sta s_c,x
     sta s_c + 8,x
     ldx slot
-    lda seen_i,x
+    lda seen_i,x        ; the class of its size
     lsr
     lsr
     lsr
     lsr
-    sta class
     ldy kind
     cmp #FAR_VIEWS
     bcc +
     cpy #RIVAL_VIEWS
     bcs +
     ldy #0
-+   lda t_first,y       ; the first class with a picture; the four in front of it: twice as large
-    sta wa
-    lda class
-    cmp wa
++   cmp t_first,y       ; the first class with a picture; the four in front of it: twice as large
     bcs _single
     adc #4
-    cmp wa
+    cmp t_first,y
     bcs +
-    lda wa
+    lda t_first,y
 +   clc
     adc t_base,y
-    sta image
+    tax
     lda big
     ora make_bit
     sta big
-    lda #24
-    ldy #42
+    lda #184 - 24
+    ldy #256 + 42 - HORIZON
     bne +               ; always
 _single:
     clc
     adc t_base,y
-    sta image
-    lda #12
-    ldy #21
+    tax
+    lda #184 - 12
+    ldy #256 + 21 - HORIZON
 +   sta wide
     sty wa
-    lda image
-    jsr image_block
+    ldy block_of,x      ; the picture x, as in image_block
+    beq _bring
+    lda pic_no
+    sta age - FIRST_BLOCK,y
+    tya
+_there:
     ldx make_x
     sta s_p,x
     sta s_p + 8,x
@@ -671,8 +691,6 @@ _single:
     sec                 ; HORIZON + its line is the first line behind the thing
     lda seen_y,y
     sbc wa
-    clc
-    adc #HORIZON
     sta s_y,x
     sta wa+1
     lda seen_my,y       ; half of its movement more in the second frame
@@ -681,10 +699,8 @@ _single:
     clc
     adc wa+1
     sta s_y + 8,x
-    sec
-    lda #<184
-    sbc wide
     clc                 ; its left edge
+    lda wide
     adc seen_xl,y
     sta s_x,x
     lda seen_xh,y
@@ -734,6 +750,11 @@ _b_done:
     sta on_b
 _r  rts
 
+_bring:
+    txa
+    jsr image_block
+    jmp _there
+
 kind_of:                ; thing y -> kind, a = its colour
     cpy #CRAFTS
     bcs _thing
@@ -776,9 +797,7 @@ _thing:
     sta kind
     lda #7
     rts
-+   cpy #N_SCENE
-    bcs +
-    lda grounds         ; a mine blinks
++   lda grounds         ; a mine blinks
     and #8
     cmp #8
     lda #K_IMAGE_MINE
@@ -786,12 +805,6 @@ _thing:
     sta kind
     lda #2
     rts
-+   lda t_scene_k - N_SCENE,y
-    sta kind
-    tax
-    lda t_tints,x
-    rts
-
 view_of:                ; wa = how far a hovercraft is turned to the right, seen by the camera -> a = the number of its picture. y stays
     lda wa
     ldx #0
@@ -812,6 +825,7 @@ view_of:                ; wa = how far a hovercraft is turned to the right, seen
 +   rts
 _sides  .byte 0, 4, 12, 34, 84
 
+SPARKS_FROM = 30
 own:                    ; our hovercraft: two sprites beside each other, two on each other. Where they are and their colours do not change (begin_show)
     lda yaw+1
     sec
@@ -827,35 +841,81 @@ own:                    ; our hovercraft: two sprites beside each other, two on 
     adc wa
 +   sta wa
     jsr view_of
+    sta wb
     asl
     asl
-    adc #OWN_IMAGES
+    adc #OWN_IMAGES     ; ---- the upper two
     ldx set
+    ldy make_s
     cmp own_was,x
-    beq _same
+    bne _new
+    jsr _same           ; they stay in the memory
+    jmp _lower
+_new:
     sta own_was,x
+    jsr _two
+_lower:                 ; ---- the lower two: with flames, with sparks (../../src/sparks.asm), or without; the two sets have different pictures of them
+    lda lift+1
+    bne _plain
+    lda boost
+    beq +
+    lda #EFFECTS + 4
+    bne _effect         ; always
++   lda drift
+    ora surface
+    beq _plain
+    lda speed+1
+    cmp #SPARKS_FROM
+    bcc _plain
+    lda #EFFECTS
+_effect:
+    ora set             ; 0 or 2
+    sta wb+1
+    lda wb
+    cmp #8              ; there are none for the last view
+    bcs _plain
+    asl
+    asl
+    asl
+    ora wb+1
+    bne +               ; always
+_plain:
+    lda wb
+    asl
+    asl
+    adc #OWN_IMAGES + 2
++   ldx set
+    ldy make_s
+    iny
+    iny
+    cmp own_low,x
+    bne _changed
+    jsr _same
+    jmp _it
+_changed:
+    sta own_low,x
+    jsr _two
+    jmp _it
+_two:                   ; the images a and the one after it for the sprites y and y + 1
     sta image
-    ldx make_s
-    lda #4
-    sta make_n
--   stx make_x
+    jsr _one
+    inc image
+_one:
+    sty make_x
     lda image
     jsr image_block
-    ldx make_x
-    sta s_p,x
-    sta s_p + 8,x
-    inc image
-    inx
-    dec make_n
-    bne -
-    beq _it             ; always
-_same:                  ; they stay in the memory
-    ldx make_s
+    ldy make_x
+    sta s_p,y
+    sta s_p + 8,y
+    iny
+    rts
+_same:
     lda pic_no
-    .for i = 0, i < 4, i += 1
-    ldy s_p + i,x
-    sta age - FIRST_BLOCK,y
-    .endfor
+    ldx s_p,y
+    sta age - FIRST_BLOCK,x
+    ldx s_p + 1,y
+    sta age - FIRST_BLOCK,x
+    rts
 _it ldx make_s
     lda #OWN_Y
     sec
