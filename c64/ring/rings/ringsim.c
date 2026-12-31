@@ -119,7 +119,7 @@ int main(int n, char **v) {   /* ringsim OUT TEST.bin POSES.bin COUNT draw ring_
         for (k = 0; k < count; k++) {
             u8 h[6], want[2][ROWS * COLS]; if (fread(h, 1, 6, f) != 6 || !fread(want, 1, sizeof want, f)) exit(1);
             for (r = 2; r < 0x82; r++) if (r < 0x1b || r > 0x2f) m[r] = s = s * 1103515245 + 12345 >> 3; memcpy(m + 0x20, h + 1, 4); m[0xf0] = h[5]; for (r = 0xc140; r < 0xc370; r++) m[r] = 4; u8 above[320], below[136]; memcpy(above, m + 0xc000, 320); memcpy(below, m + 0xc370, 136);
-            memset(spent, 0, sizeof spent); memset(times, 0, sizeof times); cyc = 0; bank = 63; A = 7; X = 99; Y = 200; C = 1; run(draw);
+            memset(spent, 0, sizeof spent); memset(times, 0, sizeof times); m[0x3045] = 255; cyc = 0; bank = 63; A = 7; X = 99; Y = 200; C = 1; run(draw);
             if (!h[0]) { cycles[done++] = cyc; sum += cyc; drives++; for (r = 0; r < 65536; r++) all[r] += spent[r], all_n[r] += times[r]; }
             static long by_row[ROWS]; if (k == count - 1 && i == 3) { for (r = 0; r < ROWS; r++) printf("%ld ", by_row[r]); printf("wrong in each row\n"); } int bad = 0, bad_c = 0; for (r = 0; r < ROWS; r++) for (c = 0; c < COLS; c++) {
                 int got = m[0xc140 + 40 * r + c], w = want[0][r * COLS + c], x = w < 128 ? w : w + 4, colour = m[0xd940 + 40 * r + c]; if (got >= 128 && got < 132) got -= 128; cells++;

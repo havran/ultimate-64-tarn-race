@@ -121,7 +121,7 @@ fifth   .byte ?
 turn_of .byte ?         ; what the panel shows next
 pic_no  .byte ?
 k0      .byte ?         ; the first of the 180 directions in the picture
-last_k0 .byte ?, ?
+last_k0 .byte ?
 way     .word ?         ; for the kerbs: 16 phases of 3 texels, 8.8
 look    .word ?         ; the direction of the camera, 65536 = a full turn, 0 = north
 looked  .word ?         ; the one before
@@ -163,6 +163,11 @@ lastlap .fill 3
 sound   .byte ?
 sound_t .byte ?
 clock   .word ?         ; steps since GO, also behind the finish
+rows_on .byte ?         ; arrive.asm: the rows at the place of the sky are there, so many, for whom, the time of the first one
+rows_n  .byte ?
+rowed   .byte ?
+win_t   .word ?
+rows_seen .byte ?       ; steps since all are here
 zp_race_end
 best    .fill 3
 dx      .byte ?
@@ -236,7 +241,6 @@ s_big   .fill 4
 s_on    .fill 4
 own_was .fill 4         ; the first of the images of our hovercraft in each set, $ff: none
 now_fine .byte ?
-now_sky .byte ?
 now_phase .byte ?
 begin_by  .byte ?         ; the line in which the drawing must have begun
 began   .byte ?

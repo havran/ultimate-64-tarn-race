@@ -65,6 +65,7 @@ special .macro
 text_ram #special at_text
 things_ram #special at_things
 ground_ram #special at_ground
+late_ram #special at_late
 sky_ram #special at_sky
 frame_ram #special at_frame
 text_rom jsr at_text
@@ -72,6 +73,8 @@ text_rom jsr at_text
 things_rom jsr at_things
     jmp out_rom
 ground_rom jsr at_ground
+    jmp out_rom
+late_rom jsr at_late
     jmp out_rom
 sky_rom jsr at_sky
     jmp out_rom
@@ -103,6 +106,7 @@ is_kerb lda #0
     sta $d022
     lda #$04            ; matrix $c000, characters $d000
     sta $d018
+ground_list:
     lda now_phase
     asl
     asl
@@ -117,6 +121,33 @@ is_kerb lda #0
     lda #<irq_rom
     sta $0314
     dec $d019
+    rts
+
+at_late:                ; behind the finish, instead of at_ground: the rows of arrive.asm take the line of the sea too. The changes come while two lines are black (a mode that does not exist):
+    jsr ground_list     ; so sprites that take the CPU here do no harm, and there is a gap between the rows and the ground
+-   lda $d012
+    cmp #rings.GROUND_TOP - 1
+    bcc -
+    lda now_fine
+    sta $d016
+    lda #$5b
+    sta $d011
+    lda is_road+1
+    sta $d021
+    lda is_snow+1
+    sta $d023
+    lda is_kerb+1
+    sta $d022
+    lda #$04
+    sta $d018
+-   lda $d012
+    cmp #rings.GROUND_TOP + 1
+    bcc -
+    ldx #9
+-   dex
+    bne -
+late_end lda #$1b
+    sta $d011
     rts
 
 at_things:              ; a line from 188 to 194 where the kerb does not change (or this is the change): here about 250 cycles are free for the second set of the sprites 0 to 3
@@ -182,7 +213,13 @@ at_sky:
     .for m in MATRICES
     sta m + $3ff
     .endfor
-    #vector ground, GROUND_LINE
+ground_at lda #GROUND_LINE    ; "vector ground"; sky_is (arrive.asm) writes three numbers here
+    sta $d012
+ground_v lda #<ground_ram
+    sta $fffe
+ground_v_2 lda #<ground_rom
+    sta $0314
+    dec $d019
 is_low lda #0           ; the lower half of the sky
     sta $d021
     rts
@@ -213,8 +250,6 @@ is_grey lda #12
 +                       ; x = the set for this frame
     lda s_fine,x
     sta now_fine
-    lda sky_of,x
-    sta now_sky
     lda s_msb,x
     sta now_msb
     lda s_big,x
@@ -249,19 +284,18 @@ is_grey lda #12
     lda s_p + 7,y
     sta seven_p
 same:
-    lda now_fine
+fine_at lda now_fine     ; (sky_is)
     sta $d016
-    lda now_sky
+    lda #SKY_D018
     sta $d018
     lda #NUMBER_X       ; the big number: our place, or the countdown
     sta $d00e
-    lda #NUMBER_Y
+number_at lda #NUMBER_Y  ; (sky_is)
     sta $d00f
     lda number_c
     sta $d02e
     lda number_p
     sta $c3ff
-    sta $cfff
     lda now_msb
     and #$7f
     sta $d010
@@ -274,21 +308,20 @@ same:
     sta $d015
     #vector sky, 94
     rts
-sky_of .byte SKY_D018, SKY_D018, SKY_D018 | $30, SKY_D018 | $30
-sky_now:                ; x = which screen, a = the first column. Here, because the program lies under the cartridge
-    ldy #$37
-    sty $01
+ground_now:             ; here, because the program lies under the cartridge
+    lda #$37
+    sta $01
+    lda rows_on
+    bne +               ; the rows of arrive.asm are there
+    ldx k0              ; the mountains: the beam has passed them, so one screen is enough
+    cpx last_k0
+    beq +
+    stx last_k0
     ldy first_images+1
     dey
     sty $de00
-    jsr $8000
-    lda #$35
-    sta $01
-    rts
-ground_now:
-    lda #$37
-    sta $01
-    jsr rings.draw
+    jsr $8400
++   jsr rings.draw
     lda #$35
     sta $01
     rts

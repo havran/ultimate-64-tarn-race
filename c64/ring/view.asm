@@ -306,17 +306,6 @@ part_of:                ; a (-32 to 32) times the factor / 256 -> a, y = its upp
     ldy #0
 +   rts
 
-mountains:              ; two screens for the sky: they are written where nobody sees it
-    ldx set
-    beq +
-    ldx #1
-+   lda k0
-    cmp last_k0,x
-    beq _r
-    sta last_k0,x
-    jmp sky_now
-_r  rts
-
 below:                  ; tile and surface under the hovercraft, from the map of the ground
     lda py_h
     lsr

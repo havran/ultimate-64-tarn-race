@@ -38,4 +38,4 @@ def main(out):
     for name in "ringcode.asm", os.path.join("out", "rings.inc"):
         with open(os.path.join(out, os.path.basename(name)), "wb") as f:
             f.write(read(name))
-    return dict(SKY_D018=8, GROUND_LINE=108, BEGIN=104, MATRICES="[$c000, $cc00]", IMAGES_BANK=IMAGES)
+    return dict(SKY_D018=8, GROUND_LINE=108, BEGIN=104, MATRICES="[$c000]", IMAGES_BANK=IMAGES)

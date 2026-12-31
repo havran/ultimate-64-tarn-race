@@ -303,7 +303,7 @@ def main():
     inc += "; in the banks\nENTLO = $%04x\nENTHI = $%04x\nSTART_2 = $%04x\n" % (two["ENTLO"], two["ENTHI"], two["START"])
     inc += "".join("%s = $%04x\n" % (k, one[k]) for k in ("GROUP", "G_AT", "G_DU", "G_LO", "G_HI", "G_SG")) + "".join("%s_1 = $%04x\n" % (k, one[k]) for k in ("SC", "ELO", "EHI", "QLO", "QHI", "START"))
     inc += "MARK_FIND = $8400\nMARK_PAINT = $8403\n"
-    inc += "; the marks: what we see of them now, and what is in the colour RAM\n" + "".join("%s = $%04x\n" % q for q in dict(N_ITEMS=STATE, WAS_FROM=STATE + 16, WAS_TO=STATE + 32, WAS_COL=STATE + 48, mark_colour=STATE + 64, sea_colour=STATE + 67, has=STATE + 68).items())
+    inc += "; the marks: what we see of them now, and what is in the colour RAM\n" + "".join("%s = $%04x\n" % q for q in dict(N_ITEMS=STATE, WAS_FROM=STATE + 16, WAS_TO=STATE + 32, WAS_COL=STATE + 48, mark_colour=STATE + 64, sea_colour=STATE + 67, has=STATE + 68, far_ray=STATE + 69).items())
     inc += "; the banks of each row, the first ring is bank 1; rays 0 to 89, 90 to 179. The program adds its first bank to both tables. The marks are in the bank behind the last row\n"
     inc += "".join("bank_%d .byte %s\n" % (i, ",".join(str(b[i] + 1) for b in of)) for i in (0, 1)) + "        .cerror bank_1 != bank_0 + ROWS\n"
     with open(os.path.join(OUT, "rings.inc"), "w") as f:

@@ -33,8 +33,6 @@ stepped:
     jsr camera
 seen:
     jsr objects
-moved:
-    jsr mountains
 shown:
     jsr hud
     jsr noises
@@ -183,10 +181,8 @@ _in_place:
     sta rings.EVENTS,x
     inx
     bne -
-    lda t_high
-    sta is_high+1
-    lda t_low
-    sta is_low+1
+    ldx #0
+    jsr sky_is
     ldx #0
     txa
 -   sta block_of,x      ; no image is there
@@ -240,7 +236,6 @@ _in_place:
     sta pic_no
     lda #255
     sta last_k0
-    sta last_k0+1
     sta said
     lda yaw_h           ; north
     sta look+1
@@ -294,6 +289,7 @@ vic .fill 16
     .include "view.asm"
     .include "things.asm"
     .include "panel.asm"
+    .include "arrive.asm"
 code_end
     .align 256
 SQ  .binary "../build/spin/squares.bin"

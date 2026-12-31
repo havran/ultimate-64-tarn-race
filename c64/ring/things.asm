@@ -157,8 +157,11 @@ _next:
     lda (ptr),y
     bmi _all
     tax                 ; 0 to 8 the boxes, then the scenery
+    cpx #BOXES
     lda r_on + N_BOXES,x
-    cmp last_pic
+    bcc +
+    lda r_on + N_SCENE - BOXES,x
++   cmp last_pic
     beq +
     txa
     adc pic_no
@@ -536,6 +539,34 @@ make_sprites:
     sta on_a
     sta on_b
     jsr own
+    sec                 ; more things than sprites: first what stands beside the road is left out, the farthest one first. Rivals, boxes and mines are more important
+    lda seen_n
+    sbc #8 - OBJECTS_FROM
+    beq _enough
+    bcc _enough
+    sta wb
+    ldx seen_n
+_less:
+    dex
+    bmi _enough
+    ldy order,x
+    lda seen_id,y
+    cmp #N_SCENE
+    bcc _less
+    tay
+    lda last_pic        ; it is asked as rarely as those that are not in the picture
+    sta r_on,y
+    stx make_n
+-   lda order + 1,x
+    sta order,x
+    inx
+    cpx seen_n
+    bne -
+    dec seen_n
+    ldx make_n
+    dec wb
+    bne _less
+_enough:
     ldx #0
 _next:
     cpx seen_n
@@ -559,7 +590,7 @@ _next:
     ldx make_n
     inx
     bne _next           ; always
-_hidden:                ; no sprite is left for the others: they are asked as rarely as those that are not in the picture
+_hidden:                ; no sprite is left for the others
     ldy order,x
     lda seen_id,y
     tay

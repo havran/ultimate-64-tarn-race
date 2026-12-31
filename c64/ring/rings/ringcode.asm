@@ -129,7 +129,14 @@ draw    lda k0
         txa
         eor #ROWS
         sta part_2
-        ; ---- far rows: entries of 32 texels
+        ; ---- far rows: entries of 32 texels. When we do not turn they change little: then only in each second picture
+        lda RAY0
+        cmp far_ray
+        bne +
+        ldx #255                ; no direction: the next time they are made
+        stx far_ray
+        jmp nearer
++       sta far_ray
         lda camx+1
         lsr
         lsr
@@ -170,7 +177,7 @@ draw    lda k0
         .for i = 0, i < SPLIT, i += 1
         #row_2 i
         .endfor
-        ; ---- the others: entries of 16 texels
+nearer  ; ---- the others: entries of 16 texels
         lda camx+1
         lsr
         sta cu
@@ -277,6 +284,8 @@ marks_reset
         dex
         bpl -
         sta has
+        lda #255
+        sta far_ray
         ldx #3
 -       lda mark_colours,x
         sta mark_colour,x

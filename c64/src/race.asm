@@ -866,6 +866,7 @@ pilot:                  ; behind the finish
     ldx #look
     ldy #yaw
     jsr toward
+    jsr arrivals
     .endif
     lda timer
     beq +
@@ -875,6 +876,12 @@ pilot:                  ; behind the finish
     bne +
     jsr missing
     beq _r
+    .if RING
+    inc rows_seen       ; all rows stay for a moment (ring/arrive.asm)
+    lda rows_seen
+    cmp #ROWS_STAY
+    bcc _r
+    .endif
 +   jmp results
 _r  rts
 

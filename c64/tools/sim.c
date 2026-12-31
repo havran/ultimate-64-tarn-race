@@ -134,7 +134,7 @@ static int human(int px, int py, int yaw, int speed, int nxt, const u8 *wx, cons
 }
 static const char *above[] = {"step", "camera", "sprites_on", "picture", "hud", "hand_over", "noises", 0};
 static const char *spin[] = {"step", "step", "moves", "camera", "other_screen", "sprites_on", "dots", "draw", "hud", "noises", 0};     /* the map that turns: spin/ */
-static const char *ring[] = {"step", "step", "moves", "camera", "objects", "mountains", "hud", "noises", "ground_now", 0};                    /* in 3D: ring/ */
+static const char *ring[] = {"step", "step", "moves", "camera", "objects", "hud", "noises", "ground_now", 0};                    /* in 3D: ring/ */
 #define PARTS 12
 static int has(int n, char **v, const char *name) { size_t l = strlen(name); for (int k = 6; k < n; k++) if (!strncmp(v[k], name, l) && v[k][l] == '=') return 1; return 0; }
 int main(int n, char **v) {
@@ -188,7 +188,7 @@ int main(int n, char **v) {
         if (m[state] == 3 || skill & 512) stick = 0;
         else if (m[item] && skill & 256 && k % 64 == 0) stick |= 1;
         long c, all = 0;
-        if (turning) { m[S(ran)] = 2; if (part == spin) m[S(ready)] = 0; } m[S(frames)]++; for (i = 0; i < parts; i++) { cyc = 0; run(at[i]); c = cyc; sum[i] += c; each[i] = c; all += c; if (c > most[i]) most[i] = c; }
+        if (turning) { m[S(ran)] = 2; if (part == spin) m[S(ready)] = 0; } m[S(frames)]++; for (i = 0; i < parts; i++) { cyc = 0; run(at[i]); c = cyc; if (i == 4 && turning && getenv("SEEN")) { static FILE *q; int g; if (!q) q = fopen(getenv("SEEN"), "w"); for (g = 0; g < m[S(seen_n)]; g++) fprintf(q, "%d:%d ", m[S(seen_id) + m[S(order) + g]], m[S(seen_i) + m[S(order) + g]]); fprintf(q, "\n"); } sum[i] += c; each[i] = c; all += c; if (c > most[i]) most[i] = c; }
         {   /* the worst 25 pictures one after the other */
             static long ring[25][PARTS + 1], now[PARTS + 1]; int j = k % 25;
             for (i = 0; i <= parts; i++) { now[i] += (i < parts ? each[i] : all) - ring[j][i]; ring[j][i] = i < parts ? each[i] : all; }

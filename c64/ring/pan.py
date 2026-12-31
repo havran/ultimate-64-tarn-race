@@ -17,20 +17,16 @@ def grow(rows, want, sky):
 
 
 def main():
-    """-> a bank of the cartridge: from $8000 on the program that puts the mountains into a screen (x: 0 $c000, 1 $cc00; a = the first column), at $9000 four pages: the numbers of the characters of each line,
+    """-> a bank of the cartridge: at $8400 the program that puts the mountains into the screen (x = the first column), at $9000 four pages: the numbers of the characters of each line,
     the first ones again behind the last; and the characters from 72 on"""
     _, chars, cells = big.panorama()
     sky = 72 + chars.index(bytes(8))
     rows = grow([[72 + c for c in cells[r * 160:r * 160 + 160]] for r in ROWS], COLUMNS - 160, sky)
     assert all(len(r) == COLUMNS for r in rows) and max(map(max, rows)) < 256
-    code = bytearray([0xa8, 0xe0, 0, 0xd0, 3, 0x4c, 0, 0])      # tay, cpx #0, bne, jmp the one for x = 0
-    for screen in 0xcc00, 0xc000:
-        if screen == 0xc000:
-            code[6:8] = struct.pack("<H", 0x8000 + len(code))
-        code += b"\x98\xaa"                                     # tya, tax
-        for i, row in enumerate(ROWS):
-            for c in range(39):                                 # lda PANORAMA + ...,x, sta screen
-                code += struct.pack("<BHBH", 0xbd, 0x9000 + 256 * i + c, 0x8d, screen + 40 * row + c)
-        code += b"\x60"
+    code = bytearray(0x400)                                     # at $8400: a breakpoint of the program at $8000 ... would stop here too
+    for i, row in enumerate(ROWS):
+        for c in range(39):                                     # lda PANORAMA + ...,x, sta screen
+            code += struct.pack("<BHBH", 0xbd, 0x9000 + 256 * i + c, 0x8d, 0xc000 + 40 * row + c)
+    code += b"\x60"
     assert len(code) <= 0x1000
     return (bytes(code).ljust(0x1000, b"\0") + b"".join(bytes(r + r[:SEEN]).ljust(256, b"\0") for r in rows)).ljust(0x2000, b"\0"), b"".join(chars[:256 - 72])

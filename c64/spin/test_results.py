@@ -48,6 +48,10 @@ def rows_of(u):
 
 
 def there(u):
+    if look.KIND == "ring":                 # behind the finish, at the place of the sky: who is here already
+        rows = ["".join(LETTERS.get(c, "?") for c in u.read(0xc000 + 40 * y, 40)) for y in range(8)]
+        if rows[0][:3] == "  1" and u.of("state") == 3 and u.of("rows_on") == 1:
+            u.sky = rows
     r = rows_of(u)
     return re.fullmatch("THE FINISH|THE CUP - RACE . OF 4", r[1].strip()) and "LAP RECORD" in r[22] and r[17][2] == "8" and r[24].strip().startswith("FIRE")
 
@@ -82,6 +86,9 @@ def table(u, name, place, missing=(), record=None):
     r = rows_of(u)
     lines = [r[3 + 2 * i] for i in range(8)]
     print("\n".join("      |%s|" % x for x in [r[1], *lines, r[19], r[21], r[22], r[24]]))
+    if look.KIND == "ring":
+        n = sum(x[2] != " " for x in u.sky)
+        check(n >= place and (n == 8 or name in ("lap", "never")) and [x[2:] for x in u.sky[:n]] == [x[2:] for x in lines[:n]], "in the race itself: %d rows, the same" % n + "".join("\n      |%s| there, not |%s|" % (a[2:], b[2:]) for a, b in zip(u.sky[:n], lines) if a[2:] != b[2:]))
     names, times, gaps = [x[7:15].strip() for x in lines], [steps(x[17:24]) for x in lines], [x[28] + str(steps(x[29:36])) if x[28] != " " else "" for x in lines]
     check([x[2] for x in lines] == list("12345678") and sorted(names) == sorted(NAMES), "eight places, eight names")
     here = [t for t in times if t is not None]
