@@ -4,7 +4,8 @@
 half melted moon Tarn, eight hovercraft, drifts, boosts and items, for one player or for two on a split screen.
 Written in 6502 assembly.
 
-**[Download the game](https://github.com/havran/ultimate-64-tarn-race/releases/latest)**: a cartridge (CRT) with this race and three versions for any C64, a disk (D64) with this race and two of them, or this race alone (PRG)
+**[Download the game](https://github.com/havran/ultimate-64-tarn-race/releases/latest)**: a cartridge (CRT) with this race and three versions for any C64, a disk (D64) with this race and two of them, or this race alone (PRG).
+[Which file?](#which-file) What is new: [CHANGELOG.md](CHANGELOG.md)
 
 | | |
 | --- | --- |
@@ -18,11 +19,40 @@ second on PAL and 30 on NTSC.
 
 [c64/](c64/README.md) has the same race for a plain C64 without turbo and REU: in 3D too, nearly the same race as here with 25 pictures
 a second, and seen from above, with a map that stands still or with one that turns. A cartridge has all of them and this race together; one chooses at the start.
-It is in the [download](https://github.com/havran/ultimate-64-tarn-race/releases/latest) too.
+It is in the [download](https://github.com/havran/ultimate-64-tarn-race/releases/latest) too, and so is a disk with three of them.
 
 | | |
 | --- | --- |
 | ![The choice at the start](c64/docs/choice.png) | ![3D on a plain C64](c64/docs/ring.png) |
+
+## Which file?
+
+| | Cartridge (CRT) | Disk (D64) | Program (PRG) |
+| --- | --- | --- | --- |
+| **2D** and **2D TURN**, any C64 | yes | yes | |
+| **3D**, any C64 | yes | | |
+| **3D TURBO**, Ultimate 64 with 64 MHz and a REU | yes | yes | yes |
+| Needs | an Ultimate with firmware 3.11 or newer, or a cartridge that takes Magic Desk files of 512 KB | a 1541, 1541-II, 1570 or 1571, or the drive of an Ultimate | an Ultimate 64 |
+| Loading | nearly none | 18 seconds for 2D, 12 for 2D TURN | a few seconds |
+| Names and records without an Ultimate | until the machine is switched off | on the disk | |
+
+If you have an Ultimate, take the cartridge: it has everything and starts at once. The disk is for a C64 with a disk drive.
+Start it with `LOAD"*",8,1` and `RUN`.
+
+**Why is the 3D race for any C64 not on the disk?** There is enough room on the disk, but not in the memory of the C64. That race draws with
+176 KB of ready made programs, and a C64 has 64 KB. A cartridge is part of the memory: the processor runs these programs directly from it, without
+loading them. A second disk would not help.
+
+**And a REU?** It is the other way round:
+
+| | Cartridge | REU | Disk |
+| --- | --- | --- | --- |
+| How fast is it read? | about 70 to 100 KB a second, copied by the processor (counted) | about 1 MB a second, the processor waits | about 2 KB a second with our loader (VICE) |
+| Do programs run directly from it? | yes | no, they have to be copied into the memory first | no |
+| After switching off | all is still there | empty, it has to be filled again | all is still there |
+
+So a cartridge is better for programs and ready made data, a REU for moving big pictures and maps quickly. The 3D race for any C64 lives from the
+cartridge (25 pictures a second; from a REU about 11, an estimate), 3D TURBO needs the REU.
 
 ## What you need
 
@@ -33,7 +63,7 @@ It is in the [download](https://github.com/havran/ultimate-64-tarn-race/releases
 - A joystick in port 2, a second one in port 1 for the second player.
 
 Run the cartridge (CRT) or the PRG file from the menu of the Ultimate, or load the PRG file and start it with `RUN`. It is one packed file and unpacks
-itself. Records are lost when the machine is switched off.
+itself. How names and records are kept: [below](#names-and-records).
 
 The colours of the ground are written to the cycle. If another machine shows the ground too far to the left or right, change
 `SHIFT` in `src/main.asm` (63 cycles are 8 points). The emulator X64U 0.2.1 needs -118 instead of -47.

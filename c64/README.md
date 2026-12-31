@@ -20,7 +20,9 @@ The race for the Ultimate 64 at 64 MHz is in [the folder above](../README.md).
 
 The CRT needs an Ultimate with firmware 3.11 or newer (read in its source, not tried), or another cartridge that takes Magic Desk files of 512 KB. At the start it looks for 64 MHz and a REU. Left / right chooses, fire starts; RUN/STOP + RESTORE comes back to this choice. 2D, 2D TURNING and 3D TURBO were played on a real Ultimate 64; the 3D race for any C64, and a C64 without an Ultimate, were only tried in emulators.
 
-**The disk** (D64) has 2D, 2D TURNING and 3D TURBO; the 3D race for any C64 needs the cartridge. `LOAD"*",8,1` and `RUN`. It has its own fast loader and works with a 1541, 1541-II, 1570 or 1571, or with the drive of an Ultimate
+![The disk](docs/disk.png)
+
+**The disk** (D64) has 2D, 2D TURNING and 3D TURBO; the 3D race for any C64 needs the cartridge ([why?](../README.md#which-file)). `LOAD"*",8,1` and `RUN`. It has its own fast loader and works with a 1541, 1541-II, 1570 or 1571, or with the drive of an Ultimate
 (tried in emulators, no real drive yet), not with a 1581, an SD2IEC or a 1540. Loading takes 18 seconds for 2D, 12 for 2D TURNING and 5 for each of its tracks (VICE).
 
 ## How to play
