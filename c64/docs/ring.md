@@ -3,7 +3,7 @@
 As near as possible to the race for 64 MHz (`../..`), without turbo and REU, from a cartridge. No split screen (the user agreed: "if not, we can leave it out"). Work on it began on 30 December 2026.
 
 ## Speed
-VICE, a robot drives a whole race (`ring/film.py`), pictures a second on the tracks 1 to 4: PAL 25.1, 25.1, 25.0, 25.0 (the most that 2 frames allow), NTSC 29.7, 29.5, 28.8, 28.1 (31 December 2026). On PAL 0 to 19 pictures of a race stand for 3 frames, all others for 2.
+VICE, a robot drives a whole race (`ring/film.py`), pictures a second on the tracks 1 to 4: PAL 25.1, 25.1, 25.0, 25.0 (the most that 2 frames allow), NTSC 29.6, 29.6, 28.9, 28.7 (31 December 2026). On PAL 0 to 19 pictures of a race stand for 3 frames, all others for 2.
 - Two frames are 39,312 cycles, about 31,000 of them are left after bad lines, sprites and interrupts. `ring/speed.py` (simulator, the average of twelve races, net cycles): two steps 5050, rivals 500, camera 850, things and mountains 5870,
   texts 320, sound 140, ground 13,100, together 25,860 (31 December 2026). **Compare averages only**: one race is too different from the next one.
 - `tools/profile.py --ring 3000 --track N`, then `ring/heat.py LABEL` shows the cycles of each line. `ring/times.py` measures the parts in VICE, `ring/play.py` how long each picture stands.
@@ -16,6 +16,8 @@ VICE, a robot drives a whole race (`ring/film.py`), pictures a second on the tra
 `ring/rings/`: `rings.py` makes everything for all four tracks, `rings.c` is its model, `test_rings.py` compares the 6502 code with it (80,000 views without a wrong character, simulator). 180 directions around the camera, 2 degrees each, a column of the
 screen is 8 points = 2 degrees. Each row of characters is a ring at one distance and has its own program in the cartridge: it looks into the map (what is there, or an edge, its direction and distance) and puts one of 251 characters there.
 So a turn of 2 degrees is a shift by a column, the fine part is `$d016`. Pads, ramps and the line are drawn over it with characters of their own and the colour RAM (`ringmark.asm`).
+- Each row has its own number of distances (79 to 164) and of directions (11 to 25) for the edges in its characters; the pointers to them lie in the bank of the row. The edges in the map are fitted to the places from which they are really seen, and only those that put enough
+  right are kept. 3.6 % of the points of the ground are wrong against the exact picture (model, four tracks), most of them in the far rows, where the map is coarser than the picture. `rings` needs about 13 s for that.
 - The rows 0 + 1 and 2 + 3, far away, are drawn in turn, each pair in every second picture; in between they are moved by the turn (`ring/rings/test_drive.py`: never older than one picture). This and a faster start of a row saved 2000 cycles.
 - When a picture is late (`are_we_late` in `race_on.asm`, `rings.hurry`): at most two steps are made, the others wait in `owed`, else each picture of three frames has three steps to make and takes three frames again; the panel is left out once, and rows 4 to 6
   are moved instead of drawn. Nothing is left out twice in a row. When a picture comes much too early, all rows are drawn.
@@ -23,7 +25,7 @@ So a turn of 2 degrees is a shift by a column, the fine part is `$d016`. Pads, r
 - Two frames for each picture have two values for `$d016` and for the places of the sprites, so a turn looks like 50 pictures a second. Both have the same characters, so between them only 0 to 7 points are possible, and not over the edge of a character.
   `camera` (`view.asm`) turns with an even speed, taken from (course - look), adds a quarter of what is missing (2 points at most) and splits it into two steps (`split`). The place of the camera follows from the direction that the picture really has (`looked`).
   Change of the step from frame to frame while it turns: PAL 3.1 points before, 1.8 now, NTSC 4.5 and 1.6 (VICE, 1000 pictures on each track; 1 point = a quarter of a degree). The picture is 0.6 degrees behind on average (model).
-- The kerbs: one colour in the characters, `$d022` changes it between red and white in some lines, at most 6 interrupts in a frame (`EVENTS`).
+- The kerbs: one colour in the characters, `$d022` changes it between red and white in some lines, at most 6 interrupts in a frame (`EVENTS`), never in a line in which the VIC fetches characters: there the change came in the middle of the next line.
 - `below` (`view.asm`) reads the same map: 0 road, 1 kerb, 2 snow, 3 water, 4 pad, 5 ramp, 6 ramp on the snow; from 128 on an edge.
 
 ## The things
@@ -44,7 +46,7 @@ and the ground begins right in each frame (measured in VICE, 696 frames each on 
 In the cup `whom.asm` says before the races 2 to 4 how many points we are behind or ahead of whom, and at its end the first three see the cup (`trophy` in `src/table.asm`).
 
 ## Memory and cartridge
-The map of memory is at the top of `ring/main.asm`. `$d800` to `$dfff` (RAM) is free. 37 banks: 0 the loader, 1 to 22 the ground, 23 the mountains, 24 to 26 images, 27 sparks and flames, then packed parts. Drawing and loading need `$01` = `$37`; there interrupts go through the KERNAL (`$0314`),
+The map of memory is at the top of `ring/main.asm`. `$d800` to `$dfff` (RAM) is free, and 128 bytes each at `$2880`, `$2980` ... `$3680`. 37 banks: 0 the loader, 1 to 22 the ground, 23 the mountains, 24 to 26 images, 27 sparks and flames, then packed parts. Drawing and loading need `$01` = `$37`; there interrupts go through the KERNAL (`$0314`),
 otherwise `$01` = `$35`. Code that switches must lie below `$8000`.
 In the whole cartridge it is the third of four races: 60 of 64 banks. 512 KB with Magic Desk need a new firmware of the Ultimate (3.11, read in its source, not tried).
 

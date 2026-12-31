@@ -36,8 +36,8 @@
   - Je tam: štyri trate s farbami, zrýchľovacie polia, rampy, štartová čiara, pruhované okraje cesty, hory, sedem súperov, boxy, strely, míny, štít, drift, skok, závetrie, veci vedľa cesty, veľké číslo miesta, titulka, výsledky, pohár, mená a rekordy.
   - Nie je tam: hra pre dvoch (split screen sme vynechali, ako si dovolil). Naraz vidno najviac štyri veci okrem nás.
   - Pribudlo 31. 12. 2026: za cieľom sa hore postupne objavuje, kto kedy prišiel, a dole preteky bežia ďalej; iskry pri drifte a plamene pri zrýchlení; pred ďalším kolom pohára text, o koľko bodov si za kým; pohár pre prvých troch.
-    Veci vedľa cesty už neblikajú. Konzultant zrýchlil kreslenie zeme (vzdialené riadky sa kreslia na striedačku, a keď obrázok mešká, robí sa len to dôležité). Zatáčanie je rovnomernejšie, najviac to vidno na NTSC. Lampy a vlajky majú stĺpik aj z diaľky.
-  - Rýchlosť vo VICE, celé preteky s robotom, obrázky za sekundu na tratiach 1 až 4: PAL všade 25 (viac sa pri dvoch snímkach na obrázok nedá), NTSC 29,7 / 29,5 / 28,8 / 28,1. Na začiatku to bolo 24 až 25 a 22.
+    Veci vedľa cesty už neblikajú. Konzultant zrýchlil kreslenie zeme (vzdialené riadky sa kreslia na striedačku, a keď obrázok mešká, robí sa len to dôležité). Zatáčanie je rovnomernejšie, najviac to vidno na NTSC. Okraje cesty v ostrých zákrutách majú menej dier a bielych škvŕn. Lampy a vlajky majú stĺpik aj z diaľky.
+  - Rýchlosť vo VICE, celé preteky s robotom, obrázky za sekundu na tratiach 1 až 4: PAL všade 25 (viac sa pri dvoch snímkach na obrázok nedá), NTSC 29,6 / 29,6 / 28,9 / 28,7. Na začiatku to bolo 24 až 25 a 22.
   - Cartridge má teraz štyri voľby (2D, 2D TURN, 3D, 3D TURBO) a 512 KB. Podľa zdrojového kódu Ultimate to chce firmvér aspoň 3.11.
   - Skutočný C64 ani Ultimate ešte nie.
 

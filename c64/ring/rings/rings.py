@@ -10,13 +10,13 @@ import fields
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BUILD, OUT = os.path.join(HERE, "build"), os.path.join(HERE, "out")
-TRACKS, RAYS, COLS, ROWS, REL, LEVELS, MARKS = 4, 180, 39, 14, 32, 60, 12
+TRACKS, RAYS, COLS, ROWS, DIRS, MARKS = 4, 180, 39, 14, 64, 12
 SPLIT, WHOLE, GROUPS, TOP, Y0 = 2, 7, 33, 115, 8        # rows with the far map; the first row with all its code in one bank, groups that it can have; the first line of the ground on the screen, below the horizon
 MOVED, MOVE_ROW = 4, 0x9ef0            # so many rows are drawn only in each second picture (up to WHOLE when the program is late); where the code is that moves them (mover)
 FIRST_MARK_ROW, SIZES = 3, 4
 PAINT, COLOUR_CHAINS = 0x9400, 0x8800  # ringpaint.asm in the bank with the mountains
-# the memory. In the pages of COSC, COS and PTR only the upper halves are used (Y = 128 + direction); the far map lies in the lower ones
-COSC, COS, PTR, MAP1, STATE, MARK_LIST, MAP0, SEA, CP, ROWT, DVT, EVENTS, CP1, END = 0x1000, 0x2800, 0x3500, 0x1000, 0x3000, 0x3600, 0x3700, 0x5f00, 0x6000, 0x6200, 0x6800, 0x7800, 0x7a00, 0x7c00
+# the memory. In the pages of COSC only the upper halves are used (Y = 128 + direction); the far map lies in the lower ones. $2880, $2980 ... $3680 are free, 128 bytes each
+COSC, MAP1, STATE, MARK_LIST, MAP0, SEA, CP, ROWT, DVT, EVENTS, CP1, END = 0x1000, 0x1000, 0x3000, 0x3600, 0x3700, 0x5f00, 0x6000, 0x6200, 0x6800, 0x7800, 0x7a00, 0x7c00
 SCREEN = 0xc000 + 40 * 8
 # zero page, up to PZ + 65; the code in the banks knows these numbers. RAY0, OWN_X, OWN_Y: copies of k0, camx, camy
 ZP = dict(WHAT=0x02, DD=0x03, PT=0x04, CAMC=0x06, wa=0x0a, cu=0x0c, cv=0x0d, mid=0x0e, shift=0x10, shift_2=0x11, more=0x12, part=0x13, part_2=0x14, any=0x15, RAY0=0x16, OWN_X=0x17, OWN_Y=0x19, PZ=0x40)
@@ -44,7 +44,9 @@ class Tables:
             q = dict(m=self.raw(1)[0], du=self.signed(RAYS), dv=self.signed(RAYS))
             for name in "kc", "ka", "gc", "ga", "group", "sg":
                 q[name] = self.raw(RAYS)
-            q["scale"], q["pattern"] = self.raw(256), [self.raw(LEVELS) for _ in range(REL)]
+            q["scale"], (q["most"], levels, kinds), q["kind_of"] = self.raw(256), self.raw(3), self.raw(DIRS)
+            q["pattern"] = [self.raw(levels) for _ in range(kinds)]
+            q["use"] = [struct.unpack("<%di" % levels, self.raw(4 * levels)) for _ in range(kinds)]     # how often each is needed
             self.ring.append(q)
         self.chars = self.raw(2048)
         self.maps = [[[self.raw(n * n) for _ in range(2)] for n in (64, 32)] for _ in range(TRACKS)]
@@ -111,7 +113,7 @@ def code(q, r, first, last):
         turn(sg)
 
     def turn(sg):
-        o.append(" lda $%04x,y\n sta %d\n lda $%04x,y\n sta %d" % (PTR + sg % 64, ZP["PT"], PTR + 256 + sg % 64, ZP["PT"] + 1))
+        o.append(" lda PTLO + %d,y\n sta %d\n lda PTHI + %d,y\n sta %d" % (sg - 128, ZP["PT"], sg - 128, ZP["PT"] + 1))
     for a, b in groups:
         label = "%d_%d" % (a, b)
         o.append("g%d" % a)
@@ -130,7 +132,7 @@ def code(q, r, first, last):
                         o.append(" ldy %d" % ZP["WHAT"])
                         if q["sg"][k] != q["sg"][k - 1]:
                             turn(q["sg"][k])
-                    o.append("e%d lda %d\n adc $%04x,y\n tay\n lda (%d),y\n sta $%04x,x" % (k, ZP["DD"], COS + 256 * q["kc"][k] + -q["ka"][k] % 64, ZP["PT"], row + k))
+                    o.append("e%d lda %d\n adc $%04x,y\n tay\n lda (%d),y\n sta $%04x,x" % (k, ZP["DD"], COSC + 256 * q["kc"][k] + -q["ka"][k] % 64, ZP["PT"], row + k))
                 n += 1
                 if k == b - 1 and b < last and n > every / 2 or k < b - 1 and n >= every and (last_row or not way):
                     o.append(" cpx #%d\n" % (254 - k - 1) + (" bcs x" + label if way or b - k < 8 else " bcc +\n rts\n+"))
@@ -188,36 +190,64 @@ def mover(r, left):
     return "\n".join(o) + "\n+ rts\n"
 
 
+def in_pages(q, at, end):
+    """where the characters of each direction go: a read over the edge of a page takes a cycle more, so these edges come where they are needed least -> the places, how many of these cycles there are"""
+    n, levels, back = len(q["pattern"]), len(q["pattern"][0]), 24 - q["most"]
+    sums = [[0] * (levels + 1) for _ in range(n)]
+    for a, use in zip(sums, q["use"]):
+        for i in range(levels - 1, -1, -1):
+            a[i] = a[i + 1] + use[i]
+    cost = lambda k, p: sums[k][min(levels, max(0, 256 - (p - back) % 256 - back))]
+    best, slack = (1e9, []), end - at - n * levels
+    for turn in range(8):                               # from the front: always the direction that fits best here, with up to "few" bytes left out before it
+        few, p, left, out, total, spare = slack * turn // 7, at, set(range(n)), [], 0, slack
+        while left:
+            c, _, gap, k = min((cost(k, p + g) + g * sum(map(sum, q["use"])) / n / 400, -sums[k][0], g, k) for k in left for g in range(min(few, spare) + 1))
+            p, spare, total = p + gap, spare - gap, total + cost(k, p + gap)
+            out.append((k, p))
+            left.remove(k)
+            p += levels
+        best = min(best, (total, out))
+    return dict(best[1]), best[0]
+
+
 def ring_banks(t):
     """-> the banks, for each row the numbers of its first and its last one, rays 0 to 89 and 90 to 179"""
     banks, of = [], []
     for r, q in enumerate(t.ring):
-        parts, got = 1 if r >= WHOLE else 2, []
+        parts, got, free, cycles = 1 if r >= WHOLE else 2, [], [], []
         for first in range(0, RAYS, RAYS // parts):
             last = first + RAYS // parts
             text, enter = code(q, r, first, last)
-            pattern = bytearray(2048)
-            for d in range(REL):
-                for i in range(LEVELS):
-                    pattern[(d >> 2) * 256 + 12 + 60 * (d & 3) + i] = new(q["pattern"][d][i])
-            o = " * = $8000\n.logical $8000\n%s\n%s" % (listing(pattern), table("SC", [c - 128 if c > 127 else 128 + c for c in q["scale"]]))
-            if parts == 2:                              # ENT: where to enter, from outside with k0
+            to_kind = lambda half, sign: table("PT" + half, ["%s(PATTERN_%d + %d)" % (sign, q["kind_of"][d & 63], q["most"] - 24) for d in range(2 * DIRS - 1)])     # the direction of the edge, seen from the cell -> its characters; twice
+            tables = {}                                                             # around, because it is a sum. Both tables begin in the middle of a page, then no read goes over the edge of a page
+            for kind in "eq":
                 for half, sign in ("LO", "<"), ("HI", ">"):
-                    o += table("ENT" + half, [0] * first + [sign + e for e in enter], RAYS - last)
+                    name = kind.upper() + half
+                    tables[name] = table(name + ("_" if first else ""), ["%s%s%d" % (sign, kind, k) for k in range(first, last)]) + ("%s = %s_ - %d\n" % (name, name, first) if first else "")
+            if parts == 2:                              # ENT: where to enter, from outside with k0
+                gaps = tables.pop("ELO"), tables.pop("EHI")
+                for half, sign in ("LO", "<"), ("HI", ">"):
+                    tables["ENT" + half] = table("ENT" + half, [0] * first + [sign + e for e in enter], RAYS - last)
             else:                                       # ringcode.asm looks at the map for the first group
                 g = groups_of(q)
                 assert len(g) <= GROUPS
-                o += table("GROUP", [next(i for i, (a, b) in enumerate(g) if a <= k < b) for k in range(RAYS)])
-                for name, f in (("G_AT", lambda a: ZP["PZ"] + 2 * (q["dv"][a] + 16)), ("G_DU", lambda a: q["du"][a] + 16), ("G_LO", lambda a: -q["ga"][a] % 64), ("G_HI", lambda a: (COSC >> 8) + q["gc"][a]), ("G_SG", lambda a: q["sg"][a] % 64)):
-                    o += table(name, [f(a) for a, b in g], GROUPS - len(g))
-            for kind in "eq":
-                for half, sign in ("LO", "<"), ("HI", ">"):
-                    o += table(kind.upper() + half + ("_" if first else ""), ["%s%s%d" % (sign, kind, k) for k in range(first, last)])
-                    if first:
-                        o += "%s = %s_ - %d\n" % (kind.upper() + half, kind.upper() + half, first)
-            move = " .cerror * > MOVE_ROW\n .fill MOVE_ROW - *\n" + mover(r, first > 0) if r < WHOLE else ""
-            got.append(assemble("MOVE_ROW = $%04x\n" % MOVE_ROW + o + "START\n" + text + "\n" + move + ".here\n", "ring_%d_%d" % (r, first)))
-        print("row", r, "sizes", [len(b) for b in got])
+                tables["GROUP"] = table("GROUP", [next(i for i, (a, b) in enumerate(g) if a <= k < b) for k in range(RAYS)])
+                gaps = ["".join(table(name, [f(a) for a, b in g], GROUPS - len(g)) for name, f in some) for some in (
+                    (("G_AT", lambda a: ZP["PZ"] + 2 * (q["dv"][a] + 16)), ("G_DU", lambda a: q["du"][a] + 16), ("G_LO", lambda a: -q["ga"][a] % 64)), (("G_HI", lambda a: (COSC >> 8) + q["gc"][a]), ("G_SG", lambda a: q["sg"][a] % 64)))]
+            o = " * = $8000\n.logical $8000\n" + table("SC", [c - 128 if c > 127 else 128 + c for c in q["scale"]])
+            o += gaps[0] + " .fill $8180 - *\n" + to_kind("LO", "<") + gaps[1] + " .fill $8280 - *\n" + to_kind("HI", ">") + "".join(tables.values()) + "START\n" + text + "\n"
+            name, end, kinds = "ring_%d_%d" % (r, first), MOVE_ROW if r < WHOLE else 0xa000, range(len(q["pattern"]))
+            assemble(o + "PATTERN\n" + "".join("PATTERN_%d = $8100\n" % k for k in kinds) + ".here\n", name)
+            at = labels(name)["PATTERN"]
+            assert end - at >= len(kinds) * len(q["pattern"][0]), "no room in %s: %d bytes too many (room in rings.c)" % (name, at + len(kinds) * len(q["pattern"][0]) - end)
+            free.append(end - at - len(kinds) * len(q["pattern"][0]))
+            places, more = in_pages(q, at, end)
+            for k in sorted(kinds, key=lambda k: places[k]):
+                o += " .fill $%04x - *\nPATTERN_%d\n%s\n" % (places[k], k, listing([new(c) for c in q["pattern"][k]]))
+            cycles.append(100 * more // max(1, sum(map(sum, q["use"]))))
+            got.append(assemble(o + (" .fill $%04x - *\n" % MOVE_ROW + mover(r, first > 0) if r < WHOLE else "") + " .cerror * > $a000\n.here\n", name))
+        print("row", r, "directions", len(kinds), "levels", len(q["pattern"][0]), "free", free, "over the edge of a page", cycles, "%")          # more free than the levels: there is room for one more direction (room in rings.c)
         of.append([len(banks), len(banks) + parts - 1])
         banks += [b.ljust(8192, b"\0") for b in got]
     return banks, of
@@ -237,11 +267,6 @@ def memory(t):
     turned = lambda c, j: near(c * math.cos(j * math.pi / 32))
     for c in range(24):
         put(COSC + 256 * c + 128, [24 + turned(c, j) for j in range(128)])
-    for c in range(13):
-        put(COS + 256 * c + 128, [12 + turned(c, j) for j in range(128)])
-    rel = [near((j & 63) * REL / 64) % REL for j in range(128)]
-    put(PTR + 128, [60 * (q & 3) for q in rel])
-    put(PTR + 256 + 128, [0x80 + (q >> 2) for q in rel])
     row = [lambda v: MAP0 + 160 * v if 0 <= v < 64 else SEA, lambda v: MAP1 + 256 * v if 0 <= v < 32 else SEA]
     put(SEA, [3] * 256)
     for v in range(64):
@@ -289,9 +314,10 @@ def events():
     """The interrupts of the kerb for 16 phases (the way that we have gone, in steps of 3 texels): 16 bytes for each, what $d022 gets, then as many: the line of the next one (byte 15: that of the first one).
     $d022: bits 4 and 5 say which of the kerb's colours it is (0 far away, 1, 2), kerb_colours puts the colour itself into the lower half; bit 7: next come the sprites, bit 6: next come the texts."""
     kerb = lambda y, ph: 1 + (int((4608 / (y + .5) + ph * 3) // 24) & 1)
+    free = lambda q: q + (q - TOP & 7 == 0)                 # in a line in which the VIC fetches characters the change would come in the middle of the next line: a step in the kerb, and a light dot on the later VICs
     colours, lines, most = bytearray(256), bytearray(256), 0
     for ph in range(16):
-        e = {TOP + y - Y0 - 1: kerb(y, ph) for y in range(KERB_FROM, TEXT - 3 - TOP + Y0) if kerb(y, ph) != kerb(y - 1, ph)}      # before the first one the kerb has the colour of far away
+        e = {free(TOP + y - Y0 - 1): kerb(y, ph) for y in range(KERB_FROM, TEXT - 3 - TOP + Y0) if kerb(y, ph) != kerb(y - 1, ph)}      # before the first one the kerb has the colour of far away
         inside = [q for q in e if SWITCH[0] <= q <= SWITCH[1]]
         at = inside[0] if inside else SWITCH[0] if any(SWITCH[1] < q <= SWITCH[1] + 6 for q in e) else SWITCH[1] - 2
         assert not [q for q in e if at < q < at + 6], (ph, at, sorted(e))
@@ -322,12 +348,12 @@ def main():
     for r in range(ROWS):
         for first in (0, 90) if r < WHOLE else (0,):
             q, same = labels("ring_%d_%d" % (r, first)), two if r < WHOLE else one
-            assert all(q[k] == same[k] for k in (("SC", "ENTLO", "ENTHI", "START") if r < WHOLE else ("SC", "GROUP", "G_AT", "ELO", "QHI", "START")))
-    inc = "; written by rings.py\n" + "".join("%s = $%04x\n" % q for q in dict(COSC=COSC, PTR=PTR, MAP0=MAP0, MAP1=MAP1, CP=CP, CP1=CP1, ROWT=ROWT, DVT=DVT, EVENTS=EVENTS, SCREEN=SCREEN, MARKS=MARK_LIST).items())
+            assert all(q[k] == same[k] for k in (("SC", "PTLO", "ENTLO", "ENTHI", "START") if r < WHOLE else ("SC", "PTLO", "PTHI", "GROUP", "G_AT", "ELO", "QHI", "START")))
+    inc = "; written by rings.py\n" + "".join("%s = $%04x\n" % q for q in dict(COSC=COSC, MAP0=MAP0, MAP1=MAP1, CP=CP, CP1=CP1, ROWT=ROWT, DVT=DVT, EVENTS=EVENTS, SCREEN=SCREEN, MARKS=MARK_LIST).items())
     inc += "".join("%s = %d\n" % q for q in dict(ROWS=ROWS, COLS=COLS, SPLIT=SPLIT, WHOLE=WHOLE, FIRST_MARK_ROW=FIRST_MARK_ROW, MOVED=MOVED, MOVE_ROW=MOVE_ROW, SCREEN_LINE=115, BANKS=len(banks) + 2, KERB_FROM=KERB_FROM, ROAD_AT=84, SHORE_AT=184, MARKS_SIZE=1 + 10 * MARKS, GROUND_TOP=TOP, TEXT_LINE=TEXT).items())
     inc += "; zero page\n" + "".join("%s = $%02x\n" % q for q in ZP.items())
     inc += "; in the banks\nENTLO = $%04x\nENTHI = $%04x\nSTART_2 = $%04x\n" % (two["ENTLO"], two["ENTHI"], two["START"])
-    inc += "".join("%s = $%04x\n" % (k, one[k]) for k in ("GROUP", "G_AT", "G_DU", "G_LO", "G_HI", "G_SG")) + "".join("%s_1 = $%04x\n" % (k, one[k]) for k in ("SC", "ELO", "EHI", "QLO", "QHI", "START"))
+    inc += "".join("%s = $%04x\n" % (k, one[k]) for k in ("GROUP", "G_AT", "G_DU", "G_LO", "G_HI", "G_SG", "PTLO", "PTHI")) + "".join("%s_1 = $%04x\n" % (k, one[k]) for k in ("SC", "ELO", "EHI", "QLO", "QHI", "START"))
     inc += "MARK_FIND = $8400\nMARK_PAINT = $%04x\n" % PAINT
     inc += "; the marks: what we see of them now, and what is in the colour RAM\n" + "".join("%s = $%04x\n" % q for q in dict(N_ITEMS=STATE, WAS_FROM=STATE + 16, WAS_TO=STATE + 32, WAS_KIND=STATE + 48, mark_colour=STATE + 64, sea_colour=STATE + 67, has=STATE + 68, last_ray=STATE + 69, turned_by=STATE + 70, to_side=STATE + 71, stays=STATE + 72, hurry=STATE + 73, rested=STATE + 74, kept_6=STATE + 75).items())
     inc += "; the banks of each row, the first ring is bank 1; rays 0 to 89, 90 to 179. The program adds its first bank to both tables. The marks are in the two banks behind the last row\n"

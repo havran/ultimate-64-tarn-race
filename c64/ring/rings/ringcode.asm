@@ -355,9 +355,9 @@ first_group                     ; the view begins somewhere in a group of rays: 
         lda G_SG,x
         adc WHAT
         tay
-        lda PTR,y
+        lda PTLO - 128,y
         sta PT
-        lda PTR + 256,y
+        lda PTHI - 128,y
         sta PT + 1
         ldy RAY0
         lda ELO_1,y
