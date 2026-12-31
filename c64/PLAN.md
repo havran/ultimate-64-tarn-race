@@ -42,7 +42,7 @@
   - Cartridge 1.4.0 (512 KB) na skutočnom Ultimate 31. 12. 2026: funguje, ale pocit z jazdy je horší než v 3D TURBO. Skutočný C64 ešte nie.
   - **Súperi skákali** (tvoj postreh): pri dotyku odskočili naraz o 3 texely, druhá snímka obrázka prestreľovala a veľkosť s natočením kmitali. Opravené 31. 12. 2026 (VICE, PAL a NTSC), vydané v 1.4.1. Tvoj názor na skutočnom Ultimate: pohyb súperov je oveľa príjemnejší.
   - **Súperi vpredu mizli** (tvoj postreh aj nápad so sprite multiplexerom, 31. 12. 2026): v tlačenici chýbal súper v 28 až 37 % prípadov, teraz v 0,4 až 5 % (VICE, PAL, trate 3 a 4). Stojí to trochu času: v najväčšej tlačenici 24,2 až 24,9 obrázka za sekundu na PAL, na NTSC 26 až 29.
-  - **Blikanie za cieľom** (tvoj postreh): riadky s poradím sa triasli o 2 body, opravené. Zatiaľ nevydané.
+  - **Blikanie za cieľom** (tvoj postreh): riadky s poradím sa triasli o 2 body, opravené. Oboje si vyskúšal na skutočnom Ultimate 31. 12. 2026: „je to oveľa lepšie", posledná trať je náročná. Zatiaľ nevydané.
 
 - **Disketa D64** (tvoj nápad, 31. 12. 2026, vydaná v 1.4.0; `build/tarn-race.d64`): „2D", „2D TURN" a „3D TURBO" na jednej diskete, 182 blokov je voľných. Tá istá prvá obrazovka, len s tromi políčkami, a RUN/STOP + RESTORE sa na ňu vráti.
   - „3D" pre obyčajný C64 na nej nie je: počas pretekov potrebuje 176 KB hotových programov na kreslenie a C64 má 64 KB. Dve diskety by nepomohli, chýba pamäť, nie miesto na diskete.
