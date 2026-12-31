@@ -9,6 +9,9 @@
 
 TURNING = 1
 RING    = 0             ; ring/main.asm
+    .weak
+DISK    = 0             ; 1: for the disk (../disk): all parts and the names come from there
+    .endweak
 SCREEN_A = $4000
 SCREEN_B = $4400
 CHARS   = $4800
@@ -35,6 +38,9 @@ SEA_COLOUR = 6
 KERB_COLOUR = 2
 
     .include "../src/macros.asm"
+    .if DISK
+    .include "../build/disk/names.inc"      ; PART_FIRST, PART_SPIN, PART_NAMES, LINK_PART
+    .endif
     .include "../build/spin/consts.inc"
     .enc "race"
     .cdef "09", 0
@@ -160,6 +166,9 @@ by_low_sin .fill 8
 cos_sign .byte ?
 sin_sign .byte ?
 pointers .fill 2 * MANY ; view.asm: only while a picture is drawn. Before that, the same bytes:
+    .if DISK
+loaded  .byte ?         ; the last part, the picture of the title apart
+    .endif
 zp_end
     .endv
     .cerror zp_end > $100, "zero page"
@@ -172,6 +181,7 @@ sum_x   .word ?
 sum_y   .word ?
     .endv
 LOADER_ZP = pointers    ; and while something is loaded: cart.asm
+link    = pointers      ; ../disk/link.asm, for names and records
 
     .virtual $0200
 px_f    .byte ?         ; only for us
@@ -261,7 +271,9 @@ track_end
     .cerror * != TABLES_END
 
 start:                  ; the cartridge has put all of the program into the memory. x = its first bank
+    .if !DISK
     stx home_bank+1
+    .endif
     sei
     cld
     ldx #$ff
@@ -298,6 +310,12 @@ start:                  ; the cartridge has put all of the program into the memo
     sta $dd02
     lda #2              ; the VIC sees $4000 to $7fff
     sta $dd00
+    .if DISK
+    lda #((SCREEN_A & $3fff) >> 6) | ((LETTERS & $3fff) >> 10)  ; "loading", build.py has put it there
+    sta $d018
+    lda #$1b
+    sta $d011
+    .endif
     lda #>SQ_L          ; the upper halves never change
     sta m1l+1
     lda #>SQ_H
@@ -306,10 +324,14 @@ start:                  ; the cartridge has put all of the program into the memo
     sta m2l+1
     lda #>SQ2_H
     sta m2h+1
+    .if DISK
+    jsr stop_ready
+    .else
     lda #<stop_key
     sta $fffa
     lda #>stop_key
     sta $fffb
+    .endif
     lda #EARLY
     sta ready_at
 -   lda $d011           ; how many lines? the last one has $37 or $06 in the lower byte
@@ -330,9 +352,14 @@ restart:
     txs
     lda #LOAD_PICTURE
     jsr load
+    .if DISK
+    lda loaded          ; still there after a race
+    cmp #LOAD_MENU
+    beq +
+    .endif
     lda #LOAD_MENU
     jsr load
-    jsr P_BEFORE
++   jsr P_BEFORE
     jsr title           ; -> track, cup
 again:
     ldx #$ff
@@ -432,12 +459,29 @@ results:                ; the race is over: the table comes from the cartridge
     bpl -
     jmp table_on
 
+    .if DISK
+load:                   ; a = the number of a part (../disk). No interrupts; $01 = $35
+    cmp #LOAD_PICTURE
+    beq +
+    sta loaded
++   clc
+    adc #PART_SPIN
+    jsr disk_load
+stop_ready:
+    lda #<stop_key
+    sta $fffa
+    lda #>stop_key
+    sta $fffb
+    rts
+    .include "../disk/stub.asm"
+    .else
 load:                   ; a = the number of a part (cart.asm). No interrupts; comes back with $01 = $35
     jsr rom_on
 home_bank:
     ldx #0
     stx $de00
     jmp $8009
+    .endif
 
 stop_key:               ; RESTORE: with RUN/STOP back to the start of the cartridge
     pha
@@ -449,6 +493,16 @@ stop_key:               ; RESTORE: with RUN/STOP back to the start of the cartri
     sta $dc00
     lda $dc01
     bmi +
+    .if DISK
+    lda #0
+    sta $d01a
+    sta $d015
+    sta $d418
+    lda #$0b
+    sta $d011
+    lda #PART_FIRST
+    jmp disk_load
+    .else
     jsr rom_on
     stx $d01a
     stx $d031           ; 1 MHz
@@ -457,13 +511,16 @@ stop_key:               ; RESTORE: with RUN/STOP back to the start of the cartri
     cmp #$c3
     bne -
     jmp ($8000)
+    .endif
 +   lda #$ff
     sta $dc00
     pla
     sta $01
     pla
+disk_rti
     rti
 
+    .if !DISK
 rom_on:                 ; the ROMs, x = 0, a stays. A RESTORE goes through $0318 then, and there are variables of the race: first an rti for it. The key bounces, a second one comes at once
     sei
     ldx #<$fec1
@@ -474,6 +531,7 @@ rom_on:                 ; the ROMs, x = 0, a stays. A RESTORE goes through $0318
     stx $01
     ldx #0
     rts
+    .endif
 
     .include "show.asm"
     .include "view.asm"
@@ -516,6 +574,10 @@ turn_edges:             ; view.asm: a = where the pictures of the edges begin in
     .endfor
     rts
     .include "../src/items.asm"
+    .if DISK
+    .include "../disk/wake.asm"
+    .include "../disk/link.asm"
+    .endif
 program_2
     .cerror * > PANEL + (PANEL_ROW - 1) * 40, "the second part of the program is too long"
 * = PANEL + $400

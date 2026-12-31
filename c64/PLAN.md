@@ -41,12 +41,21 @@
   - Cartridge má teraz štyri voľby (2D, 2D TURN, 3D, 3D TURBO) a 512 KB. Podľa zdrojového kódu Ultimate to chce firmvér aspoň 3.11.
   - Skutočný C64 ani Ultimate ešte nie, ani cartridge s 512 KB.
 
+- **Disketa D64** (tvoj nápad, 31. 12. 2026, ešte nevydaná; `build/tarn-race.d64`): „2D", „2D TURN" a „3D TURBO" na jednej diskete, 182 blokov je voľných. Tá istá prvá obrazovka, len s tromi políčkami, a RUN/STOP + RESTORE sa na ňu vráti.
+  - „3D" pre obyčajný C64 na nej nie je: počas pretekov potrebuje 176 KB hotových programov na kreslenie a C64 má 64 KB. Dve diskety by nepomohli, chýba pamäť, nie miesto na diskete.
+  - Vlastné rýchle nahrávanie (merané vo VICE s mechanikou 1541): prvá obrazovka 4 s po RUN, 2D 18 s, 2D TURN 12 s, trať 5 s, návrat na prvú obrazovku 2 s. Obyčajné nahrávanie C64 by 2D nahrávalo asi minútu a pol (odhad).
+  - Mená a rekordy oboch 2D verzií sa ukladajú na disketu, aj bez Ultimate. Ukladanie trvá 3 s, dovtedy je v tabuľke riadok s „FIRE" zhasnutý. Na Ultimate zostáva spoločný súbor v jeho pamäti.
+  - Treba mechaniku 1541, 1541-II, 1570 alebo 1571, alebo mechaniku v Ultimate. S 1581 a SD2IEC nepôjde, hra to napíše.
+  - Opravené (našla nová skúška): asi v jednom z ôsmich prípadov sa ďalšie nahrávanie zaseklo. C64 si niekedy prečítal prvý bajt sektora o chvíľu skôr, ako ho mechanika pripravila. Po oprave 60 nahrávaní za sebou bez chyby, PAL aj NTSC (VICE).
+  - Skúšané len v emulátoroch. Skutočná mechanika ani Ultimate ešte nie.
+
 ## Skúšané
 - 2D verzia ako PRG spustená na skutočnom Ultimate 29. 12. 2026 (ešte so starou titulkou), čakáme na dojmy.
 - Cartridge s tromi verziami v ue2emu 29. 12. 2026: 10 prípadov (turbo, REU, voľba do oboch strán, 3D bez turba, nič nestlačené) na PAL aj NTSC, návrat na prvú obrazovku zo všetkých titulkov a pretekov, celý pohár na otáčavej mape.
   Staršia verzia s dvomi hrami na skutočnom Ultimate 29. 12. 2026: REU našla hneď, turbo po 4,4 s a 3D sa spustilo (ešte verzia, ktorá štartovala sama).
 
 ## Ďalej
+- Disketa: vyskúšať na Ultimate. Možné neskôr: nahrávanie po dvoch bitoch naraz (2D asi za 11 až 13 s, odhad), zmenšená verzia 3D pre obyčajný C64 bez cartridge (asi 16 až 17 obrázkov za sekundu, odhad).
 - 3D na obyčajnom C64: vyskúšať na Ultimate bez turba. Viac ako štyri veci v obraze naraz nepôjdu, sú pridrahé (odhad).
 - Vyskúšať cartridge na Ultimate: raz s turbom a REU, raz bez nich.
 - Doladiť obťažnosť súperov v 2D podľa hrania.

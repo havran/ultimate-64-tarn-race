@@ -13,20 +13,24 @@ def labels(name):
         return {m[1]: int(m[3], 16 if m[2] else 10) for m in re.finditer(r"^(\w+)\s*=\s*(\$?)([0-9a-f]+)\s*$", f.read(), re.M)}
 
 
-def assemble(program, labels_of=None):
-    """program: race or spin. -> the bytes for PEOPLE_AT"""
-    folder = os.path.join(BUILD, "people_" + program)
+def assemble(program, labels_of=None, disk=False):
+    """program: race or spin. -> the bytes for PEOPLE_AT. disk: for ../disk"""
+    folder = os.path.join(BUILD, "people_" + program + "_disk" * disk)
     os.makedirs(folder, exist_ok=True)
     source = os.path.join(ROOT, "src", "people.asm")
     with open(source) as f:
         text = "\n".join(line.split(";")[0] for line in f)
     known = labels(labels_of or program)
-    words, own = set(re.findall(r"\w+", text)), set(re.findall(r"^(\w+)", text, re.M))
+    more = ""
+    if disk:
+        with open(os.path.join(ROOT, "disk", "put.asm")) as f:
+            more = "\n".join(line.split(";")[0] for line in f)
+    words, own = set(re.findall(r"\w+", text + more)), set(re.findall(r"^(\w+)", text, re.M))
     with open(os.path.join(folder, "game.inc"), "w") as f:
         f.write("SECTION = $%x\n" % SECTIONS[program] + "".join("%s = $%x\n" % (w, known[w]) for w in sorted(words - own) if w in known))
     out = os.path.join(folder, "people.bin")
     if os.path.exists(out):
         os.remove(out)
-    subprocess.run(["64tass", "-a", "-q", "-C", "-B", "--nostart", "-I", folder, source, "-o", out, "-l", os.path.join(BUILD, "people_%s.lbl" % program)], check=True)
+    subprocess.run(["64tass", "-a", "-q", "-C", "-B", "--nostart", "-I", folder, source, "-o", out, "-l", os.path.join(BUILD, "people_%s.lbl" % (program + "_disk" * disk))] + ["-D", "DISK=1"] * disk, check=True)
     with open(out, "rb") as f:
         return f.read()

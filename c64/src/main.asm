@@ -30,8 +30,13 @@ TURNING = 0              ; 1: the race on the map that turns (spin/main.asm), wh
 RING    = 0              ; 1 (and TURNING = 1): the race in 3D for a plain C64 (ring/main.asm), so does it
     .weak
 MEASURE = 0             ; 1: how long the parts of a picture take (tools/timing.py)
+DISK    = 0             ; 1: for the disk (../disk): names and records go there, RUN/STOP with RESTORE loads its first screen
     .endweak
 
+    .if DISK
+    .include "../build/disk/names.inc"      ; PART_FIRST, PART_NAMES, LINK_PART
+link    = zp_end
+    .endif
     .include "macros.asm"
     .enc "race"
     .cdef "09", 0
@@ -272,6 +277,9 @@ stop_key:               ; RESTORE: with RUN/STOP back to the title
     sta $dc00
     lda $dc01
     bmi +
+    .if DISK
+    jmp to_first
+    .else
     sei
     lda #<$fec1         ; with the ROMs a RESTORE goes through $0318, and there are variables of the race: an rti for it. The key bounces, a second one comes at once
     sta $0318
@@ -293,10 +301,28 @@ _title:
     lda #$35
     sta $01
     jmp restart
+    .endif
 +   pla
     sta $01
     pla
+disk_rti
     rti
+    .if DISK
+to_first:
+    sei
+    lda #0
+    sta $d01a
+    sta $d015
+    sta $d418
+    sta $d020
+    lda #$0b
+    sta $d011
+    lda #PART_FIRST
+    .include "../disk/stub.asm"
+    .include "../disk/wake.asm"
+    .include "../disk/link.asm"
+    .include "../disk/put.asm"
+    .endif
 
     .if MEASURE
 marked:                 ; x = 0: the timer starts, else the time since the last mark; the longest and the sum stay

@@ -5,6 +5,9 @@
 ; game.inc has the labels of the race, SECTION and BOOK.
 
     .include "game.inc"
+    .weak
+DISK    = 0             ; 1: for the disk (../disk): without the Command Interface of an Ultimate the file is a part of it
+    .endweak
     .enc "race"
     .cdef "09", 0
     .cdef "  ", 10
@@ -62,6 +65,11 @@ before:                 ; before each title: is all there, who drives?
     cmp #$54
     beq _here
     jsr read
+    .if DISK
+    lda #$7f            ; RESTORE again
+    sta $dd0d
+    lda $dd0d
+    .endif
     ldx #63
 -   lda FILE,x
     sta BOOK,x
@@ -253,6 +261,12 @@ write:
     jsr is_there
     bne _r
     sta changed         ; a = 0
+    .if DISK
+    ldx $dbc0+14        ; it takes 3 s: no word about fire in the last line until then
+    stx hint
+    jsr show_hint       ; black
+    jsr no_nmi
+    .else
     sta $dd05           ; no RESTORE now: an NMI that nobody takes back keeps all others away
     lda #2
     sta $dd04
@@ -260,6 +274,7 @@ write:
     sta $dd0d
     lda #$19
     sta $dd0e
+    .endif
     jsr read            ; what the other races have there stays
     ldx #63
 -   lda BOOK,x
@@ -292,6 +307,13 @@ _stays:
     ldx who
     dex
     bne _one
+    .if DISK
+    jsr uci
+    beq +
+    jsr write_disk
+    jmp _free
++
+    .endif
     ldy #to_write - commands
     jsr send
     ldy #put - commands
@@ -308,6 +330,11 @@ _stays:
     jsr push
     ldy #close - commands
     jsr send
+_free:
+    .if DISK
+    lda hint
+    jsr show_hint
+    .endif
     lda #$7f
     sta $dd0d
     lda $dd0d
@@ -348,7 +375,12 @@ wipe:                   ; who, ay = the laps of a section: there is nothing of h
     sta (ptr),y
     rts
 
-is_there:               ; the Command Interface? -> z, then a = 0
+is_there:               ; is there a place for the file? -> z, then a = 0
+    .if DISK
+    lda #0
+    rts
+    .endif
+uci:                    ; the Command Interface? -> z, then a = 0
     lda UCI_DATA
     cmp #$c9
     bne +
@@ -357,14 +389,23 @@ is_there:               ; the Command Interface? -> z, then a = 0
 +   rts
 
 read:                   ; -> FILE; a new one, if there is none
+    .if DISK
+    jsr uci
+    beq +
+    jsr read_disk
+    jmp _all
++
+    .else
     jsr is_there
     bne new
+    .endif
     ldy #to_read - commands
     jsr send
     ldy #get - commands
     jsr send
     ldy #close - commands
     jsr send
+_all:
     ldx #3
 -   lda FILE,x
     cmp mark,x
@@ -403,6 +444,95 @@ new:
     dex
     bpl -
     rts
+
+    .if DISK
+; ---- the file on the disk: two sectors with 254 bytes each. The last 4 bytes of it are not there: they are the first 4 again
+wake:                   ; a = what the drive should do (../disk/drive.asm)
+    pha
+    jsr no_nmi
+    lda #0
+    sta $d031           ; 1 MHz
+    sta ptr
+    lda #>FILE
+    sta ptr+1
+    jsr drive_wake
+    ldy #0
+    ldx #2
+-   jsr from_drive      ; the loader: not now
+    iny
+    bne -
+    dex
+    bne -
+    jsr drive_quiet
+    pla
+    jsr to_drive
+    ldx #2              ; sectors
+    ldy #0
+    rts
+read_disk:
+    lda #PART_NAMES
+    jsr wake
+_sector:
+    jsr drive_ready
+    jsr from_drive      ; so many come: 254
+-   jsr from_drive
+    sta (ptr),y
+    iny
+    cpy #254
+    bne -
+    jsr sector_done
+    bne _sector
+    jsr drive_quiet
+    ldx #3
+-   lda FILE,x
+    sta FILE + 508,x
+    dex
+    bpl -
+    rts
+write_disk:
+    lda #PART_NAMES + $80
+    jsr wake
+_sector:
+    jsr drive_quiet
+-   lda (ptr),y
+    jsr to_drive
+    iny
+    cpy #254
+    bne -
+    jsr sector_done
+    bne _sector
+    jmp drive_quiet     ; until it is written
+show_hint:              ; a = the colour of the last line
+    ldx #39
+-   sta $dbc0,x
+    dex
+    bpl -
+    rts
+hint .byte 0
+no_nmi:                 ; no RESTORE now: an NMI that nobody takes back keeps all others away
+    lda #0
+    sta $dd05
+    lda #2
+    sta $dd04
+    lda #$81
+    sta $dd0d
+    lda #$19
+    sta $dd0e
+    rts
+sector_done:            ; -> z: that was the last one
+    tya
+    clc
+    adc ptr
+    sta ptr
+    bcc +
+    inc ptr+1
++   ldy #0
+    dex
+    rts
+    .if TURNING         ; there the race itself has no room for it
+    .include "../disk/put.asm"
+    .endif
+    .endif
 
 words:                  ; y = a command: to the Ultimate
 -   lda commands,y
@@ -559,7 +689,11 @@ pulse:                  ; the colour of what is chosen: it blinks
 ask:                    ; for a place that is free -> x = which one, 0: he does not want one
     jsr text_screen
     #print ask_words
+    .if DISK
+    jsr uci
+    .else
     jsr is_there
+    .endif
     bne +
     #print kept_words
     jmp _begin
@@ -984,6 +1118,14 @@ kept_words:
     .text "ITS FIRMWARE DO NOT LET IT REFORMAT IT!"
     .byte $ff, 0, 0
 lost_words:
+    .if DISK
+    #at 11, 1, 14
+    .text "NAMES AND RECORDS ARE KEPT ON THIS DISK"
+    .byte $ff
+    #at 13, 1, 14
+    .text "IF IT IS NOT WRITE PROTECTED"
+    .byte $ff, 0, 0
+    .else
     #at 11, 1, 14
     .text "NAMES AND RECORDS ARE LOST WHEN YOU"
     .byte $ff
@@ -993,5 +1135,6 @@ lost_words:
     #at 15, 1, 14
     .text "ITS COMMAND INTERFACE IS ENABLED"
     .byte $ff, 0, 0
+    .endif
 people_end
     .cerror * > $a000

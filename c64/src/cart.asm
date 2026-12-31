@@ -4,7 +4,14 @@
 ; It looks like the titles of all (tools/title.py): 15 rows in multicolour, below them text in hires. No interrupts: it waits for the lines
 
     .cpu "6502"
+    .weak
+DISK     = 0            ; 1: for the disk (../disk/disk.py): no 3D for any C64, no cartridge; ../disk/stub.asm loads
+    .endweak
+    .if DISK
+    .include "../build/disk/cart.inc"
+    .else
     .include "../build/cart.inc"
+    .endif
 BANK     = $de00
 TURBO    = $d031
 FAST     = $8f
@@ -21,10 +28,10 @@ PALE     = 12
 LOGO_X   = 88
 LOGO_Y   = 54
 BOX_ROW  = 9
-MANY     = 4
+MANY     = 4 - DISK
 
 cnt      = $02
-chosen   = $03          ; 0 2D from above, 1 2D on the map that turns, 2 3D, 3 3D with 64 MHz
+chosen   = $03          ; 0 2D from above, 1 2D on the map that turns, 2 3D (not on the disk), the last one 3D with 64 MHz
 seconds  = $04          ; for the turbo, 0: over. It goes on looking also then
 frames   = $05
 turbo_in = $06          ; so often in a row 64 MHz: 3 are enough
@@ -50,10 +57,14 @@ copy .macro             ; from, to, pages
     jsr copy_pages
     .endm
 
+    .if DISK
+    * = $c000
+    .else
     * = $8000
     .word cold, $febc   ; RESTORE does nothing
     .byte $c3, $c2, $cd, $38, $30
-    .byte $54, $41      ; "TA": RUN/STOP with RESTORE in both races looks for it and comes back to "cold" (stop_key in main.asm, ../src/leave.asm)
+    .byte $54, $41      ; "TA": RUN/STOP with RESTORE in both races looks for it and comes back to "cold" (stop_key in main.asm, "leave" in ../../src/people.asm)
+    .endif
 cold:
     sei
     cld
@@ -97,6 +108,7 @@ cold:
 +   lda #2
     sta $df1c
 _colours:
+    .if !DISK
     ldx #0              ; the program runs in RAM: no bank in the way
 -   .for i = 0, i < ram_end - ram_from, i += 256
     lda ram_from + i,x
@@ -105,8 +117,9 @@ _colours:
     inx
     bne -
     jmp launcher
+    .endif
 ram_from:
-    .logical $c000
+    .logical DISK ? * : $c000
 launcher:
     lda #0
     sta turbo_in
@@ -119,14 +132,18 @@ launcher:
     sta held
     lda #PATIENCE
     sta seconds
+    .if !DISK
     lda #1
     sta BANK
+    .endif
     #copy PICTURE, BITS, 19
     #copy PICTURE + $1300, SCREEN, 4
     #copy PICTURE + $1700, COLOURS, 4
     #copy PICTURE + $1b00, SPRITES - $300, 4
     lda #0
+    .if !DISK
     sta BANK
+    .endif
     tay
     ldx #>(BITS + $1300)        ; the rest of the picture
     stx ptr+1
@@ -266,7 +283,7 @@ decide:                 ; once in a frame: joystick, time
     lsr
     bcs _time
 _go lda chosen
-    cmp #3
+    cmp #MANY - 1
     bne +
     lda turbo_in
     cmp #3
@@ -341,6 +358,50 @@ start_it:               ; the program of "chosen" from its banks to $0801, the c
     sta $d015
     sta $d017
     sta $d01d
+    .if DISK
+    ldx #$ff
+    txs
+    inx
+    stx $d021
+-   lda #32
+    sta $0400,x
+    sta $0500,x
+    sta $0600,x
+    sta $06e8,x
+    lda #15
+    sta $d800,x
+    sta $d900,x
+    sta $da00,x
+    sta $dae8,x
+    inx
+    bne -
+-   lda wait_text,x
+    sta $0400 + 11 * 40 + 14,x
+    inx
+    cpx #wait_end - wait_text
+    bne -
+    lda #251
+    jsr wait_line
+    lda #8
+    sta $d016
+    lda #$15
+    sta $d018
+    lda #$1b
+    sta $d011
+    lda #$35
+    sta $01
+    ldx chosen
+    lda parts,x
+    .include "../disk/stub.asm"
+    .include "../disk/wake.asm"
+    .include "../disk/link.asm"
+    .enc "screen"
+wait_text .text "loading ..."
+wait_end
+disk_rti
+    rti
+parts   .byte PART_2D, PART_SPIN, PART_3D
+    .else
     ldx chosen
     lda first_bank,x
     sta BANK
@@ -391,6 +452,7 @@ first_bank .byte FIRST_2D, FIRST_SPIN, FIRST_RING, FIRST_3D
 pages_of   .byte PAGES_2D, 0, 0, PAGES_3D
 start_lo   .byte <START_2D, 0, 0, <START_3D
 start_hi   .byte >START_2D, 0, 0, >START_3D
+    .endif
 
 tests:                  ; what is found stays found
     lda reu_in
@@ -524,7 +586,11 @@ _name:
     sta SCREEN + 40 * (BOX_ROW + i) - 9,x
     .endfor
     rts
+    .if DISK
+columns .byte 6, 16, 26 ; as in the call of title.launcher in ../disk/disk.py
+    .else
 columns .byte 1, 11, 21, 31 ; BOX_COLS in title.py
+    .endif
 
 one_text:               ; half a row, if one is new: there is no time for more
     ldy half
@@ -611,8 +677,13 @@ _rows_h .byte >(BITS + 320 * _rows)
 texts_l .byte <[text_names, text_under, text_turbo, text_reu, text_fire, text_keys, text_keys + 40, text_keys + 40]
 texts_h .byte >[text_names, text_under, text_turbo, text_reu, text_fire, text_keys, text_keys + 40, text_keys + 40]
     .enc "race"
+    .if DISK
+text_names .text "          2D     2D TURN   3D TURBO     "
+text_under .text "       ANY C64   ANY C64  64MHZ REU     "
+    .else
 text_names .text "     2D     2D TURN      3D     3D TURBO"
 text_under .text "  ANY C64   ANY C64   ANY C64  64MHZ REU"
+    .endif
 text_turbo .text "   TURBO 64 MHZ      FOUND              "
            .text "   TURBO 64 MHZ      NOT FOUND          "
            .text "   TURBO 64 MHZ      WAITING...         "
@@ -630,5 +701,9 @@ letters:
     .binary "../build/font.bin"
     .here
 ram_end:
+    .if DISK
+    .cerror * > $d000, * - $d000
+    .else
     .cerror * > $a000, * - $a000
     .fill $a000 - *, $ff
+    .endif

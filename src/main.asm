@@ -45,6 +45,7 @@ LINES_2 = LINES / 2       ; lines for each of two players
 DARK = 2                ; the last lines of each view are black
 SCALE = $3f10           ; how big a step is on each line: another table with two players
     .weak
+DISK = 0                ; 1: for the disk (c64/disk): RUN/STOP with RESTORE loads its first screen
 SHIFT = -47             ; cycles, 63 for 8 pixels to the right. In ue2emu 0.8.2: 140 (measured). For the real machine 187 less, the difference that was
                         ; measured with MELTWATER on an Ultimate 64-II, core 1.50; it looks right there with core 1.51 too
     .endweak

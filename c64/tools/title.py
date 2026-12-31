@@ -311,16 +311,16 @@ def views():
     return cut(above, 3), cut(turned, 6), cut(behind, 6), cut(evening, 6)
 
 
-def launcher():
-    """The first screen of the cartridge (src/cart.asm): the same mountains and four boxes, 15 rows. -> what stands in its second bank, whole pages:
+def launcher(cols=BOX_COLS, pictures=(0, 1, 2, 3)):
+    """The first screen of the cartridge (src/cart.asm) or of the disk (three boxes): the same mountains and boxes, 15 rows. -> what stands in its second bank, whole pages:
     the bitmap, the screen with the colours of the texts, the colours of the characters; for each of the four rows in the boxes 40 bytes as they are when chosen and 40 when not: screen, then colours; sprites"""
     pic = [row[:] for row in points()[:64]] + [[BLACK] * 160 for _ in range(136)]
-    for c0, view in zip(BOX_COLS, views()):
+    for c0, view in zip(cols, [views()[i] for i in pictures]):
         frame(pic, 4 * c0 + 2, 8 * BOX_ROW + 4, 4 * VIEW_COLS + 4, 40, GREY)
         for y, row in enumerate(view):
             pic[8 * BOX_ROW + 8 + y][4 * c0 + 4:4 * c0 + 4 + len(row)] = row
     last = BOX_ROW + VIEW_ROWS + 2
-    bits, screen, colours = cells(pic, last, 8 * BOX_ROW, lambda row, col, back: row in (BOX_ROW, last - 1) or row >= BOX_ROW and not any(c < col <= c + VIEW_COLS for c in BOX_COLS))
+    bits, screen, colours = cells(pic, last, 8 * BOX_ROW, lambda row, col, back: row in (BOX_ROW, last - 1) or row >= BOX_ROW and not any(c < col <= c + VIEW_COLS for c in cols))
     screen += [0xc0] * 40 + [0xf0] * 40 + [0] * 40 + [0x50] * 80 + [0] * 40 + [0x70] * 40 + [0x10] * 120     # the texts: names, needs, what is found, keys (_rows in cart.asm)
     page = lambda data, n: data + [0] * (n * 256 - len(data))
     rows = range(BOX_ROW + 1, BOX_ROW + 1 + VIEW_ROWS)

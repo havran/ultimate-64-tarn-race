@@ -3,10 +3,10 @@
 Racing game in the style of the kart games with a flat, turning track, for one player (joystick in port 2) or two on a split screen (the second one in port 1). Our own content only: the moon Tarn and the hovercraft
 come from MELTWATER (`/srv/c64/mercenary-remake`); nothing from Nintendo (names, characters, tracks, music). The aim: it must be fun.
 
-`c64/`: the same race for any C64, seen from above in two versions and in 3D (`c64/ring/`), and the cartridge with all four; it has its own `CLAUDE.md`. It uses `tools/` and `build/race.prg` of this folder: after a change here build the cartridge again (`python3 c64/cart.py`).
+`c64/`: the same race for any C64, seen from above in two versions and in 3D (`c64/ring/`), the cartridge with all four and a disk with three of them; it has its own `CLAUDE.md`. It uses `tools/` and `build/race.prg` of this folder: after a change here build the cartridge again (`python3 c64/cart.py`).
 
 ## Commands
-- `python3 build.py`: `build/race.prg` for the real Ultimate, `build/race_emu.prg` for ue2emu (`SHIFT` differs), both packed. `--quick`: only this one. `raw.prg`, `raw_emu.prg` are not packed and cannot be started: a part of them lies under the I/O.
+- `python3 build.py`: `build/race.prg` for the real Ultimate, `build/race_emu.prg` for ue2emu (`SHIFT` differs), both packed. `--quick`: only this one. `--disk`: `race_disk.prg` for `c64/disk`, where RUN/STOP + RESTORE loads the first screen of the disk. `raw.prg`, `raw_emu.prg` are not packed and cannot be started: a part of them lies under the I/O.
 - `python3 tools/test_packed.py` does it unpack itself, and does each part come to its place?
 - `python3 tools/test_names.py [--ntsc] folder` names and records: the question at the first start, the list, a race, a cup for two, switched off and on again, without the Command Interface (6 minutes).
   `play.run` starts the game for all other tests and presses fire when it asks for a name: each emulator has a new flash file.

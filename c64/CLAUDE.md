@@ -12,6 +12,7 @@ The user is Slovak: answer in Slovak, `PLAN.md` is in Slovak and must be kept up
 ## Files
 - `build.py [--measure]` -> `build/race.prg` (not packed, 44.6 KB) or `race_m.prg` for the measurements. `cart.py` -> `build/tarn-race.crt` with 2D from above, 2D on the map that turns, 3D for any C64 (`ring/`), 3D for 64 MHz; needs all four to be built before
   (`python3 build.py`, `python3 spin/build.py`, `python3 ring/build.py`, `python3 build.py` in the folder above). 512 KB, 60 of 64 banks used: 0 the launcher, 1 its picture, 2 to 7 2D, 8 to 11 3D for 64 MHz, 12 to 22 `build/spin/rom.bin`, then `build/ring/rom.bin`.
+- `disk/` the D64 with 2D, 2D TURN and 3D TURBO: `docs/disk.md`. The programs are built once more for it (`--disk`, flag `DISK`), the cartridge does not change by it. After a change there: `disk/test_link.py`, `disk/test_disk.py`, each also with `--ntsc`.
 - `src/main.asm` memory map, variables, main loop, RUN/STOP + RESTORE. `show` interrupts, `picture` camera, sprites, ground, `numbers`, `race` driving, laps, `finish` who came when, `rest` the race goes on unseen, `rivals`, `items`, `sound`,
   `panel` (two rows), `load` start and unpacking, `title`, `table` results and cup, `people` names and records, `packed` where the packed parts lie, `cart` the launcher of the cartridge.
 - `tools/tracks.py` the tracks (the same file as in `..`), `ground.py` tracks -> characters, `crafts.py` sprites, `title.py` pictures of the title and the launcher, `gen.py` all of it into `build/`.

@@ -4,7 +4,7 @@
 half melted moon Tarn, eight hovercraft, drifts, boosts and items, for one player or for two on a split screen.
 Written in 6502 assembly.
 
-**[Download the game](https://github.com/havran/ultimate-64-tarn-race/releases/latest)**: a cartridge (CRT) with this race and three versions for any C64, or this race alone (PRG)
+**[Download the game](https://github.com/havran/ultimate-64-tarn-race/releases/latest)**: a cartridge (CRT) with this race and three versions for any C64, a disk (D64) with this race and two of them, or this race alone (PRG)
 
 | | |
 | --- | --- |
@@ -80,7 +80,7 @@ Command Interface (menu of the Ultimate: C64 and Cartridge Settings, Command Int
 update the firmware and it asks "Reformat Flash Disk?", say no, or the names and records are gone.
 
 The other races of the cartridge ([c64/](c64/README.md)) use the same file: a name that was given in one of them is there in all of them. The
-records are separate, because each version has its own speed.
+records are separate, because each version has its own speed. The race on the disk (D64) uses it as well.
 
 ## Build
 
@@ -90,7 +90,7 @@ records are separate, because each version has its own speed.
 | | |
 | --- | --- |
 | `src/` | the game; `main.asm` has the memory map and the main loop |
-| `c64/` | the versions for any C64 and the cartridge, with their own `README.md` and `build.py` |
+| `c64/` | the versions for any C64, the cartridge and the disk, with their own `README.md` and `build.py` |
 | `tools/tracks.py`, `tools/scenery.py`, `tools/craft.py`, `tools/title.py` | tracks, things beside the road, hovercraft, title |
 | `tools/test_*.py`, `tools/check.py`, `tools/fuzz.py` | tests; most of them drive the game in the emulator ue2emu |
 | `CLAUDE.md` | how everything works, in detail |

@@ -443,6 +443,24 @@ leave:
     lda #$35
     sta $01
     jsr save_all
+    .if DISK
+    sei
+    lda #0
+    sta $d01a
+    sta $d015
+    sta $d418
+    sta $d020
+    lda #$0b
+    sta $d011
+    lda #PART_FIRST
+    .include "../c64/build/disk/names.inc"
+link = LINK_PART - 1
+    .include "../c64/disk/stub.asm"
+    .include "../c64/disk/wake.asm"
+    .include "../c64/disk/link.asm"
+disk_rti
+    rti
+    .else
     php
     sei
     lda $01
@@ -462,6 +480,7 @@ leave:
     sta $01
     plp
     rts
+    .endif
 
 ; ---- a new name
 ask:                    ; for a place in the book that is free -> x = which one, 0: he does not want one
