@@ -159,24 +159,25 @@ draw    lda k0
         ldy #ROWS
 _some   sta turned_by
         sty to_side
-        lda stays
+        lda stays               ; in turn: 0 and 3 -> 1, 1 -> 2, 2 -> 1
         eor #3
-        cmp #3
-        bcc +
-        lda #1
-+       ldx hurry               ; $80: all rows, there is time. 1, the program is late: rows 4 to 6 too are only moved, if they were not the last time
+        ldx hurry               ; $80: all rows, there is time. 1, the program is late: when it is the turn of rows 0 and 1 they wait too, but not twice. Rows that are nearer never wait: a band in the middle of the picture shook
         bmi _all
-        beq +
+        cmp #2
+        bne _near
+        dex
+        bne _drawn
         ldx rested
-        beq _rest
-        ldx #0
-        beq +                   ; always
-_rest   inx
-        bne +
+        bne _drawn
+        inx
+        lda #3
+        bne +                   ; always
+_near   lda #1
+        bne _stays              ; always
 _all    lda #0
-        tax
-+       stx rested
-        sta stays               ; 0: no row, 1: rows 0 and 1, 2: rows 2 and 3
+_drawn  ldx #0
++       stx rested              ; rows 0 and 1 had to wait
+_stays  sta stays               ; 0: no row, 1: rows 0 and 1, 2: rows 2 and 3, 3: all four
         lsr
         bcc +
         jmp nearer
@@ -276,33 +277,28 @@ _is_2
         .cerror MOVED != 4 || SPLIT != 2 || FIRST_MARK_ROW != 3
         .for i = 3, i < WHOLE, i += 1
         .block
+        .if i == MOVED          ; when no far row was drawn we can be faster than the beam
+-       bit $d011
+        bmi +
+        lda $d012
+        cmp #SCREEN_LINE + 8 * MOVED
+        bcs +
+        cmp #SCREEN_LINE - 16
+        bcs -
++
+        .endif
         .if i < MOVED
         lda stays
         and #2
-        .else
-        lda rested
-        .endif
         beq draw_it
         lda N_ITEMS + i         ; marks have a colour, that does not move
         ora WAS_TO + i
         bne draw_it
         #move i
         jmp it_is
-draw_it
-        .if i < WHOLE - 1       ; its last group of cells goes on in the next row, which may stay
-        lda rested
-        beq +
-        ldx #40 * (i - 3)
-        jsr keep
-+       #row_2 i
-        lda rested
-        beq +
-        ldx #40 * (i - 3)
-        jsr give
-+
-        .else
-        #row_2 i
         .endif
+draw_it
+        #row_2 i
         #marks_ i
 it_is
         .bend
@@ -310,17 +306,6 @@ it_is
         .for i = WHOLE, i < ROWS, i += 1
         #row_1 i
         #marks_ i
-        .endfor
-        rts
-
-keep    .for i = 0, i < 6, i += 1       ; the first cells of row 4 + x / 40
-        lda SCREEN + 160 + i,x
-        sta kept_6 + i
-        .endfor
-        rts
-give    .for i = 0, i < 6, i += 1
-        lda kept_6 + i
-        sta SCREEN + 160 + i,x
         .endfor
         rts
 

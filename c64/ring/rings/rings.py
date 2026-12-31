@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BUILD, OUT = os.path.join(HERE, "build"), os.path.join(HERE, "out")
 TRACKS, RAYS, COLS, ROWS, DIRS, MARKS = 4, 180, 39, 14, 64, 12
 SPLIT, WHOLE, GROUPS, TOP, Y0 = 2, 7, 33, 115, 8        # rows with the far map; the first row with all its code in one bank, groups that it can have; the first line of the ground on the screen, below the horizon
-MOVED, MOVE_ROW = 4, 0x9ef0            # so many rows are drawn only in each second picture (up to WHOLE when the program is late); where the code is that moves them (mover)
+MOVED, MOVE_ROW = 4, 0x9ef0            # so many rows are drawn only in each second picture; where the code is that moves them (mover)
 FIRST_MARK_ROW, SIZES = 3, 4
 PAINT, COLOUR_CHAINS = 0x9400, 0x8800  # ringpaint.asm in the bank with the mountains
 # the memory. In the pages of COSC only the upper halves are used (Y = 128 + direction); the far map lies in the lower ones. $2880, $2980 ... $3680 are free, 128 bytes each
@@ -355,7 +355,7 @@ def main():
     inc += "; in the banks\nENTLO = $%04x\nENTHI = $%04x\nSTART_2 = $%04x\n" % (two["ENTLO"], two["ENTHI"], two["START"])
     inc += "".join("%s = $%04x\n" % (k, one[k]) for k in ("GROUP", "G_AT", "G_DU", "G_LO", "G_HI", "G_SG", "PTLO", "PTHI")) + "".join("%s_1 = $%04x\n" % (k, one[k]) for k in ("SC", "ELO", "EHI", "QLO", "QHI", "START"))
     inc += "MARK_FIND = $8400\nMARK_PAINT = $%04x\n" % PAINT
-    inc += "; the marks: what we see of them now, and what is in the colour RAM\n" + "".join("%s = $%04x\n" % q for q in dict(N_ITEMS=STATE, WAS_FROM=STATE + 16, WAS_TO=STATE + 32, WAS_KIND=STATE + 48, mark_colour=STATE + 64, sea_colour=STATE + 67, has=STATE + 68, last_ray=STATE + 69, turned_by=STATE + 70, to_side=STATE + 71, stays=STATE + 72, hurry=STATE + 73, rested=STATE + 74, kept_6=STATE + 75).items())
+    inc += "; the marks: what we see of them now, and what is in the colour RAM\n" + "".join("%s = $%04x\n" % q for q in dict(N_ITEMS=STATE, WAS_FROM=STATE + 16, WAS_TO=STATE + 32, WAS_KIND=STATE + 48, mark_colour=STATE + 64, sea_colour=STATE + 67, has=STATE + 68, last_ray=STATE + 69, turned_by=STATE + 70, to_side=STATE + 71, stays=STATE + 72, hurry=STATE + 73, rested=STATE + 74).items())
     inc += "; the banks of each row, the first ring is bank 1; rays 0 to 89, 90 to 179. The program adds its first bank to both tables. The marks are in the two banks behind the last row\n"
     inc += "".join("bank_%d .byte %s\n" % (i, ",".join(str(b[i] + 1) for b in of)) for i in (0, 1)) + "        .cerror bank_1 != bank_0 + ROWS\n"
     with open(os.path.join(OUT, "rings.inc"), "w") as f:

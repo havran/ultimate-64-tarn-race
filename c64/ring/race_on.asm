@@ -92,7 +92,7 @@ drawn:                  ; how late may the next one begin? If it takes as long a
     bne _long           ; more than a frame
     lda $d011
     bmi _short
-    lda #IN_TIME - RESTS    ; if the next one is late it does less (rested), but not twice
+    lda #IN_TIME - RESTS    ; if the next one is late it does less, but not when rows 0 and 1 have waited (rested): then it does more
     ldx rings.rested
     bne +
     lda #IN_TIME + RESTS

@@ -9,6 +9,7 @@ The files are on the [page of the releases](https://github.com/havran/ultimate-6
 
 ### Repaired
 - 3D on any C64: rivals flashed at a wrong place for a moment when a picture took longer than usual
+- 3D on any C64: when there was much to see at once, a band in the middle of the picture flickered
 - 3D on any C64: behind the finish the rows of who came when shook to the left and to the right
 
 ## 1.4.1 - 31 December 2026
