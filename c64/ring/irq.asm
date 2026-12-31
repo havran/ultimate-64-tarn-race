@@ -200,8 +200,8 @@ at_text:                ; the last line but one of the ground. The texts begin o
     rts
 
 at_sky:                 ; the colour changes at the start of a line, in the border: in the middle of it one sees the step, and the later VICs show a grey dot at each write to a colour that they are showing
-    lda seven_x
-    sta $d00e
+    lda now_on          ; first, or sprite 7 shows one more line of the number at its new place
+    sta $d015
     lda seven_y
     sta $d00f
 is_low ldx #0           ; the lower half of the sky
@@ -209,8 +209,8 @@ is_low ldx #0           ; the lower half of the sky
 -   cmp $d012
     bcs -
     stx $d021
-    lda now_on
-    sta $d015
+    lda seven_x
+    sta $d00e
     lda now_big
     sta $d017
     sta $d01d
