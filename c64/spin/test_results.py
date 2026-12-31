@@ -50,12 +50,12 @@ def rows_of(u):
 def there(u):
     if look.KIND == "ring":                 # behind the finish, at the place of the sky: who is here already
         on = u.of("state"), u.of("rows_on")
+        if on == (3, 1) and not (u.sky and u.sky[7][2] == "8"):     # the last one stays for 2.5 s only: not before we have seen it
+            u.ask("PUT", "machine:writemem?address=%04x&data=00" % u.names["rows_seen"])
         rows = "".join(LETTERS.get(c, "?") for c in u.read(0xc000, 320))
         rows = [rows[y:y + 40] for y in range(0, 320, 40)]
         if rows[0][:3] == "  1" and on == (3, 1) == (u.of("state"), u.of("rows_on")) and u.read(0xd011)[0] & 16:
             u.sky = rows
-            if rows[7][2] != "8":           # the last one stays for 2.5 s only: not before we have seen it
-                u.ask("PUT", "machine:writemem?address=%04x&data=00" % u.names["rows_seen"])
     r = rows_of(u)
     return re.fullmatch("THE FINISH|THE CUP - RACE . OF 4", r[1].strip()) and "LAP RECORD" in r[22] and r[17][2] == "8" and r[24].strip().startswith("FIRE")
 
@@ -73,6 +73,7 @@ def steps(text):
 
 def short(u, rounds=None):
     """In the countdown: the last lap for all, but some (their numbers) have made only so many"""
+    u.sky = None
     assert until(u, lambda: u.of("state") == 1), "no countdown"
     done = [3] * 8
     for i, n in (rounds or {}).items():

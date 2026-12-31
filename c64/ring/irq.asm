@@ -14,6 +14,7 @@ irq_ram sta REG_A       ; the list of the ground: what $d022 gets, bit 7: next c
     nop
     nop
     nop
+    nop
     lda rings.EVENTS,x
     sta $d022
     asl
@@ -63,7 +64,7 @@ special .macro
     rti
     .endm
 text_ram #special at_text
-things_ram #special at_things
+things_ram #special at_things_later
 ground_ram #special at_ground
 late_ram #special at_late
 sky_ram #special at_sky
@@ -148,8 +149,11 @@ at_late:                ; behind the finish, instead of at_ground: the rows of a
     bne -
 late_end lda #$1b
     sta $d011
-    rts
+nothing_else rts
 
+at_things_later:        ; without the KERNAL the change would be in the middle of the line
+    jsr nothing_else
+    nop
 at_things:              ; a line from 188 to 194 where the kerb does not change (or this is the change): here about 250 cycles are free for the second set of the sprites 0 to 3
     ldx EV
     lda rings.EVENTS + 256,x
