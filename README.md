@@ -7,6 +7,10 @@ Written in 6502 assembly.
 **[Download the game](https://github.com/havran/ultimate-64-tarn-race/releases/latest)**: a cartridge (CRT) with this race and three versions for any C64, a disk (D64) with this race and two of them, or this race alone (PRG).
 [Which file?](#which-file) What is new: [CHANGELOG.md](CHANGELOG.md)
 
+**[A video of all four versions](https://github.com/havran/ultimate-64-tarn-race/releases/download/v1.5.0/ultimate-64-tarn-race-video.mp4)** (55 seconds, 8 MB, recorded in emulators):
+
+[![A video of all four versions](docs/video.jpg)](https://github.com/havran/ultimate-64-tarn-race/releases/download/v1.5.0/ultimate-64-tarn-race-video.mp4)
+
 | | |
 | --- | --- |
 | ![Title](docs/title.png) | ![A race](docs/race.png) |
