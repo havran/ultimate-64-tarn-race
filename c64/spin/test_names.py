@@ -1,5 +1,5 @@
-"""python3 spin/test_names.py [--ntsc]: names and records (src/people.asm) in ue2emu, 8 minutes: the question, a name, the list, short races and a cup, in the race from above and in the one that turns. All of it with one flash
-memory that stays, as if one switched off in between: does each race know the names of the other one? At the end the 3D race of the folder above reads the same file. And without the Command Interface. Pictures: build/names_*.png"""
+"""python3 spin/test_names.py [--ntsc]: names and records (src/people.asm) in ue2emu, 8 minutes: the question, a name, the list, short races and a cup, in the race from above, the one that turns and the one in 3D (../ring). All of it with one flash
+memory that stays, as if one switched off in between: does each race know the names of the other ones? At the end the 3D race of the folder above reads the same file. And without the Command Interface. Pictures: build/names_*.png"""
 import os
 import subprocess
 import sys
@@ -36,7 +36,7 @@ class Game(emu.Ultimate):
         if which == "race":
             self.run("race")
         else:
-            self.run_crt("spin")
+            self.run_crt(which)
 
     def close(self):
         time.sleep(4)                       # the emulator writes its flash file up to 3 s later
@@ -171,6 +171,26 @@ with Game("spin", flash=flash) as u:
     of_t = u.book()
     check("her lap", of_t[2][track_a][2] == best_a, of_t[2])
 
+with Game("ring", flash=flash) as u:
+    line = u.title("in 3D: ANNABEA is known here too")
+    check("she plays, no record here", line[2] == "ANNABEA" and line[1] == "" and "-:--.--" in line[0], line)
+    rows = u.list()
+    u.shot("list_r")
+    check("both, no laps", [r[:10].rstrip() for r in rows[5:10:2]] == ["BOB", "ANNABEA", "NEW PLAYER"] and rows[5].rstrip() == "BOB", rows[5:10:2])
+    u.do("joy 2 up 60", "wait 100", "joy 2 fire 60")
+    check("BOB plays", u.title("BOB")[2] == "BOB")
+    u.do("joy 2 fire 100")
+    rows, best_r = u.race(1, "table_r")
+    check("BOB in the table", ours(rows, "BOB"))
+    check("the record", rows[22].startswith(" LAP RECORD %s - NEW! BOB     " % show(best_r)), rows[22])
+    u.do("joy 2 down 100")
+    line = u.title("the record is there")
+    u.shot("title_r")
+    check("time and name", line[0].rstrip().endswith("BEST " + show(best_r)) and line[1:] == ("BOB", "BOB"), line)
+    u.list()
+    u.do("joy 2 down 60", "wait 100", "joy 2 fire 60")
+    check("ANNABEA again", u.title("ANNABEA")[2] == "ANNABEA" and u.book()[2][0][1] == best_r, u.book())
+
 with Game("race", flash=flash) as u:
     line = u.title("from above: ANNABEA is known here too")
     check("she plays, BOB has the record", line[2] == "ANNABEA" and line[1] == "BOB" and line[0].rstrip().endswith(show(best)), line)
@@ -208,9 +228,10 @@ check("3D: ANNABEA, no records", book(data, 0x40)[:4] == (2, ["", "", "ANNABEA"]
 check("from above: nothing of BOB any more", book(data, 0xb0)[2:4] == ([[NONE] * 7] * 4, [0] * 7), book(data, 0xb0)[2:])
 turning = book(data, 0x120)
 check("the map that turns: only the lap of ANNABEA", [(t, i) for t in range(4) for i in range(7) if turning[2][t][i] != NONE] == [(track_a, 2)] and turning[2][track_a][2] == best_a, turning[2:])
+check("3D for any C64: nothing of BOB any more", book(data, 0x190)[2:4] == ([[NONE] * 7] * 4, [0] * 7), book(data, 0x190)[2:])
 os.remove(flash)
 
-for which in "race", "spin":
+for which in "race", "spin", "ring":
     with Game(which, commands=False) as u:
         line = u.title(which + " without the Command Interface: no question")
         check("nobody plays", line[1:] == ("", "") and u.book()[0] == 0, line)

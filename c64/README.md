@@ -8,15 +8,16 @@ It scrolls in all directions with 50 pictures a second. The same race in 3D, for
 | ![The choice at the start](docs/choice.png) | ![Seen from above](docs/above.png) |
 | ![The map turns](docs/turning.png) | ![Results](docs/results.png) |
 
-**[The cartridge](https://github.com/havran/ultimate-64-tarn-race/releases/latest)** (CRT, Magic Desk, 256 KB) has three versions of the race:
+**[The cartridge](https://github.com/havran/ultimate-64-tarn-race/releases/latest)** (CRT, Magic Desk, 512 KB) has four versions of the race:
 
 | | | runs on |
 | --- | --- | --- |
 | **2D** | from above, 50 pictures a second | any C64 |
 | **2D TURNING** | from above, the map turns so that we always drive up; 25 pictures a second on PAL, about 28 on NTSC, 50 or 60 with the turbo of an Ultimate 64 | any C64 |
-| **3D** | the race of the Ultimate 64 | 64 MHz and a REU |
+| **3D** | behind the hovercraft, nearly the race of the Ultimate 64; about 24 pictures a second on PAL, 22 on NTSC (VICE) | any C64 |
+| **3D TURBO** | the race of the Ultimate 64, also for two players | 64 MHz and a REU |
 
-At the start it looks for 64 MHz and a REU. Left / right chooses, fire starts; RUN/STOP + RESTORE comes back to this choice. All three were played on a real Ultimate 64; a C64 without an Ultimate was only tried in emulators.
+At the start it looks for 64 MHz and a REU. Left / right chooses, fire starts; RUN/STOP + RESTORE comes back to this choice. 2D, 2D TURNING and 3D TURBO were played on a real Ultimate 64; the 3D race for any C64, and a C64 without an Ultimate, were only tried in emulators.
 
 ## How to play
 Joystick in port 2. The hovercraft drives by itself, three laps.
@@ -32,14 +33,15 @@ Joystick in port 2. The hovercraft drives by itself, three laps.
 In the title: left / right a track, up / down one race or the cup, fire starts. **RUN/STOP + RESTORE** goes back to the title, or with the cartridge to the choice at the start. With the stick in the middle the hovercraft follows the road a little by itself.
 
 **Names and records:** N in the title shows who plays here: up to six names with their best laps and most points in the cup, a new one, a guest. On an Ultimate with the Command Interface enabled all of it is kept in
-the flash memory, in `/Flash/tarnrace.sav`, the same file for all three versions: the name is the same, the records are separate. On any other C64 they last until the machine is switched off.
+the flash memory, in `/Flash/tarnrace.sav`, the same file for all four versions: the name is the same, the records are separate. On any other C64 they last until the machine is switched off.
 
 ## Building
 Python 3, 64tass, Rust (only for the packer):
 
     python3 build.py        # build/race.prg, seen from above
     python3 spin/build.py   # build/spin.crt, the map that turns
-    python3 ../build.py     # the race in 3D
-    python3 cart.py         # build/tarn-race.crt, all three
+    python3 ring/build.py   # build/ring.crt, 3D for any C64 (it needs gcc too)
+    python3 ../build.py     # the race in 3D for 64 MHz
+    python3 cart.py         # build/tarn-race.crt, all four
 
 It was tested in ue2emu and VICE, PAL and NTSC.

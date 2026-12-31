@@ -1,4 +1,4 @@
-# TARN RACE for a plain C64, and the cartridge with all three races
+# TARN RACE for a plain C64, and the cartridge with all four races
 
 This is the folder `c64/` of the repository, `..` is the race in 3D for the Ultimate 64. Here is the same race seen from above, on any C64 at 1 MHz without REU. 50 pictures a second, PAL and NTSC.
 The user is Slovak: answer in Slovak, `PLAN.md` is in Slovak and must be kept up to date. The code speaks simple English.
@@ -10,8 +10,8 @@ The user is Slovak: answer in Slovak, `PLAN.md` is in Slovak and must be kept up
 - Numbers: say where they were measured.
 
 ## Files
-- `build.py [--measure]` -> `build/race.prg` (not packed, 44.6 KB) or `race_m.prg` for the measurements. `cart.py` -> `build/tarn-race.crt` with 2D from above, 2D on the map that turns, 3D; needs all three to be built before
-  (`python3 build.py`, `python3 spin/build.py`, `python3 build.py` in the folder above). 256 KB, 23 of 32 banks used: 0 the launcher, 1 its picture, 2 to 7 2D, 8 to 11 3D, 12 to 22 `build/spin/rom.bin`.
+- `build.py [--measure]` -> `build/race.prg` (not packed, 44.6 KB) or `race_m.prg` for the measurements. `cart.py` -> `build/tarn-race.crt` with 2D from above, 2D on the map that turns, 3D for any C64 (`ring/`), 3D for 64 MHz; needs all four to be built before
+  (`python3 build.py`, `python3 spin/build.py`, `python3 ring/build.py`, `python3 build.py` in the folder above). 512 KB, 59 of 64 banks used: 0 the launcher, 1 its picture, 2 to 7 2D, 8 to 11 3D for 64 MHz, 12 to 22 `build/spin/rom.bin`, then `build/ring/rom.bin`.
 - `src/main.asm` memory map, variables, main loop, RUN/STOP + RESTORE. `show` interrupts, `picture` camera, sprites, ground, `numbers`, `race` driving, laps, `finish` who came when, `rest` the race goes on unseen, `rivals`, `items`, `sound`,
   `panel` (two rows), `load` start and unpacking, `title`, `table` results and cup, `people` names and records, `packed` where the packed parts lie, `cart` the launcher of the cartridge.
 - `tools/tracks.py` the tracks (the same file as in `..`), `ground.py` tracks -> characters, `crafts.py` sprites, `title.py` pictures of the title and the launcher, `gen.py` all of it into `build/`.
@@ -33,7 +33,7 @@ The user is Slovak: answer in Slovak, `PLAN.md` is in Slovak and must be kept up
 - Rivals steer every 4th step (two in one step) and move by a cached speed in between.
 - The colours of boxes, pads and ramps ("spots") are put into the colour RAM in `bottom`. A box in the last row has its lower half below the screen: behind the colour RAM are the registers of CIA 1 (`spots_1` = 1).
 - The title: a bitmap at `$a000` in the place of the map, no interrupts, it waits for lines; so everything that it does has to fit between two of them (`test_title.py` shows how many lines are left). Text only 20 letters a frame.
-- The cartridge: Magic Desk, 8 KB banks, only `$de00`, so the REU at `$df00` stays usable. The launcher runs at `$c000`. Three boxes with the same bend seen in three ways (`views` in `title.py`), left and right go round and round.
+- The cartridge: Magic Desk, 8 KB banks, only `$de00`, so the REU at `$df00` stays usable. The launcher runs at `$c000`. Four boxes with the same bend seen in four ways (`views` in `title.py`; 2D, 2D TURN, 3D, 3D TURBO), left and right go round and round.
   The map that turns has its own loader in its first bank; that knows from `home` (`$800c`, written by `cart.py`) where it lies, and `start` in `spin/main.asm` writes it into `load`. `spin/test_race.py --whole` plays it in this cartridge. It wants the turbo 3 times in a row: 3860 cycles in less than 72 ticks
   (60 at 64 MHz in ue2emu, 61 on the real Ultimate 64-II, about 80 at 48 MHz: estimate). The turbo comes 2 s after the reset in ue2emu, 4.4 s on the real machine (read over REST, 29 December 2026); after 8 s (`PATIENCE`)
   it says "not found" and goes on looking. 3D needs both 64 MHz and REU. **Nothing starts by itself, and 2D is always chosen first** (the wishes of the user, who missed the screen when it did).
@@ -51,7 +51,7 @@ The user is Slovak: answer in Slovak, `PLAN.md` is in Slovak and must be kept up
   other variables were overwritten (the race that turns). `spin/test_laps.py [--above] [--ntsc] [TRACK]` drives whole races and watches times and places. Give a branch over many lines a name; a new `+` takes the branches above it.
 
 - Names and records (`src/people.asm`, both 2D races; the wish of the user: the name of the 3D race is here too): the same file as `../src/book.asm`, `/Flash/tarnrace.sav`. In memory are 162 bytes (`BOOK`): its first 64 (mark, who, names) and the
-  section of this race (`SECTION`: `$b0` from above, `$120` turning). To save, it reads the file, puts these two parts in and writes all 512 bytes, so the other races lose nothing; whoever has no name any more is wiped in all three sections.
+  section of this race (`SECTION`: `$b0` from above, `$120` turning). To save, it reads the file, puts these two parts in and writes all 512 bytes, so the other races lose nothing; whoever has no name any more is wiped in all sections (`$190`: the ring map).
   No REU needed: the bytes go through `$df1d` and `$df1e`. It waits for each answer, at most 4 s (counted in frames, so any speed is right), while the table or a dark screen stands still. While it writes, a pending NMI of CIA 2 keeps RESTORE away.
   It lies at `$9000` beside the title and is gone in a race. `tools/people.py` assembles it with the labels of the race (`game.inc`), so `build.py` assembles twice. From above it is packed in four pieces that fill holes (`PEOPLE_ROOM` in `packed.asm`,
   `build.py` cuts it, 166 bytes are left), and the book is at `$fe40`. Turning: loaded with the title and the table; the book is at `$8e00`, in a race at `$4280` (rows of the first screen that no race uses; while the track is loaded they are black).
@@ -73,4 +73,5 @@ The map of memory is at the top of `main.asm`.
 - `rails/`: a demo on the PC of a third way, 3D from the REU without turbo (`docs/rails3d.md`): `python3 rails/scene.py`, then `node rails/try_page.js FOLDER` and look at the pictures. It uses the tracks and crafts of `..`.
 - `spin/`: the whole race on the map that turns, straight from the RAM, any C64 (`docs/spin.md`, read it before a change there). It shares most of `src/` with the race from above (`TURNING`): after a change of a shared file build and test both,
   `python3 spin/test_view.py` after a change of `view.asm` or `things.asm`, `spin/test_results.py`, also with `--above`, after one of `finish.asm`, `table.asm` or the laps; `spin/test_laps.py`, both versions, before a release.
+- `ring/`: **the race in 3D on any C64**, 1 MHz, no REU (`docs/ring.md`, read it before a change there). It shares `src/` too (`RING`). Tests: `spin/test_results.py --ring`, `ring/stand.py`, speed: `ring/speed.py`, `ring/film.py`.
 - `turn/`: a first try of the map that turns on the C64, from the REU or straight from the RAM (`docs/turn.md`). `python3 turn/build.py [--ram]`, then `turn/test_ram.py`, `turn/lap.py --ram TRACK`. `import gen` there is the one of `../tools`.

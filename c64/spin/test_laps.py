@@ -1,9 +1,9 @@
-"""python3 spin/test_laps.py [--ntsc] [--above] [TRACK ...]: a robot drives whole races of three laps in ue2emu (3 minutes each; without a number: all four tracks). The short races of test_results.py begin with the last
+"""python3 spin/test_laps.py [--ntsc] [--above | --ring] [TRACK ...]: a robot drives whole races of three laps in ue2emu (3 minutes each; without a number: all four tracks). The short races of test_results.py begin with the last
 lap, so they never saw that the end of laps 1 and 2 wrote over the times of the rivals.
 In the last lap it lets go of the stick for a moment (LATE), so we are not always first.
 All the time: is the place 1 to 8 and the one that the positions tell, does nobody have a time before it made three laps, is nobody "before us at the finish"? Then the table: is our place the one of the race,
 is each time the one of the race?
---above: the race seen from above (build/race.prg), else the map that turns. Pictures: build/laps_*.png"""
+--above: the race seen from above (build/race.prg), --ring: the one in 3D (build/ring.crt), else the map that turns. Pictures: build/laps_*.png"""
 import os
 import re
 import sys
@@ -16,7 +16,7 @@ import robot
 LETTERS = {10: " ", **{11 + i: chr(65 + i) for i in range(26)}, **{i: str(i) for i in range(10)}, 37: ":", 38: ".", 40: "!", 41: "-", 44: "+"}
 NAMES = "YOU", "CINDER", "BRINE", "THISTLE", "SULPHUR", "GLACIER", "CORAL", "LICHEN"
 above, ntsc = "--above" in sys.argv, "--ntsc" in sys.argv
-name = "race" if above else "spin"
+name = "race" if above else look.KIND
 LATE = {1: 0, 2: 1500, 3: 2500, 4: 4000}                # milliseconds
 bad = 0
 

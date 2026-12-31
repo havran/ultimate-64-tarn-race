@@ -79,7 +79,7 @@ All of it is kept in the flash memory of the Ultimate, in the file `/Flash/tarnr
 Command Interface (menu of the Ultimate: C64 and Cartridge Settings, Command Interface: Enabled); without it the game works too, but forgets. When you
 update the firmware and it asks "Reformat Flash Disk?", say no, or the names and records are gone.
 
-The two 2D races of the cartridge ([c64/](c64/README.md)) use the same file: a name that was given in one of the three is there in all of them. The
+The other races of the cartridge ([c64/](c64/README.md)) use the same file: a name that was given in one of them is there in all of them. The
 records are separate, because each version has its own speed.
 
 ## Build

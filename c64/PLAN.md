@@ -31,13 +31,22 @@
 - Vydanie 1.1.1 (30. 12. 2026) má tieto tri opravy: miesto v tabuľke, zamŕzanie po RESTORE, bodky.
 - Vydanie 1.2.0 (30. 12. 2026) má mená a rekordy, ktoré zostanú aj po vypnutí, a body v pohári čakajú na potvrdenie.
 
+- **3D aj na obyčajnom C64** (tvoje želanie, 30. 12. 2026, zatiaľ nevydané; vetva `ring-3d`, priečinok `ring/`): tie isté preteky ako na Ultimate 64 so 64 MHz, ale bez turba a bez REU, z cartridge. Spôsob kreslenia vymyslel nezávislý konzultant
+  (mapa v kruhoch okolo kamery, hotové programy v cartridge), ty si ho vybral.
+  - Je tam: štyri trate s farbami, zrýchľovacie polia, rampy, štartová čiara, pruhované okraje cesty, hory, sedem súperov, boxy, strely, míny, štít, drift, skok, závetrie, veci vedľa cesty, veľké číslo miesta, titulka, výsledky, pohár, mená a rekordy.
+  - Nie je tam: hra pre dvoch (split screen sme vynechali, ako si dovolil). Naraz vidno najviac štyri veci okrem nás.
+  - Rýchlosť vo VICE na PAL, celé preteky s robotom: 24,7 / 24,8 / 24,0 / 23,9 obrázka za sekundu na tratiach 1 až 4. Na NTSC 21,9 (20 s štvrtej trate).
+  - Cartridge má teraz štyri voľby (2D, 2D TURN, 3D, 3D TURBO) a 512 KB. Podľa zdrojového kódu Ultimate to chce firmvér aspoň 3.11.
+  - Skutočný C64 ani Ultimate ešte nie.
+
 ## Skúšané
 - 2D verzia ako PRG spustená na skutočnom Ultimate 29. 12. 2026 (ešte so starou titulkou), čakáme na dojmy.
 - Cartridge s tromi verziami v ue2emu 29. 12. 2026: 10 prípadov (turbo, REU, voľba do oboch strán, 3D bez turba, nič nestlačené) na PAL aj NTSC, návrat na prvú obrazovku zo všetkých titulkov a pretekov, celý pohár na otáčavej mape.
   Staršia verzia s dvomi hrami na skutočnom Ultimate 29. 12. 2026: REU našla hneď, turbo po 4,4 s a 3D sa spustilo (ešte verzia, ktorá štartovala sama).
 
 ## Ďalej
-- Vyskúšať cartridge s tromi verziami na Ultimate: raz s turbom a REU, raz bez nich.
+- 3D na obyčajnom C64: vyskúšať na Ultimate bez turba; viac vecí v obraze naraz (sprity použité dvakrát), ak na to zostane čas; rovnomernejší obraz na NTSC.
+- Vyskúšať cartridge na Ultimate: raz s turbom a REU, raz bez nich.
 - Doladiť obťažnosť súperov v 2D podľa hrania.
 - Tretí režim „otáčavá mapa" (pôvodne „3D s REU bez turba", tvoj nápad pre C64 s Ultimate II+). Ukážka na PC je hotová (`rails/`, vyrobí ju `python3 rails/scene.py`) a má obe možnosti:
   „koľajnice" (711 pohľadov pozdĺž trate, 5,9 MB, s horizontom, jazdí sa len dopredu a do strán) a „otočná mapa" (tvoj nápad: celý ostrov zo 64 uhlov, voľná jazda, bez horizontu).

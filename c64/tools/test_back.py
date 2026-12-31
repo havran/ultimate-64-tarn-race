@@ -27,6 +27,7 @@ with emu.Ultimate(ntsc="--ntsc" in sys.argv, turbo=True, reu=True) as u:
     menu("start")
     back = "hold runstop", "wait 60", "restore 60", "wait 100", "restore 60", "wait 30", "restore 60", "wait 100", "release runstop", "wait 3500"
     for what, sticks, go in (("2D the question for a name", "", ()), ("2D title", "", ("joy 2 fire 100", "wait 3000")), ("2D race", "", ("joy 2 fire 100", "wait 7000")), ("turning title", "right", ("wait 4000", )), ("turning race", "right", ("wait 4000", "joy 2 fire 100", "wait 9000")),
+                             ("plain 3D title", "right right", ("wait 4000", )), ("plain 3D race", "right right", ("wait 4000", "joy 2 fire 100", "wait 9000")),
                              ("3D title", "left", ()), ("3D race", "left", ("joy 2 fire 100", "wait 6000")), ("2D again", "", ())):
         for stick in sticks.split():
             do("joy 2 %s 100" % stick, "wait 300")
