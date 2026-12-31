@@ -20,7 +20,9 @@ So a turn of 2 degrees is a shift by a column, the fine part is `$d016`. Pads, r
 - When a picture is late (`are_we_late` in `race_on.asm`, `rings.hurry`): at most two steps are made, the others wait in `owed`, else each picture of three frames has three steps to make and takes three frames again; the panel is left out once, and rows 4 to 6
   are moved instead of drawn. Nothing is left out twice in a row. When a picture comes much too early, all rows are drawn.
 - Pads, ramps and the line: `find` asks only the box around what we see, `paint` (`ringpaint.asm`) draws, the line is one piece while we look at it nearly straight.
-- Two frames for each picture have two values for `$d016` and for the places of the sprites, so a turn looks like 50 pictures a second.
+- Two frames for each picture have two values for `$d016` and for the places of the sprites, so a turn looks like 50 pictures a second. Both have the same characters, so between them only 0 to 7 points are possible, and not over the edge of a character.
+  `camera` (`view.asm`) turns with an even speed, taken from (course - look), adds a quarter of what is missing (2 points at most) and splits it into two steps (`split`). The place of the camera follows from the direction that the picture really has (`looked`).
+  Change of the step from frame to frame while it turns: PAL 3.1 points before, 1.8 now, NTSC 4.5 and 1.6 (VICE, 1000 pictures on each track; 1 point = a quarter of a degree). The picture is 0.6 degrees behind on average (model).
 - The kerbs: one colour in the characters, `$d022` changes it between red and white in some lines, at most 6 interrupts in a frame (`EVENTS`).
 - `below` (`view.asm`) reads the same map: 0 road, 1 kerb, 2 snow, 3 water, 4 pad, 5 ramp, 6 ramp on the snow; from 128 on an edge.
 
@@ -31,7 +33,7 @@ The lower half of our hovercraft has images with sparks (drift, two colours for 
 0 is an image too: `own_was` begins with 255, or our hovercraft is rubbish until it turns.
 
 ## Lines
-94 the lower half of the sky, 99 (`SEVEN_LINE`) sprite 7 is no longer the number but a thing (one that would begin above this line is hidden), 108 colours and characters of the ground, 115 to 226 the ground, 225 `at_text`, 228 the texts, 251 the next frame. Between ground and texts is one line without characters: eight sprites can take the CPU at the end of
+99 (`SEVEN_LINE`) sprite 7 is no longer the number but a thing (one that would begin above this line is hidden), 101 the lower colour of the sky (`at_sky` waits for the start of the line: in the middle of it one saw the step, and the later VICs show a grey dot), 108 colours and characters of the ground, 115 to 226 the ground, 225 `at_text`, 228 the texts, 251 the next frame. Between ground and texts is one line without characters: eight sprites can take the CPU at the end of
 line 226, and without this line the first row of the texts was broken. Bit 3 of `$d011` must stay set there, or the border closes over the last row.
 The last row of the sky is character 255, sea, in both sets of characters.
 

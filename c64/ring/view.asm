@@ -8,8 +8,8 @@ factor .macro           ; a = 0 to 255: for the products
     sta m2h
     .endm
 
-from_ .macro            ; \1 = half of \2: 1/32 texel; minus or plus 40 texels in the direction \3 (0 or 64: sine, cosine). Between two of the 256 directions too
-    ldx look+1
+from_ .macro            ; \1 = half of \2: 1/32 texel; minus or plus 40 texels in the direction "looked" (\3: 0 or 64: sine, cosine). Between two of the 256 directions too
+    ldx looked+1
     lda \2_h
     lsr
     tay
@@ -63,22 +63,6 @@ _inside:
     .endm
 
 camera:
-    lda look
-    #factor
-    #from_ camx, px, 0
-    #from_ camy, py, 64
-    lda camx            ; for the things: 1/64 texel
-    asl
-    sta cam_x
-    lda camx+1
-    rol
-    sta cam_x+1
-    lda camy
-    asl
-    sta cam_y
-    lda camy+1
-    rol
-    sta cam_y+1
 ; ---- the direction in quarters of a degree, 0 = east
     ldx look+1
     ldy look
@@ -97,51 +81,154 @@ camera:
     inc wb
     bne +
     inc wb+1
-+   sec                 ; how much it turned since the last picture: half of it more in the second frame
-    lda look
-    sbc looked
-    sta wa
-    lda look+1
-    sbc looked+1
-    sta wa+1
-    lda look
-    sta looked
-    lda look+1
-    sta looked+1
-    lda wa+1            ; only -2048 to 2047
-    clc
-    adc #8
-    cmp #16
-    ldy #0
-    bcs +
-    lda wa
-    .for i = 0, i < 4, i += 1
-    lsr wa+1
-    ror
-    .endfor
-    tay
-+   lda half_turn,y
-    sta who             ; between the two frames
-    cmp #$80            ; the middle of both, minus what is to the left of the middle of the picture
-    ror
-    clc
-    ldy #0
-    cmp #$80
-    bcc +
-    dey
-    clc
-+   adc wb
-    sta wa
-    tya
-    adc wb+1
-    sta wa+1
-    sec
-    lda wa
++   sec                 ; the first direction in the picture
+    lda wb
     sbc #MIDDLE
+    sta wb
+    bcs +
+    dec wb+1
+; ---- how far to turn. Both frames of a picture have the same characters, so between them only 0 to 7 points are possible, and not over the edge of a character. Even steps count more here than the right
+; direction: what is missing comes a little at a time. The camera stands where this direction wants it, so the ground does not move under us for that
++   sec                 ; the speed: "look" goes a quarter of the way to "course" in each step, so in an even turn a step is a third of what is left. Two frames of it
+    lda course
+    sbc look
     sta wa
-    lda wa+1
-    sbc #0
+    lda course+1
+    sbc look+1
+    clc
+    adc #8              ; -2048 to 2047
+    cmp #16
+    ldy #64
+    bcs +
+    asl wa              ; / 32, 64 in the middle
+    rol
+    asl wa
+    rol
+    asl wa
+    rol
+    and #127
+    tay
++   lda ntsc
+    beq +
+    tya
+    ora #128
+    tay
++   lda turn_by,y
+    sta who             ; points
+    cmp #$80
+    ror
+    cmp #$80
+    ror
+    sta cnt             ; "look" is right between the two frames: a quarter of it more in the second one
+    sec                 ; from the last frame to "look" -> a, y
+    lda wb
+    sbc stood
+    tay
+    lda wb+1
+    sbc stood+1
+    beq _forwards
+    cmp #255
+    beq _back
+    tax                 ; the other way round
+    bmi +
+    tya                 ; the carry is set
+    sbc #<1440
+    tay
+    txa
+    sbc #>1440
+    jmp _once
++   tya
+    clc
+    adc #<1440
+    tay
+    txa
+    adc #>1440
+_once:
+    beq _forwards
+    cmp #255
+    bne _jump
+_back:
+    cpy #256 - 64
+    bcs _near
+_jump:                  ; too far: there at once
+    lda wb
+    sta wa
+    lda wb+1
     sta wa+1
+    lda #0
+    sta wd
+    beq _placed         ; always
+_forwards:
+    cpy #64
+    bcs _jump
+_near:
+    tya                 ; what is missing after an even turn; the carry does not matter
+    adc cnt
+    sty cnt
+    tay
+    sec
+    sbc who
+    clc
+    adc #16
+    cmp #32
+    bcs +               ; too much: all of it
+    tax
+    lda nudge,x
+    adc who             ; the carry is clear
+    tay
++   lda stood
+    and #7
+    sty who
+    cpy #128
+    bcs _left
+    jsr split
+    jmp _split
+_left:
+    eor #7              ; the same in the mirror
+    tax
+    lda #0
+    sbc who             ; the carry is set
+    sta who
+    txa
+    jsr split
+    sec
+    lda #0
+    sbc wc
+    sta wc
+    sec
+    lda #0
+    sbc wd
+    sta wd
+_split:                 ; wc, wd = the two steps
+    ldx #0
+    clc
+    lda wc
+    bpl +
+    dex
++
+    adc stood
+    sta wa
+    txa
+    adc stood+1
+    sta wa+1
+    lda wd              ; the middle of the picture, seen from "look"
+    cmp #$80
+    ror
+    clc
+    adc wc
+    sec
+    sbc cnt
+_placed:                ; wa = the direction of the first frame, wd = the step to the second one, a = how far the picture is ahead of "look"
+    and #63
+    tay
+    clc
+    lda ahead_l,y
+    adc look
+    sta looked
+    lda ahead_h,y
+    adc look+1
+    sta looked+1
+    lda wa+1
     bpl +
     clc
     lda wa
@@ -150,8 +237,7 @@ camera:
     lda wa+1
     adc #>1440
     sta wa+1
-+   lda wa+1
-    cmp #>1440
++   cmp #>1440
     bcc +
     lda wa
     cmp #<1440
@@ -162,61 +248,52 @@ camera:
     sta wa+1
 +   lda wa
     and #7
-    sta cnt
-    lda wa+1
-    lsr
-    ror wa
-    lsr
-    ror wa
-    lsr
-    ror wa
-    lda wa
-    sta k0
-    lda who             ; how far the picture is moved in the two frames: only 0 to 7 is possible
-    cmp #$80
-    ror
-    sta wb
-    sec
-    lda cnt
-    sbc wb
-    jsr _bounds
     sta fine_a
-    sec
-    lda who
-    sbc wb
     clc
-    adc cnt
-    jsr _bounds
+    adc wd
     sta fine_b
-    lda k0              ; the directions that are really in the middle
-    sta wa
-    lda #0
-    asl wa
-    rol
-    asl wa
-    rol
-    asl wa
-    rol
-    sta wa+1
-    clc
+    lda wa
+    and #$f8
+    ora fine_b
+    sta stood
+    clc                 ; the directions that are really in the middle
+    adc #MIDDLE
+    sta qb
+    lda wa+1
+    sta stood+1
+    adc #0
+    sta qb+1
     lda wa
     adc #MIDDLE
-    sta wa
-    bcc +
-    inc wa+1
-    clc
-+   adc fine_a
     sta qa
     lda wa+1
     adc #0
     sta qa+1
-    clc
-    lda wa
-    adc fine_b
-    sta qb
     lda wa+1
-    adc #0
-    sta qb+1
+    lsr
+    ror wa
+    lsr
+    ror wa
+    lsr
+    lda wa
+    ror
+    sta k0
+    lda looked
+    #factor
+    #from_ camx, px, 0
+    #from_ camy, py, 64
+    lda camx            ; for the things: 1/64 texel
+    asl
+    sta cam_x
+    lda camx+1
+    rol
+    sta cam_x+1
+    lda camy
+    asl
+    sta cam_y
+    lda camy+1
+    rol
+    sta cam_y+1
     lda set
     eor #2
     sta set
@@ -270,14 +347,50 @@ _along:
     and #15
     sta way+1
     rts
-_bounds:
-    bmi +
+
+split:                  ; a turn of "who" points to the right, a = 0 to 7: where we are in the character -> wc = the step to the first frame, wd = from there to the second one
+    sta wc
+    lda who
+    lsr
+    clc
+    adc wc
+    ora #7              ; the last point of the character in which the first frame would be
+    sec
+    sbc wc
+    cmp who
+    bcs _all            ; the second one is there too
+    sta wd
+    lsr
+    clc
+    adc wd
+    cmp who
+    lda wd
+    bcs _half           ; at least two thirds of the way: as far as that
+    adc #1              ; else the first frame begins the next character
+    sta wc
+    lda who
+    lsr
+    adc #0
     cmp #8
-    bcc ++
+    bcc +
     lda #7
++   sta wd
     rts
-+   lda #0
-+   rts
+_all:
+    lda who
+_half:
+    sta wc
+    lsr
+    adc #0
+    cmp #8
+    bcc +
+    lda #7
++   sta wd
+    sec
+    lda wc
+    sbc wd
+    sta wc
+    rts
 
 part_of:                ; a (-32 to 32) times the factor / 256 -> a, y = its upper half
     cmp #$80

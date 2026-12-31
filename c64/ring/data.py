@@ -102,7 +102,11 @@ def tables():
     v = [a * 1440 // 256 for a in range(256)]
     tb("part_f", v, True)
     tb("part_l", [x >> 8 for x in v], True)
-    tb("half_turn", [r((i if i < 128 else i - 256) * 16 * 1440 / 65536 / 2) for i in range(256)], True)
+    tb("turn_by", [r((i - 64) * 32 * 1440 / 65536 / 3 * 2 * f) for f in (1, 5 / 6) for i in range(128)], True)         # view.asm: PAL, NTSC (50 steps in 60 frames)
+    tb("nudge", [max(-2, min(2, int(e / 4))) for e in range(-16, 16)])
+    v = [r((i if i < 32 else i - 64) * 65536 / 1440) for i in range(64)]
+    tb("ahead_l", v)
+    tb("ahead_h", [x >> 8 for x in v])
     s = [r(1280 * math.sin(a * math.pi / 128)) for a in range(322)]
     tb("back_l", s)
     tb("back_h", [x >> 8 for x in s])

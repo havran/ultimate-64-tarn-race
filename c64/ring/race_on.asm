@@ -282,10 +282,10 @@ _in_place:
     sta said
     lda yaw_h           ; north
     sta look+1
-    sta looked+1
     lda #0
     sta look
-    sta looked
+    sta stood
+    sta stood+1
     jsr start_panel
     ldx #46
 -   lda vic,x

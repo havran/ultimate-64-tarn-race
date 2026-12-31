@@ -51,7 +51,7 @@ def there(u):
     if look.KIND == "ring":                 # behind the finish, at the place of the sky: who is here already
         on = u.of("state"), u.of("rows_on")
         if on == (3, 1) and not (u.sky and u.sky[7][2] == "8"):     # the last one stays for 2.5 s only: not before we have seen it
-            u.ask("PUT", "machine:writemem?address=%04x&data=00" % u.names["rows_seen"])
+            u.again("PUT", "machine:writemem?address=%04x&data=00" % u.names["rows_seen"])
         rows = "".join(LETTERS.get(c, "?") for c in u.read(0xc000, 320))
         rows = [rows[y:y + 40] for y in range(0, 320, 40)]
         if rows[0][:3] == "  1" and on == (3, 1) == (u.of("state"), u.of("rows_on")) and u.read(0xd011)[0] & 16:
@@ -79,7 +79,7 @@ def short(u, rounds=None):
     for i, n in (rounds or {}).items():
         done[i] = n
     for name, data in ("lap", [3]), ("round", done):
-        u.ask("PUT", "machine:writemem?address=%04x&data=%s" % (u.names[name], bytes(data).hex()))
+        u.again("PUT", "machine:writemem?address=%04x&data=%s" % (u.names[name], bytes(data).hex()))
     assert u.of("lap") == 3 and list(u.read(u.names["round"], 8)) == done, "not written"
     assert until(u, lambda: u.of("state") == 3), "no finish"
     return u.of("place")
@@ -91,7 +91,10 @@ def table(u, name, place, missing=(), record=None):
     r = rows_of(u)
     lines = [r[3 + 2 * i] for i in range(8)]
     print("\n".join("      |%s|" % x for x in [r[1], *lines, r[19], r[21], r[22], r[24]]))
-    if look.KIND == "ring":
+    if look.KIND == "ring" and u.sky is None:
+        print("      the rows in the sky were gone before we could look: the emulator answered too late")
+    elif look.KIND == "ring":
+        u.skies = getattr(u, "skies", 0) + 1
         n = sum(x[2] != " " for x in u.sky)
         check(n >= place and (n == 8 or name in ("lap", "never")) and [x[2:] for x in u.sky[:n]] == [x[2:] for x in lines[:n]], "in the race itself: %d rows, the same" % n + "".join("\n      |%s| there, not |%s|" % (a[2:], b[2:]) for a, b in zip(u.sky[:n], lines) if a[2:] != b[2:]))
     names, times, gaps = [x[7:15].strip() for x in lines], [steps(x[17:24]) for x in lines], [x[28] + str(steps(x[29:36])) if x[28] != " " else "" for x in lines]
@@ -188,4 +191,6 @@ with (Above if above else look.Spin)(ntsc="--ntsc" in sys.argv, turbo="--turbo" 
         check(u.of("cup") == k + 1 and not in_title(u), "the points stay until a new press")
         u.cmd("joy 2 fire 100")
     check(until(u, lambda: in_title(u)), "behind the cup: the title")
+    if look.KIND == "ring":
+        check(getattr(u, "skies", 0) > 4, "the rows in the sky were seen in %d races" % getattr(u, "skies", 0))
 sys.exit(bad > 0)

@@ -26,6 +26,6 @@ if __name__ == "__main__":
             elif word[0] == "say":
                 say(u, names)
             elif word[0] == "poke":
-                u.ask("PUT", "machine:writemem?address=%04x&data=%02x" % (names[word[1]], int(word[2])))
+                u.again("PUT", "machine:writemem?address=%04x&data=%02x" % (names[word[1]], int(word[2])))
             else:
                 u.cmd(line.strip())

@@ -126,7 +126,8 @@ k0      .byte ?         ; the first of the 180 directions in the picture
 last_k0 .byte ?
 way     .word ?         ; for the kerbs: 16 phases of 3 texels, 8.8
 look    .word ?         ; the direction of the camera, 65536 = a full turn, 0 = north
-looked  .word ?         ; the one before
+looked  .word ?         ; the direction that the picture really has in the middle
+stood   .word ?         ; the first direction in the last frame, 0 to 1439
 next_block .byte ?
 ; ---- the race
 zp_race

@@ -126,7 +126,7 @@ with Game("race", flash=flash) as u:
     u.do("wait 400", "joy 2 fire 100")
     for k in range(1, 5):
         if k == 4:
-            u.ask("PUT", "machine:writemem?address=%04x&data=%02x" % (u.names["points"], 30))
+            u.again("PUT", "machine:writemem?address=%04x&data=%02x" % (u.names["points"], 30))
         rows, best_4 = u.race(k)
         if k == 1:
             best = min(best, best_4, key=lambda t: t[::-1])
