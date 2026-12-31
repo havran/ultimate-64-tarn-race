@@ -195,24 +195,29 @@ at_text:                ; the last line but one of the ground. The texts begin o
     #vector frame, FRAME_LINE
     rts
 
-at_sky:
+at_sky:                 ; the colour changes at the start of a line, in the border: in the middle of it one sees the step, and the later VICs show a grey dot at each write to a colour that they are showing
     lda seven_x
     sta $d00e
     lda seven_y
     sta $d00f
-    lda now_msb
-    sta $d010
+is_low ldx #0           ; the lower half of the sky
+    lda #SEVEN_LINE + 1
+-   cmp $d012
+    bcs -
+    stx $d021
+    lda now_on
+    sta $d015
     lda now_big
     sta $d017
     sta $d01d
-    lda now_on
-    sta $d015
-    lda seven_c
-    sta $d02e
+    lda now_msb
+    sta $d010
     lda seven_p
     .for m in MATRICES
     sta m + $3ff
     .endfor
+    lda seven_c
+    sta $d02e
 ground_at lda #GROUND_LINE    ; "vector ground"; sky_is (arrive.asm) writes three numbers here
     sta $d012
 ground_v lda #<ground_ram
@@ -220,8 +225,6 @@ ground_v lda #<ground_ram
 ground_v_2 lda #<ground_rom
     sta $0314
     dec $d019
-is_low lda #0           ; the lower half of the sky
-    sta $d021
     rts
 
 at_frame:
