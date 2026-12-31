@@ -4,7 +4,7 @@
 - Preteky zhora na obyčajnom C64 (1 MHz, bez REU): 50 obrázkov za sekundu, plynulý posun do všetkých strán, PAL aj NTSC.
 - Štyri trate z 3D verzie, sedem súperov, drift s odmenou, skok, strkanie, boxy so zbraňami, míny, štít, strely, zrýchľovacie polia a rampy.
 - Titulka ako v 3D verzii: hory s logom, štyri mapky vedľa seba, voľba „1 RACE" alebo „THE CUP", najlepšie kolo na každej trati. Tabuľka výsledkov, pohár s bodmi.
-- Cartridge `build/tarn-race.crt` (256 KB) **so všetkými tromi verziami**: „2D" zhora, „2D TURNING" s otáčavou mapou (obe na každom C64) a „3D" (Ultimate 64 so 64 MHz a REU). Na prvej obrazovke sú tri obrázky tej istej zákruty.
+- Cartridge `build/tarn-race.crt` (512 KB) **so všetkými štyrmi verziami**: „2D" zhora, „2D TURN" s otáčavou mapou, „3D" (všetky tri na každom C64) a „3D TURBO" (Ultimate 64 so 64 MHz a REU). Na prvej obrazovke sú štyri obrázky tej istej zákruty.
   Pri štarte hľadá 64 MHz a REU. Nič sa nespustí samo, predvolené je vždy 2D a vyberá sa joystickom a fire (tvoje želania); ak 3D nejde, napíše, čo treba zapnúť.
 - Výber verzie, hľadanie hardvéru aj čakanie sú na jednej prvej obrazovke (tvoje želanie). Po výbere 3D je krátko tma a potom hneď titulka, druhé čakanie už nie je vidno.
 - Opravené (našiel test vo VICE): box v poslednom riadku prepisoval časovač a hra po čase spadla.
@@ -31,7 +31,7 @@
 - Vydanie 1.1.1 (30. 12. 2026) má tieto tri opravy: miesto v tabuľke, zamŕzanie po RESTORE, bodky.
 - Vydanie 1.2.0 (30. 12. 2026) má mená a rekordy, ktoré zostanú aj po vypnutí, a body v pohári čakajú na potvrdenie.
 
-- **3D aj na obyčajnom C64** (tvoje želanie, 30. 12. 2026, zatiaľ nevydané; vetva `ring-3d`, priečinok `ring/`): tie isté preteky ako na Ultimate 64 so 64 MHz, ale bez turba a bez REU, z cartridge. Spôsob kreslenia vymyslel nezávislý konzultant
+- **3D aj na obyčajnom C64** (tvoje želanie, 30. 12. 2026, vydané v 1.3.0; priečinok `ring/`): tie isté preteky ako na Ultimate 64 so 64 MHz, ale bez turba a bez REU, z cartridge. Spôsob kreslenia vymyslel nezávislý konzultant
   (mapa v kruhoch okolo kamery, hotové programy v cartridge), ty si ho vybral.
   - Je tam: štyri trate s farbami, zrýchľovacie polia, rampy, štartová čiara, pruhované okraje cesty, hory, sedem súperov, boxy, strely, míny, štít, drift, skok, závetrie, veci vedľa cesty, veľké číslo miesta, titulka, výsledky, pohár, mená a rekordy.
   - Nie je tam: hra pre dvoch (split screen sme vynechali, ako si dovolil). Naraz vidno najviac štyri veci okrem nás.
@@ -39,7 +39,7 @@
     Veci vedľa cesty už neblikajú. Konzultant zrýchlil kreslenie zeme (vzdialené riadky sa kreslia na striedačku, a keď obrázok mešká, robí sa len to dôležité). Zatáčanie je rovnomernejšie, najviac to vidno na NTSC. Okraje cesty v ostrých zákrutách majú menej dier a bielych škvŕn. Lampy a vlajky majú stĺpik aj z diaľky.
   - Rýchlosť vo VICE, celé preteky s robotom, obrázky za sekundu na tratiach 1 až 4: PAL všade 25 (viac sa pri dvoch snímkach na obrázok nedá), NTSC 29,6 / 29,6 / 28,9 / 28,7. Na začiatku to bolo 24 až 25 a 22.
   - Cartridge má teraz štyri voľby (2D, 2D TURN, 3D, 3D TURBO) a 512 KB. Podľa zdrojového kódu Ultimate to chce firmvér aspoň 3.11.
-  - Skutočný C64 ani Ultimate ešte nie.
+  - Skutočný C64 ani Ultimate ešte nie, ani cartridge s 512 KB.
 
 ## Skúšané
 - 2D verzia ako PRG spustená na skutočnom Ultimate 29. 12. 2026 (ešte so starou titulkou), čakáme na dojmy.
