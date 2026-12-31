@@ -2,7 +2,7 @@
 
 The files are on the [page of the releases](https://github.com/havran/ultimate-64-tarn-race/releases). Newest first.
 
-## Not released yet
+## 1.5.0 - 31 December 2026
 ### Better
 - 3D on any C64: up to eight rivals and other things at once in front of you, before only four. In a crowd rivals vanished again and again
 - 3D on any C64: the bends far away have cleaner edges, and drawing takes a bit less time
@@ -11,6 +11,8 @@ The files are on the [page of the releases](https://github.com/havran/ultimate-6
 - 3D on any C64: rivals flashed at a wrong place for a moment when a picture took longer than usual
 - 3D on any C64: when there was much to see at once, a band in the middle of the picture flickered
 - 3D on any C64: behind the finish the rows of who came when shook to the left and to the right
+
+Only the cartridge changed. The disk and the PRG are the same as in 1.4.0.
 
 ## 1.4.1 - 31 December 2026
 ### Better

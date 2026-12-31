@@ -3,7 +3,7 @@
 As near as possible to the race for 64 MHz (`../..`), without turbo and REU, from a cartridge. No split screen (the user agreed: "if not, we can leave it out"). Work on it began on 30 December 2026.
 
 ## Speed
-VICE, a robot drives a whole race (`ring/film.py`), pictures a second on the tracks 1 to 4: PAL 25.1, 24.9, 25.0, 24.9 (the most that 2 frames allow), NTSC 29.6, 29.4, 28.5, 27.9 (31 December 2026, with up to eight rivals and things at once). On PAL 0 to 50 pictures of a race stand for 3 frames, all others for 2.
+VICE, a robot drives a whole race (`ring/film.py`), pictures a second on the tracks 1 to 4: PAL 25.1, 25.0, 25.0, 24.8 (the most that 2 frames allow is 25.06), NTSC 29.7, 29.4, 29.0, 28.2 (31 December 2026, with up to eight rivals and things at once). On PAL 0 to 56 pictures of a race stand for 3 frames, all others for 2.
 - Two frames are 39,312 cycles, about 31,000 of them are left after bad lines, sprites and interrupts. `ring/speed.py` (simulator, the average of twelve races, net cycles): two steps 5050, rivals 500, camera 850, things and mountains 5870,
   texts 320, sound 140, ground 13,100, together 25,860; with the smooth rivals and more of them 26,950, after the work of the consultant on the far bends 26,240 (31 December 2026, 32 races). **Compare averages only**: one race is too different from the next one.
 - `tools/profile.py --ring 3000 --track N`, then `ring/heat.py LABEL` shows the cycles of each line. `ring/times.py` measures the parts in VICE, `ring/play.py` how long each picture stands.

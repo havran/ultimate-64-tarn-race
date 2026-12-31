@@ -42,10 +42,10 @@
   - Cartridge 1.4.0 (512 KB) na skutočnom Ultimate 31. 12. 2026: funguje, ale pocit z jazdy je horší než v 3D TURBO. Skutočný C64 ešte nie.
   - **Súperi skákali** (tvoj postreh): pri dotyku odskočili naraz o 3 texely, druhá snímka obrázka prestreľovala a veľkosť s natočením kmitali. Opravené 31. 12. 2026 (VICE, PAL a NTSC), vydané v 1.4.1. Tvoj názor na skutočnom Ultimate: pohyb súperov je oveľa príjemnejší.
   - **Súperi vpredu mizli** (tvoj postreh aj nápad so sprite multiplexerom, 31. 12. 2026): v tlačenici chýbal súper v 28 až 37 % prípadov, teraz v 0,4 až 5 % (VICE, PAL, trate 3 a 4). Stojí to trochu času: v najväčšej tlačenici 24,6 až 25 obrázkov za sekundu na PAL, na NTSC 26,6 až 29,6.
-  - **Vzdialené ohyby** (tvoj nápad pozvať konzultanta, 31. 12. 2026): okraje cesty v diaľke sú hladšie. V najvzdialenejšom riadku je zle 13 až 17 % bodov, predtým 16 až 20 (model). Kreslenie je pritom o trochu rýchlejšie: PAL 25 obrázkov za sekundu na všetkých tratiach, NTSC 29,6 / 29,4 / 28,5 / 27,9.
-  - **Blikanie v strede obrazu** (tvoj postreh, 31. 12. 2026): sprite multiplexer bol príčinou len nepriamo, zobral trochu času. Keď program nestíhal, v každom druhom obrázku nekreslil tri riadky v strede (24 liniek), iba ich posunul, a tie sa potom triasli. Teraz namiesto nich počkajú dva najvzdialenejšie riadky, kde to nevidno. Je to dokonca o kúsok rýchlejšie (VICE). Treba to ešte pozrieť na Ultimate.
+  - **Vzdialené ohyby** (tvoj nápad pozvať konzultanta, 31. 12. 2026): okraje cesty v diaľke sú hladšie. V najvzdialenejšom riadku je zle 13 až 17 % bodov, predtým 16 až 20 (model). Kreslenie je pritom o trochu rýchlejšie: PAL 25 obrázkov za sekundu na všetkých tratiach, NTSC 29,7 / 29,4 / 29,0 / 28,2.
     Dalo by sa ísť ešte ďalej (8 až 10 %), ale stálo by to asi 1000 cyklov na obrázok a presné prepnutie znakov medzi dvoma riadkami. Zatiaľ nie.
-  - **Blikanie za cieľom** (tvoj postreh): riadky s poradím sa triasli o 2 body, opravené. Oboje si vyskúšal na skutočnom Ultimate 31. 12. 2026: „je to oveľa lepšie", posledná trať je náročná. Zatiaľ nevydané.
+  - **Blikanie v strede obrazu** (tvoj postreh, 31. 12. 2026): sprite multiplexer bol príčinou len nepriamo, zobral trochu času. Keď program nestíhal, v každom druhom obrázku nekreslil tri riadky v strede (24 liniek), iba ich posunul, a tie sa potom triasli. Teraz namiesto nich počkajú dva najvzdialenejšie riadky, kde to nevidno. Je to dokonca o kúsok rýchlejšie (VICE). Vyskúšal si to na skutočnom Ultimate 31. 12. 2026: „všetko super".
+  - **Blikanie za cieľom** (tvoj postreh): riadky s poradím sa triasli o 2 body, opravené. Oboje si vyskúšal na skutočnom Ultimate 31. 12. 2026: „je to oveľa lepšie", posledná trať je náročná. Všetky štyri body sú vydané v 1.5.0.
 
 - **Disketa D64** (tvoj nápad, 31. 12. 2026, vydaná v 1.4.0; `build/tarn-race.d64`): „2D", „2D TURN" a „3D TURBO" na jednej diskete, 182 blokov je voľných. Tá istá prvá obrazovka, len s tromi políčkami, a RUN/STOP + RESTORE sa na ňu vráti.
   - „3D" pre obyčajný C64 na nej nie je: počas pretekov potrebuje 176 KB hotových programov na kreslenie a C64 má 64 KB. Dve diskety by nepomohli, chýba pamäť, nie miesto na diskete.
@@ -62,7 +62,7 @@
 
 ## Ďalej
 - Disketa: vyskúšať na Ultimate. Možné neskôr: nahrávanie po dvoch bitoch naraz (2D asi za 11 až 13 s, odhad), zmenšená verzia 3D pre obyčajný C64 bez cartridge (asi 16 až 17 obrázkov za sekundu, odhad).
-- 3D na obyčajnom C64: vyskúšať na Ultimate viac súperov naraz a riadky za cieľom; návrh: pohyb na ceste (jemné pruhy, nie skákajúce bodky), najprv ako video. Viac ako štyri veci v obraze naraz už idú: sprite multiplexer (tvoj nápad).
+- 3D na obyčajnom C64, návrh: pohyb na ceste (jemné pruhy, nie skákajúce bodky), najprv ako video. Viac ako štyri veci v obraze naraz už idú: sprite multiplexer (tvoj nápad).
 - Vyskúšať cartridge na Ultimate: raz s turbom a REU, raz bez nich.
 - Doladiť obťažnosť súperov v 2D podľa hrania.
 - Tretí režim „otáčavá mapa" (pôvodne „3D s REU bez turba", tvoj nápad pre C64 s Ultimate II+). Ukážka na PC je hotová (`rails/`, vyrobí ju `python3 rails/scene.py`) a má obe možnosti:
