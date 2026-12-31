@@ -2,6 +2,10 @@
 
 The files are on the [page of the releases](https://github.com/havran/ultimate-64-tarn-race/releases). Newest first.
 
+## Not released yet
+### Better
+- 3D on any C64: the rivals move smoothly. They jumped when somebody touched them, went too far in every second frame, and flickered between two sizes or two views
+
 ## 1.4.0 - 31 December 2026
 ### New
 - **A disk (D64)** with 2D, 2D TURN and 3D TURBO, for a 1541, 1541-II, 1570, 1571 or the drive of an Ultimate. It has its own fast loader: 2D takes 18 seconds, 2D TURN 12, a track 5 (VICE)

@@ -2,6 +2,11 @@
 
 race_on:
     jsr begin_race
+    ldx #push_end - push_from - 1
+    lda #0
+-   sta push_from,x
+    dex
+    bpl -
     jsr begin_show
 main:                   ; a picture has as many steps as frames went by, but at most two while we are late: the others come when there is time. Else each picture that takes three frames
                         ; has more to do in the next one, which takes three frames again ...

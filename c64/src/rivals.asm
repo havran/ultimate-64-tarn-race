@@ -7,14 +7,20 @@ PILOT_SPEED = 150       ; our speed behind the finish
     .else
 PILOT_SPEED = 128       ; our speed behind the finish
     .endif
-TOUCH = 4               ; 4 texels
 PUSH_BY = 48
 RIVAL_TURN = 7          ; in 4 steps, 256 = a full turn
     .if RING
+TOUCH   = 3             ; 4 texels
 PUSHES  = 4             ; each pair is tested in every fourth step
+shove .macro            ; axis; does x go up, does y go up: things.asm moves them
+    lda #\2 ? PUSH_BY : 256 - PUSH_BY
+    sta push_t\1,x
+    lda #\3 ? PUSH_BY : 256 - PUSH_BY
+    sta push_t\1,y
+    .endm
     .else
+TOUCH   = 4
 PUSHES  = 2
-    .endif
 
 shove .macro            ; axis; does x go up, does y go up
     lda \1_l,x
@@ -51,6 +57,7 @@ shove .macro            ; axis; does x go up, does y go up
     .endif
 +
     .endm
+    .endif
 
 advance:                ; is one of the next points of racer x near? Then the one behind it is the next
     lda ahead_n
@@ -626,6 +633,11 @@ _next:
     bpl _a
 +   rts
 _push:                  ; both, with PUSHES * PUSH_BY because it is not each step
+    .if RING
+    lda #PUSHES + 1
+    sta push_t,x
+    sta push_t,y
+    .endif
     lda px_h,x
     cmp px_h,y
     bcc _x_less

@@ -18,7 +18,7 @@ The race for the Ultimate 64 at 64 MHz is in [the folder above](../README.md).
 | **3D** | behind the hovercraft, nearly the race of the Ultimate 64; 25 pictures a second on PAL, about 29 on NTSC (VICE) | any C64 |
 | **3D TURBO** | the race of the Ultimate 64, also for two players | 64 MHz and a REU |
 
-The CRT needs an Ultimate with firmware 3.11 or newer (read in its source, not tried), or another cartridge that takes Magic Desk files of 512 KB. At the start it looks for 64 MHz and a REU. Left / right chooses, fire starts; RUN/STOP + RESTORE comes back to this choice. 2D, 2D TURNING and 3D TURBO were played on a real Ultimate 64; the 3D race for any C64, and a C64 without an Ultimate, were only tried in emulators.
+The CRT needs an Ultimate with firmware 3.11 or newer (read in its source; the cartridge runs on a real Ultimate 64), or another cartridge that takes Magic Desk files of 512 KB. At the start it looks for 64 MHz and a REU. Left / right chooses, fire starts; RUN/STOP + RESTORE comes back to this choice. 2D, 2D TURNING and 3D TURBO were played on a real Ultimate 64; the 3D race for any C64, and a C64 without an Ultimate, were only tried in emulators.
 
 ![The disk](docs/disk.png)
 

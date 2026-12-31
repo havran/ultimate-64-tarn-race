@@ -39,7 +39,8 @@
     Veci vedľa cesty už neblikajú. Konzultant zrýchlil kreslenie zeme (vzdialené riadky sa kreslia na striedačku, a keď obrázok mešká, robí sa len to dôležité). Zatáčanie je rovnomernejšie, najviac to vidno na NTSC. Okraje cesty v ostrých zákrutách majú menej dier a bielych škvŕn. Lampy a vlajky majú stĺpik aj z diaľky.
   - Rýchlosť vo VICE, celé preteky s robotom, obrázky za sekundu na tratiach 1 až 4: PAL všade 25 (viac sa pri dvoch snímkach na obrázok nedá), NTSC 29,6 / 29,6 / 28,9 / 28,7. Na začiatku to bolo 24 až 25 a 22.
   - Cartridge má teraz štyri voľby (2D, 2D TURN, 3D, 3D TURBO) a 512 KB. Podľa zdrojového kódu Ultimate to chce firmvér aspoň 3.11.
-  - Skutočný C64 ani Ultimate ešte nie, ani cartridge s 512 KB.
+  - Cartridge 1.4.0 (512 KB) na skutočnom Ultimate 31. 12. 2026: funguje, ale pocit z jazdy je horší než v 3D TURBO. Skutočný C64 ešte nie.
+  - **Súperi skákali** (tvoj postreh): pri dotyku odskočili naraz o 3 texely, druhá snímka obrázka prestreľovala a veľkosť s natočením kmitali. Opravené 31. 12. 2026 (VICE, PAL a NTSC), na Ultimate ešte nevyskúšané.
 
 - **Disketa D64** (tvoj nápad, 31. 12. 2026, vydaná v 1.4.0; `build/tarn-race.d64`): „2D", „2D TURN" a „3D TURBO" na jednej diskete, 182 blokov je voľných. Tá istá prvá obrazovka, len s tromi políčkami, a RUN/STOP + RESTORE sa na ňu vráti.
   - „3D" pre obyčajný C64 na nej nie je: počas pretekov potrebuje 176 KB hotových programov na kreslenie a C64 má 64 KB. Dve diskety by nepomohli, chýba pamäť, nie miesto na diskete.
@@ -56,7 +57,7 @@
 
 ## Ďalej
 - Disketa: vyskúšať na Ultimate. Možné neskôr: nahrávanie po dvoch bitoch naraz (2D asi za 11 až 13 s, odhad), zmenšená verzia 3D pre obyčajný C64 bez cartridge (asi 16 až 17 obrázkov za sekundu, odhad).
-- 3D na obyčajnom C64: vyskúšať na Ultimate bez turba. Viac ako štyri veci v obraze naraz nepôjdu, sú pridrahé (odhad).
+- 3D na obyčajnom C64: vyskúšať na Ultimate hladších súperov; návrh: pohyb na ceste (jemné pruhy, nie skákajúce bodky), najprv ako video. Viac ako štyri veci v obraze naraz nepôjdu, sú pridrahé (odhad).
 - Vyskúšať cartridge na Ultimate: raz s turbom a REU, raz bez nich.
 - Doladiť obťažnosť súperov v 2D podľa hrania.
 - Tretí režim „otáčavá mapa" (pôvodne „3D s REU bez turba", tvoj nápad pre C64 s Ultimate II+). Ukážka na PC je hotová (`rails/`, vyrobí ju `python3 rails/scene.py`) a má obe možnosti:

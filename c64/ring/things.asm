@@ -19,6 +19,7 @@ moves:                  ; behind the steps of a picture: the rivals move
     lda ran
     sta ran_
     beq _r
+    jsr pushed
 _more:
     lda state
     ldy #0              ; behind the finish we (0) are one of them
@@ -59,6 +60,49 @@ by_step .macro
     .endm
 ran_ .byte 0
 
+push_axis .macro        ; its speed goes half of the way to the one that it should have: 0 or 96
+    lda \2,x
+    cmp #$80
+    ror
+    cmp #$ff            ; it would stay -1
+    bne +
+    lda #0
++   ldy push_t,x
+    beq +
+    clc
+    adc \3,x
++   sta \2,x
+    ldy #0
+    ora #0
+    bpl +
+    dey
++   clc
+    adc \1_l,x
+    sta \1_l,x
+    tya
+    adc \1_h,x
+    sta \1_h,x
+    .endm
+pushed:                 ; those that touched each other go apart, a little in each picture: 3 texels at once would be 40 points on the screen
+    ldx #CRAFTS - 1
+_next:
+    lda push_t,x
+    ora push_x,x
+    ora push_y,x
+    beq _not
+    #push_axis px, push_x, push_tpx
+    #push_axis py, push_y, push_tpy
+    sec
+    lda push_t,x
+    sbc ran_
+    bcs +
+    lda #0
++   sta push_t,x
+_not:
+    dex
+    bpl _next
+    rts
+
 objects:                ; a thing that was not in the picture the last time is asked only in each fourth one
     lda pic_no
     sta last_pic
@@ -73,20 +117,13 @@ objects:                ; a thing that was not in the picture the last time is a
     tax
     lda eighths,x
     sta view_mask
-    clc                 ; the second frame looks a little to the side
+    sec                 ; the second frame looks a little to the side
     lda qa
     sbc qb
-    tax
+    sta swing
     lda qa+1
     sbc qb+1
-    tay
-    sec
-    txa
-    sbc #40 - 1         ; one_sprite adds 40
-    sta swing_40
-    tya
-    sbc #0
-    sta swing_40+1
+    sta swing+1
     ldx #CRAFTS - 1     ; ---- the rivals
 _rival:
     lda r_on,x
@@ -649,6 +686,33 @@ _scene:
     lsr
     lsr
     lsr
+    cpy #CRAFTS
+    bcs _its_class
+    cmp old_c,y
+    beq _its_class
+    sta wa
+    lda seen_i,x
+    adc #3              ; the carry is clear
+    bcs +
+    lsr
+    lsr
+    lsr
+    lsr
+    cmp old_c,y
+    beq _its_class
++   lda seen_i,x
+    sec
+    sbc #3
+    bcc +
+    lsr
+    lsr
+    lsr
+    lsr
+    cmp old_c,y
+    beq _its_class
++   lda wa
+    sta old_c,y
+_its_class:
     ldy kind
     cmp #FAR_VIEWS
     bcc +
@@ -687,25 +751,48 @@ _there:
     ldx make_x
     sta s_p,x
     sta s_p + 8,x
-    ldy slot
-    sec                 ; HORIZON + its line is the first line behind the thing
-    lda seen_y,y
+    ldy slot            ; the second frame shows where it is, the first one the middle between that and the last picture. To add half of its movement in the second one would be 20 ms earlier, but
+    sec                 ; whatever changes its way then goes too far and comes back
+    lda seen_y,y        ; HORIZON + its line is the first line behind the thing
     sbc wa
-    sta s_y,x
+    sta s_y + 8,x
     sta wa+1
-    lda seen_my,y       ; half of its movement more in the second frame
+    lda seen_my,y
     cmp #$80
     ror
-    clc
-    adc wa+1
-    sta s_y + 8,x
-    clc                 ; its left edge
+    sta wb
+    sec
+    lda wa+1
+    sbc wb
+    sta s_y,x
+    clc                 ; its left edge, if the camera did not turn between the frames
     lda wide
     adc seen_xl,y
-    sta s_x,x
+    sta wb
     lda seen_xh,y
     adc #0
+    sta wb+1
+    lda seen_mq,y       ; half of its own movement, if that is less than 80
+    clc
+    adc #80
+    cmp #160
+    bcc +
+    lda #80
++   lsr
+    sta wa
+    sec                 ; ---- the first frame: - (half + 40) + 40
+    lda wb
+    sbc wa
+    tay
+    lda wb+1
+    sbc #0
     sta wa+1
+    tya
+    clc
+    adc #40
+    sta s_x,x
+    lda wa+1
+    adc #0
     beq _a_done
     bmi _a_off
     lda s_x,x
@@ -719,23 +806,12 @@ _a_done:
     ora make_bit
     sta on_a
 _a_off:
-    lda seen_mq,y       ; the picture is moved, and half of its own movement, if that is less than 80
-    clc
-    adc #80
-    cmp #160
-    bcc +
-    lda #80
-+   lsr
-    adc #0              ; the carry does not matter
-    clc
-    adc s_x,x
-    bcc +
-    inc wa+1
-    clc
-+   adc swing_40        ; the swing - 40
+    clc                 ; ---- the second one: the picture is moved
+    lda wb
+    adc swing
     sta s_x + 8,x
-    lda wa+1
-    adc swing_40+1
+    lda wb+1
+    adc swing+1
     beq _b_done
     bmi _r
     lda s_x + 8,x
@@ -772,6 +848,30 @@ kind_of:                ; thing y -> kind, a = its colour
     adc wa
     sta wa
 +   jsr view_of
+    cmp old_v,y
+    beq _its_view
+    sta kind
+    lda wa
+    pha
+    clc
+    adc #3
+    jsr view_of_a
+    cmp old_v,y
+    beq _keep
+    pla
+    pha
+    sec
+    sbc #3
+    jsr view_of_a
+    cmp old_v,y
+    beq _keep
+    lda kind
+    sta old_v,y
+_keep:
+    tax
+    pla
+    txa
+_its_view:
     sta kind
     lda craft_colours,y
     ldx shield,y
@@ -807,6 +907,7 @@ _thing:
     rts
 view_of:                ; wa = how far a hovercraft is turned to the right, seen by the camera -> a = the number of its picture. y stays
     lda wa
+view_of_a:
     ldx #0
     cmp #$80
     bcc +

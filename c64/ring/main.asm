@@ -75,7 +75,7 @@ slot    .byte ?
 at_i    .byte ?         ; how far, 1/64 of a doubled distance
 at_q    .word ?
 rel     .word ?
-swing_40 .word ?
+swing   .word ?
 last_pic .byte ?
 view_mask .byte ?
 cam_x   .word ?         ; 1/64 texel
@@ -223,6 +223,18 @@ racers_end
     .cerror * > $0300
     .endv
     .cerror racers_end - px_f > 255
+    .virtual $2880
+push_from = *              ; begin_race does not clear them: race_on.asm
+push_t  .fill CRAFTS    ; it touched somebody: so many steps it is pushed; how fast in a picture, how fast it should be / 2
+push_x  .fill CRAFTS
+push_y  .fill CRAFTS
+push_tpx .fill CRAFTS
+push_tpy .fill CRAFTS
+old_c   .fill CRAFTS    ; the class of its size and its view in the last picture: they change only when they are 3 beyond the limit, or a rival near it flickers
+old_v   .fill CRAFTS
+push_end
+    .cerror * > $2900
+    .endv
     .virtual $0300
 mine_x  .fill MINES     ; 4 texels
 mine_y  .fill MINES

@@ -3,9 +3,9 @@
 As near as possible to the race for 64 MHz (`../..`), without turbo and REU, from a cartridge. No split screen (the user agreed: "if not, we can leave it out"). Work on it began on 30 December 2026.
 
 ## Speed
-VICE, a robot drives a whole race (`ring/film.py`), pictures a second on the tracks 1 to 4: PAL 25.1, 25.1, 25.0, 25.0 (the most that 2 frames allow), NTSC 29.6, 29.6, 28.9, 28.7 (31 December 2026). On PAL 0 to 19 pictures of a race stand for 3 frames, all others for 2.
+VICE, a robot drives a whole race (`ring/film.py`), pictures a second on the tracks 1 to 4: PAL 25.1, 25.0, 24.9, 25.0 (the most that 2 frames allow), NTSC 29.6, 29.4, 28.6, 28.0 (31 December 2026, with the smooth rivals). On PAL 1 to 30 pictures of a race stand for 3 frames, all others for 2.
 - Two frames are 39,312 cycles, about 31,000 of them are left after bad lines, sprites and interrupts. `ring/speed.py` (simulator, the average of twelve races, net cycles): two steps 5050, rivals 500, camera 850, things and mountains 5870,
-  texts 320, sound 140, ground 13,100, together 25,860 (31 December 2026). **Compare averages only**: one race is too different from the next one.
+  texts 320, sound 140, ground 13,100, together 25,860; with the smooth rivals 26,440 (31 December 2026). **Compare averages only**: one race is too different from the next one.
 - `tools/profile.py --ring 3000 --track N`, then `ring/heat.py LABEL` shows the cycles of each line. `ring/times.py` measures the parts in VICE, `ring/play.py` how long each picture stands.
 - What saves most: a thing that was not in the picture, or for which no sprite was left, is asked only in each 4th picture (`r_on`, `last_pic`); rivals that one does not see steer half as often and do not push each other;
   the ground under us, boxes and mines only in one of two steps; mountains by a program without loops in the cartridge (`pan.py`).
@@ -31,6 +31,11 @@ So a turn of 2 degrees is a shift by a column, the fine part is `$d016`. Pads, r
 ## The things
 Sprites 0 to 3 are our hovercraft, 4 to 7 the four nearest things, 7 above the ground is the big number. The images of all sizes are made from the pictures of the other race (`images.py`), 95 of them are in the memory at once (`image_block`), the others come from the cartridge.
 When there are more than four, things beside the road are left out first; rivals, boxes and mines are more important (`make_sprites`). Sprites used twice in a picture were too expensive (estimate).
+
+Rivals jumped at first (measured in VICE, PAL, a robot in a crowd, 31 December 2026: their speed on the screen changed by 7.2 points from picture to picture, now by about 2; the place in the second frame was wrong by 3.4 points, now 0.4). What helped:
+- Two that touch go apart a little in each picture (`pushed` in `things.asm`), not 3 texels at once in every fourth step: that was up to 40 points on the screen.
+- The second frame of a picture shows where a thing is, the first one the middle between that and the last picture (`one_sprite`). Before, the second one added half of the last movement, and went too far when that changed.
+- The size and the view of a rival change only when they are 3 beyond the limit (`old_c`, `old_v`), or they flicker at it.
 The lower half of our hovercraft has images with sparks (drift, two colours for the two steps of the boost) and flames (boost), made in `images.effects` and kept in a bank of their own; image numbers from `EFFECTS` on (`image_theme`).
 0 is an image too: `own_was` begins with 255, or our hovercraft is rubbish until it turns.
 
@@ -48,7 +53,7 @@ In the cup `whom.asm` says before the races 2 to 4 how many points we are behind
 ## Memory and cartridge
 The map of memory is at the top of `ring/main.asm`. `$d800` to `$dfff` (RAM) is free, and 128 bytes each at `$2880`, `$2980` ... `$3680`. 37 banks: 0 the loader, 1 to 22 the ground, 23 the mountains, 24 to 26 images, 27 sparks and flames, then packed parts. Drawing and loading need `$01` = `$37`; there interrupts go through the KERNAL (`$0314`),
 otherwise `$01` = `$35`. Code that switches must lie below `$8000`.
-In the whole cartridge it is the third of four races: 60 of 64 banks. 512 KB with Magic Desk need a new firmware of the Ultimate (3.11, read in its source, not tried).
+In the whole cartridge it is the third of four races: 60 of 64 banks. 512 KB with Magic Desk need a new firmware of the Ultimate (3.11, read in its source). Version 1.4.0 of the cartridge runs on the real Ultimate 64 of the user, also this race (31 December 2026).
 
 ## Shared code
 `src/race.asm`, `rivals.asm`, `items.asm`, `table.asm`, `sound.asm`, `people.asm` with `.if RING`. After a change there `build/race.prg` and `build/spin/program.bin` must be the same as before, if the change was only for this race (`md5sum`).
