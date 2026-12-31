@@ -57,21 +57,27 @@ static int coloured(int m, int shore, double s) {
     return shore ? s < 0 ? ICE : SEA : s >= 0 || m && STRIP && s < -2 * mean_half ? ICE : s < -KW && !(m && STRIP && s < -2 * mean_half + KW) ? ROAD : KERB;
 }
 static double worse[4][4] = {{0, 1, 1, 1}, {1.5, 0, 1.5, 1.5}, {1, 1, 0, .7}, {1, 1, .7, 0}};      /* how much a wrong colour disturbs: what is there, what we see. The kerb is narrow */
-static double worth[MAPS] = {.07, .03};              /* so much of what we see of an entry must become right by an edge: it takes time */
+static double worth[MAPS] = {.1, .05};               /* so much of what we see of an entry must become right by an edge: it takes time */
 static int no_edge(int x, int y) {                  /* a pad or a ramp is there */
     int i, j; for (i = 0; i < t->marks; i++) if (t->mark[i][0] < 2) for (j = 0; j < t->mark[i][1]; j++) { int *q = t->mark[i]; if (x == (q[2] % 16 ? q[2] / 16 : q[2] / 16 - 1 + j) && y == (q[3] % 16 ? q[3] / 16 : q[3] / 16 - 1 + j)) return 1; }
     return 0;
 }
+enum { P = 2000, FEW = 400, LOOKS = 60000 };
+static struct seen { float x, y; u8 c; } (*seen_at)[P]; static int seen_n[64 * 64];     /* of each entry: points that are shown with its help when one drives, from its middle, and what is there */
+static void look_around(int m);
 static void make_map(int m) {
-    enum { P = 2000 }; int e = es[m], n = 1024 / e, x, y, i, j, k; static double px[P], py[P];
-    /* what do we see of an entry? The camera is somewhere in its own one; any row, any ray and any point of the cell: how far is it from the middle of the entry that is asked for this ray? */
+    int e = es[m], n = 1024 / e, x, y, i, j, k; static double gx[P], gy[P], px[P], py[P]; look_around(m);
+    /* what do we see of an entry in general, for those that one seldom sees? The camera is somewhere in its own one; any row, any ray and any point of the cell: how far is it from the middle of the entry that is asked for this ray? */
     for (seed = 7, k = 0; k < P; k++) {
         int r = m ? k % SPLIT : SPLIT + k % (ROWS - SPLIT); double b = (int)(lot() * RAYS) * 2 * DEGREE, rho = HF / ((yb[r] + yb[r + 1]) / 2.), dx = rho * cos(b + DEGREE), dy = rho * sin(b + DEGREE), d = HF / (yb[r] + lot() * 8); b += lot() * 2 * DEGREE;
-        px[k] = d * cos(b) - near_(dx / e) * e + (lot() - .5) * e; py[k] = d * sin(b) - near_(dy / e) * e + (lot() - .5) * e;
+        gx[k] = d * cos(b) - near_(dx / e) * e + (lot() - .5) * e; gy[k] = d * sin(b) - near_(dy / e) * e + (lot() - .5) * e;
     }
     for (y = 0; y < n; y++) for (x = 0; x < n; x++) {
-        double u = (x + .5) * e, v = (y + .5) * e, plain[4] = {0}, edge = 1e9; static u8 want[P]; int c, best = ROAD, shore, what = 0, far_ = 0, tried = 0, was[100][3];
-        for (k = 0; k < P; k++) { want[k] = c = ground(u + px[k], v + py[k]); for (i = 0; i < 4; i++) plain[i] += worse[c][i] / P; }
+        double u = (x + .5) * e, v = (y + .5) * e, plain[4] = {0}, edge = 1e9; static u8 want[P]; int c, best = ROAD, shore, what = 0, far_ = 0, tried = 0, was[100][3], own = seen_n[y * n + x], all; if (own > P) own = P;
+        for (all = own < FEW ? FEW : own, k = 0; k < all; k++) {         /* in another order, because the first quarter is used alone */
+            if (k < own) { struct seen *q = seen_at[y * n + x] + k * 7919L % own; px[k] = q->x; py[k] = q->y; want[k] = q->c; } else px[k] = gx[k], py[k] = gy[k], want[k] = ground(u + px[k], v + py[k]);
+            for (c = want[k], i = 0; i < 4; i++) plain[i] += worse[c][i] / all;
+        }
         if (plain[ICE] < plain[best]) best = ICE; if (plain[SEA] < plain[best]) best = SEA;
         t->what[m][y][x] = best; t->far_[m][y][x] = 0; if (plain[best] <= worth[m] || m == 0 && no_edge(x, y)) continue;
         for (shore = 0; shore < 2; shore++) for (j = 0; j < 9; j++) {
@@ -80,7 +86,7 @@ static void make_map(int m) {
             double w = atan2(dy, dx), D = get(a, b, shore) - (a - u) * cos(w) - (b - v) * sin(w); int q = near_(w / 2 / PI * DIRS), f = near_(D / U[m]), step, lo = shore ? -34 : -36, hi = shore ? 26 : 44; double least = 1e9;
             if (f < lo - 8 || f > hi + 8) continue; f = f < lo ? lo : f > hi ? hi : f;
             for (step = 4; step; step /= 2) for (least = 1e9;;) {             /* the big steps with a quarter of the points */
-                int bq = q, bf = f, dq, df, points = step > 1 ? P / 4 : P;
+                int bq = q, bf = f, dq, df, points = step > 1 ? all / 4 : all;
                 for (dq = -1; dq < 2; dq++) for (df = -1; df < 2; df++) {
                     int f2 = f + df * step, q2 = q + dq * (step + 1) / 2; if (f2 < lo || f2 > hi) continue; double cs = cos(q2 * 2 * PI / DIRS), sn = sin(q2 * 2 * PI / DIRS), sum = 0;
                     for (k = 0; k < points && sum < least; k++) sum += worse[want[k]][coloured(m, shore, f2 * U[m] + cs * px[k] + sn * py[k])] / points;
@@ -198,6 +204,17 @@ static void any_pose(int k) {                      /* seven of eight as one driv
     if (k >> 2 & 7) { double side = (lot() - .5) * 2.2 * t->half; pose(i, side, (lot() - .5) * 1.4); }
     else { double x = lot() * 1023, y = lot() * 1023; view(x, y, lot() * 2 * PI); }
 }
+static void look_around(int m) {
+    int e = es[m], n = 1024 / e, r, c, k; if (!seen_at) seen_at = malloc(sizeof *seen_at * 64 * 64); memset(seen_n, 0, sizeof seen_n); seed = 77;
+    for (k = 0; k < LOOKS; k++) {
+        int p = lot() * t->points; double side = (lot() - .5) * 2.2 * t->half; pose(p, side, (lot() - .5) * 1.4); int cu = floor(camx / e), cv = floor(camy / e);
+        for (r = 0; r < ROWS; r++) if (ring[r].m == m) for (c = 0; c < COLS; c++) {
+            int q = (k0 + c) % RAYS, u = cu + ring[r].du[q], v = cv + ring[r].dv[q], i, j; if (u < 0 || v < 0 || u >= n || v >= n) continue;
+            double b = (k0 + c + lot()) * 2 * DEGREE, d = HF / (yb[r] + lot() * 8), x = camx + d * cos(b), y = camy + d * sin(b); i = v * n + u; j = seen_n[i]++; if (j >= P) j = lot() * seen_n[i];
+            if (j < P) seen_at[i][j] = (struct seen){x - (u + .5) * e, y - (v + .5) * e, ground(x, y)};
+        }
+    }
+}
 static u8 screen[ROWS][COLS]; static int code[ROWS][COLS];      /* code: -1 - colour, or direction * LEVELS + level */
 static long c_plain, c_bail, c_edge, g_plain, g_bail, g_edge, out_of_range; static double w_row[ROWS];
 static void find_marks(void) {
@@ -267,23 +284,56 @@ static void choose_directions(void) {
         for (i = 0; i < DIRS; i++) for (l = q->kind_of[i] = 0; l < n; l++) if (wrong[i][q->angle[l]] < wrong[i][q->angle[q->kind_of[i]]]) q->kind_of[i] = l;
     }
 }
-static double make_sets(int poses, int only) {     /* only: this track alone, -1: all. -> wrong points in cells with an edge, % */
-    int k, r, c, i, j; double all = 0, bad = 0; memset(weight, 0, sizeof weight); seed = 7;
-    for (k = 0; k < poses; k++) { any_pose(only < 0 ? k : k * 4 + only); draw(); for (r = 0; r < ROWS; r++) for (c = 0; c < COLS; c++) if (code[r][c] >= 0) weight[r][code[r][c] / LEVELS][code[r][c] % LEVELS]++; }
-    choose_directions();
-    enum { MOST = 40000 }; static u8 p[MOST][32]; static double w[MOST], err[MOST]; int n = 0, K = FIRST, it;
-    for (r = 0; r < ROWS; r++) for (i = 0; i < ring[r].kinds; i++) for (j = 0; j < ring[r].levels; j++) { if (n == MOST) exit(3); art(r, ring[r].angle[i], j, p[n]); w[n] = .01; for (k = 0; k < DIRS; k++) if (ring[r].kind_of[k] == i) w[n] += weight[r][k][j]; n++; }
-    for (k = 0; k < FIRST; k++) memset(set[k], k == 5 ? ROAD : k & 3, 32);
-    for (i = 0; i < n; i++) { int b = 99; for (k = 0; k < 4; k++) { int d = differ(p[i], set[k]); if (d < b) b = d; } err[i] = b * w[i]; }
-    for (; K < LIMIT; K++) { int best = 0; for (i = 1; i < n; i++) if (err[i] > err[best]) best = i; memcpy(set[K], p[best], 32); for (i = 0; i < n; i++) { double d = differ(p[i], set[K]) * w[i]; if (d < err[i]) err[i] = d; } }
-    for (it = 0; it < 13; it++) {
-        static double vote[256][32][4]; memset(vote, 0, sizeof vote); n = 0;
-        for (r = 0; r < ROWS; r++) for (i = 0; i < ring[r].kinds; i++) for (j = 0; j < ring[r].levels; j++, n++) {
-            int b = 99, bk = 0; for (k = 0; k < K; k++) if (k < 4 || k >= FIRST) { int d = differ(p[n], set[k]); if (d < b) b = d, bk = k; }
-            ring[r].pattern[i][j] = bk; if (it == 12) all += w[n] * 32, bad += w[n] * b; else for (c = 0; c < 32; c++) vote[bk][c][p[n][c]] += w[n];
+/* What is really there where a far row says "this direction, this level": counted on the views of a race. A cell far away shows more than the edge: behind the ice is often the sea, the road bends */
+enum { FAR_ROWS = 4, FAR_LEVELS = 160, VIEWS = 40000 }; static uint16_t truth[FAR_ROWS][DIRS][FAR_LEVELS][32][4];
+static void find_truth(int only) {
+    int k, r, c, i; seed = 1234567;
+    for (k = 0; k < VIEWS; k++) {
+        any_pose(only < 0 ? k : k * 4 + only); draw();
+        for (r = 0; r < FAR_ROWS; r++) for (c = 0; c < COLS; c++) if (code[r][c] >= 0) {
+            uint16_t (*q)[4] = truth[r][code[r][c] / LEVELS][code[r][c] % LEVELS]; if (ring[r].levels > FAR_LEVELS) exit(4);
+            for (i = 0; i < 32; i++) { double b = (k0 + c + (i % 4 + lot()) / 4) * 2 * DEGREE, d = HF / (yb[r] + i / 4 + lot()); q[i][ground(camx + d * cos(b), camy + d * sin(b))]++; }
         }
-        if (it < 12) for (k = FIRST; k < K; k++) for (i = 0; i < 32; i++) { int b = 0; double s = 0; for (j = 0; j < 4; j++) { s += vote[k][i][j]; if (vote[k][i][j] > vote[k][i][b]) b = j; } if (s > 0) set[k][i] = b; }
     }
+}
+/* the states (a direction and a level of a row): how much it disturbs when a point of it has the colour 0 to 3 */
+static struct state { float cost[32][4]; double w; int r, i, j; } states[40000]; static int n_states;
+static void add_states(int r) {
+    int i, j, k, d, c; static float share[32][4]; u8 p[32];
+    for (i = 0; i < ring[r].kinds; i++) for (j = 0; j < ring[r].levels; j++) {
+        struct state *q = states + n_states++; if (n_states > 40000) exit(3); q->r = r; q->i = i; q->j = j; q->w = .01; art(r, ring[r].angle[i], j, p); memset(share, 0, sizeof share);
+        for (d = 0; d < 32; d++) share[d][p[d]] = 3;            /* the edge as it should be, for what is seldom seen */
+        for (k = 0; k < DIRS; k++) if (ring[r].kind_of[k] == i) { q->w += weight[r][k][j]; if (r < FAR_ROWS) for (d = 0; d < 32; d++) for (c = 0; c < 4; c++) share[d][c] += truth[r][k][j][d][c]; }
+        for (d = 0; d < 32; d++) { float sum = 0, most = 0; for (c = 0; c < 4; c++) { sum += share[d][c]; if (share[d][c] > most) most = share[d][c]; } for (c = 0; c < 4; c++) q->cost[d][c] = (most - share[d][c]) / sum; }     /* what no character can help is not counted */
+    }
+}
+static double costs(const struct state *q, const u8 *a) { double s = 0; int i; for (i = 0; i < 32; i += 4) s += q->cost[i][a[i]] + q->cost[i + 1][a[i + 1]] + q->cost[i + 2][a[i + 2]] + q->cost[i + 3][a[i + 3]]; return s; }
+static double cluster(u8 (*to)[32], const u8 *fixed, int most) {      /* the characters that show these states best -> what is still wrong. fixed: 1: it stays as it is, 2: it is not for them */
+    static double err[40000]; int i, k, c, it, d; double all = 0;
+    for (i = 0; i < n_states; i++) { err[i] = 1e9; for (k = 0; k < most; k++) if (fixed[k] == 1) { double q = costs(states + i, to[k]) * states[i].w; if (q < err[i]) err[i] = q; } }
+    for (k = 0; k < most; k++) if (!fixed[k]) {
+        int best = 0; for (i = 1; i < n_states; i++) if (err[i] > err[best]) best = i;
+        for (d = 0; d < 32; d++) for (to[k][d] = 0, c = 1; c < 4; c++) if (states[best].cost[d][c] < states[best].cost[d][to[k][d]]) to[k][d] = c;
+        for (i = 0; i < n_states; i++) { double q = costs(states + i, to[k]) * states[i].w; if (q < err[i]) err[i] = q; }
+    }
+    for (it = 0; it < 17; it++) {
+        static double vote[256][32][4]; memset(vote, 0, sizeof vote); all = 0;
+        for (i = 0; i < n_states; i++) {
+            struct state *q = states + i; int bk = 0; double b = 1e9; for (k = 0; k < most; k++) if (fixed[k] < 2) { double x = costs(q, to[k]); if (x < b - 1e-6) b = x, bk = k; }
+            ring[q->r].pattern[q->i][q->j] = bk; all += b * q->w; for (d = 0; d < 32; d++) for (c = 0; c < 4; c++) vote[bk][d][c] += q->cost[d][c] * q->w;
+        }
+        if (it < 16) for (k = 0; k < most; k++) if (!fixed[k]) for (d = 0; d < 32; d++) for (c = 0; c < 4; c++) if (vote[k][d][c] < vote[k][d][to[k][d]] - 1e-9) to[k][d] = c;
+    }
+    return all;
+}
+static double make_sets(int poses, int only) {     /* only: this track alone, -1: all. -> wrong points in cells with an edge, % */
+    int k, r, c, i, j; double all = 0, bad; static u8 fixed[256]; memset(weight, 0, sizeof weight); seed = 7;
+    for (k = 0; k < poses; k++) { any_pose(only < 0 ? k : k * 4 + only); draw(); for (r = 0; r < ROWS; r++) for (c = 0; c < COLS; c++) if (code[r][c] >= 0) weight[r][code[r][c] / LEVELS][code[r][c] % LEVELS]++; }
+    choose_directions(); find_truth(only);
+    for (r = 0; r < ROWS; r++) add_states(r);
+    for (i = 0; i < n_states; i++) all += states[i].w * 32;
+    for (k = 0; k < 256; k++) if (k < FIRST) memset(set[k], k == 5 ? ROAD : k & 3, 32), fixed[k] = k < 4 ? 1 : 2; else fixed[k] = k >= LIMIT ? 2 : 0;
+    bad = cluster(set, fixed, 256);
     for (i = 0; i < KINDS; i++) for (j = 0; j < SHAPES; j++) mark_shape(i, j, set[MARK0 + i * SHAPES + j]);
     return 100 * bad / all;
 }
@@ -372,9 +422,9 @@ int main(int n, char **v) {
     int i, m; char *e;
     for (i = 3; i < n; i++) if ((e = strchr(v[i], '='))) { double q = atof(e + 1);
         if (!strncmp(v[i], "split", 5)) SPLIT = q; if (!strncmp(v[i], "strip", 5)) STRIP = q; if (!strncmp(v[i], "limit", 5)) LIMIT = q; if (!strncmp(v[i], "kerb", 4)) KW = q; if (!strncmp(v[i], "w0", 2)) worth[0] = q; if (!strncmp(v[i], "w1", 2)) worth[1] = q; if (!strncmp(v[i], "u1", 2)) U[1] = q; }
-    load(v[1]); for (i = 0; i < TRACKS; i++) for (t = track + i, m = 0; m < MAPS; m++) make_map(m);
+    load(v[1]); bake(); for (i = 0; i < TRACKS; i++) for (t = track + i, m = 0; m < MAPS; m++) make_map(m);
     for (i = 0; i < TRACKS; i++) t = track + i, tiles();
-    bake(); mark_tables(); int only = -1; for (i = 3; i < n; i++) if (!strncmp(v[i], "only=", 5)) only = atoi(v[i] + 5) - 1;
+    mark_tables(); int only = -1; for (i = 3; i < n; i++) if (!strncmp(v[i], "only=", 5)) only = atoi(v[i] + 5) - 1;
     printf("wrong points in cells with an edge because of the characters: %.2f %%\n", make_sets(only < 0 ? 24000 : 8000, only));
     if (!strcmp(v[2], "tables")) write_tables(v[3]);
     else if (!strcmp(v[2], "poses")) write_poses(v[3], atoi(v[4]));

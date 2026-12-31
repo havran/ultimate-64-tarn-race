@@ -44,7 +44,7 @@ def steps(text):
 
 def race(u, track):
     n = u.names
-    wrong, places, here, slept, first = [], [], {}, [], [0]
+    wrong, places, here, slept, first, passed = [], [], {}, [], [0], [0]
 
     def each(seen, low, racers):
         d = {k: racers[n[k] - n["px_f"]:][:8] for k in ("round", "key_l", "key_h", "before")}                # all from one look at the memory
@@ -61,7 +61,9 @@ def race(u, track):
             first[0] = d["key_h"][0]
         key = [d["key_h"][i] * 256 + d["key_l"][i] for i in range(8)]
         ahead = sum(k > key[0] for k in key[1:])
-        places.append((t, place, later, ahead + 1))
+        if d["key_h"][0] == passed[0]:                                                                  # else we just passed a point: key_l is still that of the point before, until "places" runs two steps later
+            places.append((t, place, later, ahead + 1))
+        passed[0] = d["key_h"][0]
         for i in range(1, 8):
             if d["home_h"][i] != 255:
                 here.setdefault(i, t)

@@ -41,7 +41,9 @@
   - Cartridge má teraz štyri voľby (2D, 2D TURN, 3D, 3D TURBO) a 512 KB. Podľa zdrojového kódu Ultimate to chce firmvér aspoň 3.11.
   - Cartridge 1.4.0 (512 KB) na skutočnom Ultimate 31. 12. 2026: funguje, ale pocit z jazdy je horší než v 3D TURBO. Skutočný C64 ešte nie.
   - **Súperi skákali** (tvoj postreh): pri dotyku odskočili naraz o 3 texely, druhá snímka obrázka prestreľovala a veľkosť s natočením kmitali. Opravené 31. 12. 2026 (VICE, PAL a NTSC), vydané v 1.4.1. Tvoj názor na skutočnom Ultimate: pohyb súperov je oveľa príjemnejší.
-  - **Súperi vpredu mizli** (tvoj postreh aj nápad so sprite multiplexerom, 31. 12. 2026): v tlačenici chýbal súper v 28 až 37 % prípadov, teraz v 0,4 až 5 % (VICE, PAL, trate 3 a 4). Stojí to trochu času: v najväčšej tlačenici 24,2 až 24,9 obrázka za sekundu na PAL, na NTSC 26 až 29.
+  - **Súperi vpredu mizli** (tvoj postreh aj nápad so sprite multiplexerom, 31. 12. 2026): v tlačenici chýbal súper v 28 až 37 % prípadov, teraz v 0,4 až 5 % (VICE, PAL, trate 3 a 4). Stojí to trochu času: v najväčšej tlačenici 24,7 až 25 obrázkov za sekundu na PAL, na NTSC 26,5 až 29,6.
+  - **Vzdialené ohyby** (tvoj nápad pozvať konzultanta, 31. 12. 2026): okraje cesty v diaľke sú hladšie. V najvzdialenejšom riadku je zle 13 až 17 % bodov, predtým 16 až 20 (model). Kreslenie je pritom o trochu rýchlejšie: PAL 25 obrázkov za sekundu na všetkých tratiach, NTSC 29,6 / 29,4 / 28,5 / 27,9.
+    Dalo by sa ísť ešte ďalej (8 až 10 %), ale stálo by to asi 1000 cyklov na obrázok a presné prepnutie znakov medzi dvoma riadkami. Zatiaľ nie.
   - **Blikanie za cieľom** (tvoj postreh): riadky s poradím sa triasli o 2 body, opravené. Oboje si vyskúšal na skutočnom Ultimate 31. 12. 2026: „je to oveľa lepšie", posledná trať je náročná. Zatiaľ nevydané.
 
 - **Disketa D64** (tvoj nápad, 31. 12. 2026, vydaná v 1.4.0; `build/tarn-race.d64`): „2D", „2D TURN" a „3D TURBO" na jednej diskete, 182 blokov je voľných. Tá istá prvá obrazovka, len s tromi políčkami, a RUN/STOP + RESTORE sa na ňu vráti.

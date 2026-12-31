@@ -232,6 +232,7 @@ push_tpx .fill CRAFTS
 push_tpy .fill CRAFTS
 old_c   .fill CRAFTS    ; the class of its size and its view in the last picture: they change only when they are 3 beyond the limit, or a rival near it flickers
 old_v   .fill CRAFTS
+in_push .byte ?         ; 0: nobody is pushed
 push_end
     .cerror * > $2900
     .endv

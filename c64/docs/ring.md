@@ -3,9 +3,9 @@
 As near as possible to the race for 64 MHz (`../..`), without turbo and REU, from a cartridge. No split screen (the user agreed: "if not, we can leave it out"). Work on it began on 30 December 2026.
 
 ## Speed
-VICE, a robot drives a whole race (`ring/film.py`), pictures a second on the tracks 1 to 4: PAL 25.1, 25.0, 24.9, 25.0 (the most that 2 frames allow), NTSC 29.6, 29.4, 28.6, 28.0 (31 December 2026, with the smooth rivals). On PAL 1 to 30 pictures of a race stand for 3 frames, all others for 2.
+VICE, a robot drives a whole race (`ring/film.py`), pictures a second on the tracks 1 to 4: PAL 25.1, 24.9, 25.0, 24.9 (the most that 2 frames allow), NTSC 29.6, 29.4, 28.5, 27.9 (31 December 2026, with up to eight rivals and things at once). On PAL 0 to 50 pictures of a race stand for 3 frames, all others for 2.
 - Two frames are 39,312 cycles, about 31,000 of them are left after bad lines, sprites and interrupts. `ring/speed.py` (simulator, the average of twelve races, net cycles): two steps 5050, rivals 500, camera 850, things and mountains 5870,
-  texts 320, sound 140, ground 13,100, together 25,860; with the smooth rivals 26,440 (31 December 2026). **Compare averages only**: one race is too different from the next one.
+  texts 320, sound 140, ground 13,100, together 25,860; with the smooth rivals and more of them 26,950, after the work of the consultant on the far bends 26,240 (31 December 2026, 32 races). **Compare averages only**: one race is too different from the next one.
 - `tools/profile.py --ring 3000 --track N`, then `ring/heat.py LABEL` shows the cycles of each line. `ring/times.py` measures the parts in VICE, `ring/play.py` how long each picture stands.
 - What saves most: a thing that was not in the picture, or for which no sprite was left, is asked only in each 4th picture (`r_on`, `last_pic`); rivals that one does not see steer half as often and do not push each other;
   the ground under us, boxes and mines only in one of two steps; mountains by a program without loops in the cartridge (`pan.py`).
@@ -17,7 +17,9 @@ VICE, a robot drives a whole race (`ring/film.py`), pictures a second on the tra
 screen is 8 points = 2 degrees. Each row of characters is a ring at one distance and has its own program in the cartridge: it looks into the map (what is there, or an edge, its direction and distance) and puts one of 251 characters there.
 So a turn of 2 degrees is a shift by a column, the fine part is `$d016`. Pads, ramps and the line are drawn over it with characters of their own and the colour RAM (`ringmark.asm`).
 - Each row has its own number of distances (79 to 164) and of directions (11 to 25) for the edges in its characters; the pointers to them lie in the bank of the row. The edges in the map are fitted to the places from which they are really seen, and only those that put enough
-  right are kept. 3.6 % of the points of the ground are wrong against the exact picture (model, four tracks), most of them in the far rows, where the map is coarser than the picture. `rings` needs about 13 s for that.
+  right are kept (`worth`). The places are 60,000 random views of a drive (`look_around`), and the characters of rows 0 to 3 are made from what is really seen where a row says "this direction, this level" (`find_truth`): far away a cell shows more than one edge. Both are
+  ideas of the consultant, and cost no cycle. 3.5 % of the points of the ground are wrong against the exact picture (model, four tracks), before 3.6; in row 0, the farthest one, 13 to 17 %, before 16 to 20. `rings` needs about 26 s for that.
+- What would help more far away: row 0 as two half rows with characters of their own (8 to 10 % wrong, model). The consultant drew it with 6502 code, but it needs about 1000 cycles more in a picture, 2 KB of RAM, and a change of the characters exactly between two lines while eight sprites may take the CPU. Not done.
 - The rows 0 + 1 and 2 + 3, far away, are drawn in turn, each pair in every second picture; in between they are moved by the turn (`ring/rings/test_drive.py`: never older than one picture). This and a faster start of a row saved 2000 cycles.
 - When a picture is late (`are_we_late` in `race_on.asm`, `rings.hurry`): at most two steps are made, the others wait in `owed`, else each picture of three frames has three steps to make and takes three frames again; the panel is left out once, and rows 4 to 6
   are moved instead of drawn. Nothing is left out twice in a row. When a picture comes much too early, all rows are drawn.
@@ -34,15 +36,15 @@ When there are more than four, things beside the road are left out first; rivals
 in line 180 to 186 (`at_things`, `SWITCH` in `rings.py`) our hovercraft again. So a far thing must end above line 180 (`FAR_LINE`), and our hovercraft must not be higher than `SWITCH_LIFT`; in a jump only four things are seen. Up to four near ones keep 4 to 7.
 - Before, a rival that should be seen was missing in 28 to 37 % of the cases in a race in the crowd, up to 200 pictures long; now in 0.4 to 5 %, at most 23 pictures (VICE, PAL, a robot, tracks 3 and 4, 900 pictures each).
 - It costs time: a thing takes about 1100 cycles. So in every second picture the far ones are not calculated but go on as in the last picture (`coast.asm`, 300 cycles each; twice in a row when we are late; their speed is `v_q`, `v_y`). They also steer and push each
-  other as seldom as those that nobody sees (`near_on`). In these crowds PAL has 24.2 to 24.9 pictures a second (24.9 to 25.0 without all that), NTSC 26.2 to 29.3 (27.8 to 29.5).
+  other as seldom as those that nobody sees (`near_on`). In these crowds PAL has 24.7 to 25.0 pictures a second (24.9 to 25.0 without all that), NTSC 26.5 to 29.6 (27.8 to 29.5).
 - Sprites 0 to 3 are in front of the others, so a far thing covers a near one where they touch: in 0 to 10 % of the pictures of a race, mostly with a quarter of itself or less.
 - Boxes farther than 250 texels are not shown (`BOX_FROM`): three points that took the sprites of three rivals.
 - When a picture stands for a third frame, `at_frame` must load the same set again (`now_set`): `at_text` had put sprites 4 to 6 to the side, and the things flashed at a wrong place.
 
 Rivals jumped at first (measured in VICE, PAL, a robot in a crowd, 31 December 2026: their speed on the screen changed by 7.2 points from picture to picture, now by about 2; the place in the second frame was wrong by 3.4 points, now 0.4). What helped:
-- Two that touch go apart a little in each picture (`pushed` in `things.asm`), not 3 texels at once in every fourth step: that was up to 40 points on the screen.
+- Two that touch go apart a little in each picture (`pushed` in `things.asm`; `in_push` = 0: nobody), not 3 texels at once in every fourth step: that was up to 40 points on the screen.
 - The second frame of a picture shows where a thing is, the first one the middle between that and the last picture (`one_sprite`). Before, the second one added half of the last movement, and went too far when that changed.
-- The size and the view of a rival change only when they are 3 beyond the limit (`old_c`, `old_v`), or they flicker at it.
+- The size and the view of a rival change only when they are 3 beyond the limit (`old_c`, `old_v`; for the view a table, `view_from`), or they flicker at it.
 The lower half of our hovercraft has images with sparks (drift, two colours for the two steps of the boost) and flames (boost), made in `images.effects` and kept in a bank of their own; image numbers from `EFFECTS` on (`image_theme`).
 0 is an image too: `own_was` begins with 255, or our hovercraft is rubbish until it turns.
 

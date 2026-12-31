@@ -88,12 +88,17 @@ push_axis .macro        ; its speed goes half of the way to the one that it shou
     sta \1_h,x
     .endm
 pushed:                 ; those that touched each other go apart, a little in each picture: 3 texels at once would be 40 points on the screen
+    lda in_push
+    beq _r
+    lda #0
+    sta in_push
     ldx #CRAFTS - 1
 _next:
     lda push_t,x
     ora push_x,x
     ora push_y,x
     beq _not
+    sta in_push
     #push_axis px, push_x, push_tpx
     #push_axis py, push_y, push_tpy
     sec
@@ -105,7 +110,7 @@ _next:
 _not:
     dex
     bpl _next
-    rts
+_r  rts
 
 objects:                ; a thing that was not in the picture the last time is asked only in each fourth one
     lda pic_no
@@ -1030,30 +1035,15 @@ kind_of:                ; thing y -> kind, a = its colour
     asl
     adc wa
     sta wa
-+   jsr view_of
-    cmp old_v,y
-    beq _its_view
-    sta kind
++   ldx old_v,y         ; the view of the last picture stays until it is 3 beyond the limit
     lda wa
-    pha
-    clc
-    adc #3
-    jsr view_of_a
-    cmp old_v,y
-    beq _keep
-    pla
-    pha
     sec
-    sbc #3
-    jsr view_of_a
-    cmp old_v,y
-    beq _keep
-    lda kind
-    sta old_v,y
-_keep:
-    tax
-    pla
+    sbc view_from,x
+    cmp view_wide,x
     txa
+    bcc _its_view
+    jsr view_of
+    sta old_v,y
 _its_view:
     sta kind
     lda craft_colours,y
@@ -1088,6 +1078,8 @@ _thing:
     sta kind
     lda #2
     rts
+view_from .byte 256 - 7, 1, 9, 31, 81, 256 - 15, 256 - 37, 256 - 87, 125  ; as _sides, with 3 more on both sides
+view_wide .byte 14, 14, 28, 56, 50, 14, 28, 56, 50
 view_of:                ; wa = how far a hovercraft is turned to the right, seen by the camera -> a = the number of its picture. y stays
     lda wa
 view_of_a:

@@ -637,6 +637,7 @@ _push:                  ; both, with PUSHES * PUSH_BY because it is not each ste
     lda #PUSHES + 1
     sta push_t,x
     sta push_t,y
+    sta in_push
     .endif
     lda px_h,x
     cmp px_h,y
